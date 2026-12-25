@@ -21,11 +21,11 @@ const Uni = (() => {
   Object.assign(LOOK, {
     storm: { bg: '#6f7b89', bad: INK, you: WHITE, ink: WHITE, orb: '#6f7b89' },
     tiny: { bg: '#dbe9c6', bad: INK, you: '#d92b14', ink: '#17502f', orb: '#dbe9c6' },
-    hole: { bg: '#ffb79c', bad: INK, you: '#00545c', ink: '#7a1838', orb: '#ffb79c' },
+    hole: { bg: '#cbc4ff', bad: INK, you: '#b8124f', ink: '#2a1a86', orb: '#cbc4ff' },
     beat: { bg: '#0a818a', bad: INK, you: WHITE, ink: WHITE, orb: '#0a818a' },
     beam: { bg: '#123c43', bad: '#ff6a52', you: WHITE, ink: '#ffe7a3', orb: '#123c43' },
   });
-  Object.assign(ICON, { storm: '#ffe23d', tiny: '#d92b14', hole: '#7a1838', beat: WHITE, beam: '#ffdf85' }); Object.assign(LIGHT, { tiny: 1, hole: 1 });
+  Object.assign(ICON, { storm: '#ffe23d', tiny: '#d92b14', hole: '#2a1a86', beat: WHITE, beam: '#ffdf85' }); Object.assign(LIGHT, { tiny: 1, hole: 1 });
   const BOLT = '#ffe23d';
 
   // ---------- state: what moves between frames. Only track(), fx() and reset() change it ----------
@@ -150,7 +150,7 @@ const Uni = (() => {
     case 'mirror': line = 1; add({ k: 'star', x, y, l: 0.32, r: 34, c: WHITE }); add({ k: 'star', x: V.W - x, y, l: 0.34, r: 20, c: WHITE }); spray(6, x, y, 260, { k: 'tri', l: 0.45, r: 9, c: L.bad, sp: 14, fr: 2 }); break;
     case 'blast': { const b = atan2(y - p.y, x - p.x); for (let i = -1; i <= 1; i++) add({ k: 'streak', x, y, vx: cos(b + i * 0.3) * 620, vy: sin(b + i * 0.3) * 620, a: b + i * 0.3, l: 0.4, r: 5, c: i ? L.you : L.bad, fr: 2 }); spray(4, x, y, 320, { k: 'dot', l: 0.5, r: 7, c: L.bad, fr: 2.5 }); break; }
     case 'storm': add({ k: 'star', x, y, l: 0.22, r: 30, c: accent(KEY), sp: 4 }); spray(5, x, y, 270, { k: 'tri', l: 0.45, r: 8, c: L.bad, sp: 14, fr: 2.4, gy: 380 }); break;
-    case 'hole': gulpAt = 0; { const h = g.hole || e; for (let i = 0; i < 2; i++) { const b = random() * TAU, d = 30 + random() * 14; add({ k: 'dot', x: h.x + cos(b) * d, y: h.y + sin(b) * d, vx: -cos(b) * 90 - sin(b) * 60, vy: -sin(b) * 90 + cos(b) * 60, l: 0.3, r: 5, c: '#ffd9c8' }); } } break;
+    case 'hole': gulpAt = 0; { const h = g.hole || e; for (let i = 0; i < 2; i++) { const b = random() * TAU, d = 30 + random() * 14; add({ k: 'dot', x: h.x + cos(b) * d, y: h.y + sin(b) * d, vx: -cos(b) * 90 - sin(b) * 60, vy: -sin(b) * 90 + cos(b) * 60, l: 0.3, r: 5, c: '#ffffff' }); } } break;
     case 'beat': spray(5, x, y, 330, { k: 'crumb', l: 0.5, r: 8, c: L.bad, sp: 12, fr: 2.6 }); add({ k: 'star', x, y, l: 0.25, r: 22, c: WHITE }); break;
     case 'beam': spray(5, x, y, 130, { k: 'dot', l: 0.6, r: 5, c: L.bad, gy: -240, fr: 1.6 }, 40); add({ k: 'star', x, y, l: 0.3, r: 26, c: '#ffe7a3', sp: 3 }); break;
     default: spray(7, x, y, 320, { k: 'dot', l: 0.5, r: 7, c: L.bad, fr: 3 });
@@ -198,7 +198,7 @@ const Uni = (() => {
   BACK.tiny = (t, ox, oy) => { X.fillStyle = '#dbe9c6'; X.fillRect(-20, -20, V.W + 40, V.H + 40); const s = sin(t * 0.7) * 3; put(garden(0), -30 - clamp(ox * 0.04, -18, 18) - s, -30 - clamp(oy * 0.03, -18, 18)); put(garden(1), -30 - clamp(ox * 0.09, -24, 24) + s, -30 - clamp(oy * 0.06, -24, 24)); };
   /** Where a point of the flat sheet lies once the hole has pulled at it. */
   let warp = null;
-  BACK.hole = (t, ox, oy, g) => { const { W, H } = V, h = g.hole || (warp && G === g ? warp : { x: W / 2, y: H * 0.36, t: 9 }), open = spring(min(1, (h.t || 0) * 1.3)), C = 54; if (g.hole) warp = { x: h.x, y: h.y, t: h.t }; X.fillStyle = '#ffb79c'; X.fillRect(-20, -20, W + 40, H + 40); X.fillStyle = '#ffa283'; X.beginPath();
+  BACK.hole = (t, ox, oy, g) => { const { W, H } = V, h = g.hole || (warp && G === g ? warp : { x: W / 2, y: H * 0.36, t: 9 }), open = spring(min(1, (h.t || 0) * 1.3)), C = 54; if (g.hole) warp = { x: h.x, y: h.y, t: h.t }; X.fillStyle = '#cbc4ff'; X.fillRect(-20, -20, W + 40, H + 40); X.fillStyle = '#b5abfb'; X.beginPath();
     const at = (x, y) => { const dx = x - h.x, dy = y - h.y, D = hypot(dx, dy) || 1, k = open * Math.exp(-D / 165), r = D * (1 - 0.8 * k), a = atan2(dy, dx) + k * 2.1 + k * sin(t * 0.5) * 0.12; return [h.x + cos(a) * r, h.y + sin(a) * r]; };
     const M = 60, sx0 = h.x - Math.ceil((h.x + M) / C) * C, sy0 = h.y - Math.ceil((h.y + M) / C) * C; let j = 0; for (let y = sy0; y < H + M; y += C, j++) for (let x = sx0 + (j % 2) * C; x < W + M; x += 2 * C) { const near = hypot(x + C / 2 - h.x, y + C / 2 - h.y) < 380, n = near ? 4 : 1; for (let e = 0; e < 4; e++) for (let i = 0; i < n; i++) { const u = i / n * C, q = e === 0 ? at(x + u, y) : e === 1 ? at(x + C, y + u) : e === 2 ? at(x + C - u, y + C) : at(x, y + C - u); X[e || i ? 'lineTo' : 'moveTo'](q[0], q[1]); } X.closePath(); } X.fill(); };
   /** Which tiles light on beat n. */
@@ -225,7 +225,7 @@ const Uni = (() => {
   function helpers(g, key, t) { const p = g.p, L = look(key);
     if (lamp > 0.01 && !g.over && g.ray !== undefined) { const own = key === 'beam', R = 330 * ease(lamp), a = g.ray; for (const [w, c, o] of own ? [[0.227, '#2f6f70', 1], [0.12, '#ffe7a3', 1]] : [[0.227, L.you, 0.24], [0.12, L.you, 0.5]]) { X.globalAlpha = o; X.fillStyle = c; X.beginPath(); X.moveTo(p.x, p.y); X.arc(p.x, p.y, R, a - w, a + w); X.closePath(); X.fill(); } X.globalAlpha = 1; }
     if (g.pulse && g.pulse.R) { const q = g.pulse, k = min(1, q.t / 0.35); X.strokeStyle = L.you; X.lineCap = 'butt'; X.globalAlpha = 1 - k * k * 0.75; ring(p.x, p.y, q.R, 15 * (1 - k * 0.7)); X.globalAlpha = 1; }
-    if (g.hole) { const h = g.hole, o = spring(min(1, h.t * 2.2)) * clamp(g.on.hole * 4, 0, 1), m = (gulpAt < 0.25 ? 1 + 0.16 * sin(gulpAt / 0.25 * PI) : 1) * o, C = ['#ff7f63', '#ec5257', '#c52f55', '#982048', '#6b1238']; if (key !== 'hole') { X.fillStyle = WHITE; disc(h.x, h.y, 53 * m); } C.forEach((c, i) => { X.fillStyle = c; disc(h.x + sin(t * 0.9 + i * 0.7) * i * 0.7, h.y + i * 1.6, (48 - i * 7.6) * m); }); }
+    if (g.hole) { const h = g.hole, o = spring(min(1, h.t * 2.2)) * clamp(g.on.hole * 4, 0, 1), m = (gulpAt < 0.25 ? 1 + 0.16 * sin(gulpAt / 0.25 * PI) : 1) * o, C = ['#8d7ff5', '#6a58e6', '#4c3bc6', '#35279b', '#20166b']; if (key !== 'hole') { X.fillStyle = WHITE; disc(h.x, h.y, 53 * m); } C.forEach((c, i) => { X.fillStyle = c; disc(h.x + sin(t * 0.9 + i * 0.7) * i * 0.7, h.y + i * 1.6, (48 - i * 7.6) * m); }); }
   }
   function frostDraw() { const F = fern, f = ease(F.t / 1.1) * F.len; X.lineCap = 'round'; X.strokeStyle = WHITE; const run = F.t < 1.1;
     if (run) { X.fillStyle = 'rgba(255,255,255,.42)'; X.beginPath(); F.edge.forEach((e, i) => { const a = i / 88 * TAU, r = f * e; X[i ? 'lineTo' : 'moveTo'](F.x + cos(a) * r, F.y + sin(a) * r); }); X.closePath(); const o = clamp(1.4 - F.t * 1.5, 0, 1); X.globalAlpha = o; X.fill(); X.lineJoin = 'round'; X.lineWidth = 2.5; X.stroke(); }

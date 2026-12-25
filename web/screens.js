@@ -63,7 +63,7 @@ const UI = (() => {
   function dart(x, y, a, r, c) { X.save(); X.translate(x, y); X.rotate(a); X.fillStyle = c; X.beginPath(); X.arc(0, 0, r, -1.76, 1.76); X.lineTo(-r * 5.2, 0); X.closePath(); X.fill(); X.restore(); }
   /** The colours of one orb: its disc and the sign on it. */
 const SIGN = { gold: '#ffc928', space: '#ffb38a' };
-Object.assign(SIGN, { storm: '#ffe23d', hole: '#7a1838', beam: '#ffdf85' });
+Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   function orbInk(k) { const L = Uni.look(k), plain = k === 'blast' || k === 'shield' || !L.bg, bg = plain ? L.orb : L.bg; return { bg, c: plain ? WHITE : SIGN[k] || L.you }; }
   function orbDisc(k, x, y, r, edge) { const q = orbInk(k); if (edge) { X.fillStyle = WHITE; disc(x, y, r + edge); } X.fillStyle = q.bg; disc(x, y, r); Uni.sign(k, x, y, r * 0.48, q.c, q.bg); }
   /** How a universe looks; orbs that act at once have none and borrow the colour of the day. */
