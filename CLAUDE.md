@@ -1,6 +1,6 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 1.4.0, 25 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 2.0.0, 25 December 2026). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
@@ -8,8 +8,8 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 1. Drag anywhere: the white dot moves one to one with your finger. Black kills you in one hit.
 2. Danger comes in waves of one kind, then a short breath, then the next wave.
 3. In the breath two orbs appear. Take one: the universe changes its look, its music and its rule for 6 to 8 seconds.
-4. Big coins raise your multiplier, up to x9. All coins are kept and unlock characters. Passing close to danger gives points.
-5. Orbs you take unlock new universes, 15 in all. You play as the plain dot or one of 8 characters, each with one trick worked only by how you drag. Then "one more go".
+4. You pick up coins, and now and then a magnet or a shield. Coins buy characters and places. A character starts every run with one thing you already know. Places only change the look.
+5. Orbs are of three kinds: yellow you eat, blue it calms, pink you fight. You always choose between two kinds. Orbs you take unlock new ones, 9 in all. Then "one more go".
 
 ## Working with the owner
 - Use plain, simple words. Short answers. No technical talk unless asked.
@@ -33,7 +33,8 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 **Honest and original**
 - Original art, characters, music and code only. Do not copy any existing game or any picture. Pinterest and other games are for learning only.
 - If you browse Pinterest on the owner's account: never save, follow or post.
-- No lives, coins for real money, chests, ads, streaks or guilt. The pull comes from choice, surprise, near goals and a fast restart.
+- He wants to earn money later, in a way that helps the player: watch to continue, double coins, no ads for a price (see the end of `docs/GAME_DESIGN.md`). Nothing of it is built. Never random boxes, fake timers or pay to win.
+- No chests, streaks or guilt. The pull comes from choice, surprise, near goals and a fast restart.
 
 ## Where things are
 | Path | What |
@@ -45,7 +46,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 | `web/universes.js` | How every universe, danger and the dot look |
 | `web/pals.js` | How the eight characters look. Every one is the same white circle with two or three exact flat parts. Never a drawn mascot |
 | `web/demo.js` | The live demos on the orb and character pages. They run the real rules with a scripted finger |
-| `web/screens.js` | Every menu, pause, game over, scores, orbs, characters, settings, the dotted guide in a run, the words of the practice |
+| `web/screens.js` | Every menu, pause, game over, scores, orbs, characters, settings, the words of the practice |
 | `web/main.js` | Joins them: game loop, finger, scores, events |
 | `web/build.py` | Joins all into `app/src/main/assets/index.html` |
 | `web/fingers.js` | A model of a real finger, to measure the tricks |
@@ -61,16 +62,14 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
 ## State now
-**Works, checked by tests:** all screens and buttons, 15 universes, three modes, top 10 per mode, saving, damaged saves, small and large screens, back button, pausing when the app is hidden, five simulated minutes per mode without errors.
+**Works, checked by tests:** all screens and buttons, 9 orbs, 5 places, 8 characters, three modes, top 10 per mode, saving, damaged saves, small and large screens, back button, pausing when the app is hidden, five simulated minutes per mode without errors.
 
-**Not checked by a person yet:** how the music and effects sound; vibration; smoothness on a real phone; the share button; whether people find Medium fair. Also not checked by a person: the practice, the coin prices and the characters and their tricks, the demos, the goals; the new logo, home page, Slow and Ice worlds and the five new orbs of 1.2 on a real phone. New in 1.4 and also not checked by a person: the characters and end screen in the hand, the sound and vibration of each trick.
+**Not checked by a person yet:** all of 2.0 on a real phone: whether Medium is fair, the sounds of coins and helpers, vibration, smoothness, the share button, whether people see at once what a character is for, whether magnet and shield come often enough, the coin prices.
 
 ## What could come next
-Wait for the owner's opinion of 1.4 first. Then, most useful first:
-1. Fix what they feel on the phone. Watch Zip (is the swipe speed right?), Tank (is a still finger read as still?) and Kit (do people understand the curl?). Tests cannot judge these. Wisp and Lull are the most passive.
-1. Ideas kept for later: a daily run from the date without any streak, more goals, a tenth character. Only if 1.4 is liked.
-2. Watch the Reverse hunt: a good test bot catches only about 5 per use, so it may feel too slow.
-3. The logo was only compared with known brands from memory. Do a proper search before a store release.
-3. Weaker players take about 2 orbs a run, so their unlocks come slowly. If that bores them, lower the `need` numbers in `ORBS`.
-4. A Play Store release: own signing key, icon, store pictures, privacy text (see `docs/WORKFLOW.md`).
-5. World top scores. This needs an online server and accounts or names, so ask first. Scores are only on the phone today.
+Wait for the owner's opinion of 2.0 first. Then, most useful first:
+1. Fix what they feel on the phone. The biggest risk: "starts with" may be too little for a character. The next idea then is three coins rows that set off its power (see HISTORY), not a new finger trick.
+2. Goals (three simple ones that pay coins), only if 2.0 is liked. They were cut to keep the start simple.
+3. The first way to earn money: watch to continue. `revive()` is ready in the rules.
+4. A Play Store release: own signing key, icon, store pictures, privacy text (see `docs/WORKFLOW.md`). Search properly whether the logo is free.
+5. World top scores need a server, so ask first.

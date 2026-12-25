@@ -4,7 +4,7 @@ A one-finger arcade game for Android. Drag the white dot, stay away from black. 
 
 ![The game from first launch to settings](docs/journey.jpg)
 
-Version 1.4.0, package `com.jigar.drift`, Android 8 and up. No libraries, no internet, no ads.
+Version 2.0.0, package `com.jigar.drift`, Android 8 and up. No libraries, no internet, no ads.
 
 ## Run it
 - **On a phone:** open this folder in Android Studio and press Run. Android Studio makes `local.properties` for you.
