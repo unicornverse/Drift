@@ -85,7 +85,7 @@ function run(kind, pal = null, { plays = true, pool = KEYS, cap = 300, mode = 'm
   g.tries = h.tries; g.hits = h.hits; return g; }
 
 /* ---- the lab: one trick at a time, no danger to life ---- */
-const lab = { quiet(pal) { const g = new Drift(W, H, { pal, demo: true }); g.p = { x: W / 2, y: H / 2 }; return g; }, go(g, f, secs, each) { for (let i = 0; i < secs * 60; i++) { f.frame(1 / 60, (x, y) => g.move(x, y)); g.step(1 / 120); g.step(1 / 120); if (each) each(g, i / 60); } } };
+const lab = { quiet(pal) { const g = new Drift(W, H, { pal }); g.flow = () => {}; g.starT = 1e9; g.p = { x: W / 2, y: H / 2 }; return g; }, go(g, f, secs, each) { for (let i = 0; i < secs * 60; i++) { f.frame(1 / 60, (x, y) => g.move(x, y)); g.step(1 / 120); g.step(1 / 120); if (each) each(g, i / 60); } } };
 const pct = (a, b) => (100 * a / Math.max(1, b)).toFixed(0) + '%', at = (a, f) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * f)] || 0;
 function labs(N = 400) {
   const heard = g => { const n = g.ev.filter(e => e.k === 'trick').length; g.ev.length = 0; return n; };
