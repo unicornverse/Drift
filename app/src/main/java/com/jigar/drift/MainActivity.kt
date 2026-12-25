@@ -29,6 +29,15 @@ class MainActivity : Activity() {
                 "tick" -> VibrationEffect.createOneShot(9, 90)
                 "chain" -> VibrationEffect.createOneShot(14, 150)
                 "soft" -> VibrationEffect.createOneShot(26, 120)
+                // one feeling for the trick of each character
+                "leap" -> VibrationEffect.createWaveform(longArrayOf(0, 8, 40, 16), intArrayOf(0, 90, 0, 160), -1)
+                "bite" -> VibrationEffect.createWaveform(longArrayOf(0, 16, 30, 26), intArrayOf(0, 200, 0, 230), -1)
+                "shell" -> VibrationEffect.createOneShot(18, 110)
+                "melt" -> VibrationEffect.createOneShot(6, 60)
+                "burst" -> VibrationEffect.createWaveform(longArrayOf(0, 40, 20, 20, 20, 10), intArrayOf(0, 255, 0, 150, 0, 70), -1)
+                "tongue" -> VibrationEffect.createWaveform(longArrayOf(0, 6, 25, 14), intArrayOf(0, 80, 0, 190), -1)
+                "ghost" -> VibrationEffect.createOneShot(9, 70)
+                "tie" -> VibrationEffect.createWaveform(longArrayOf(0, 6, 20, 6, 20, 6, 20, 24), intArrayOf(0, 80, 0, 100, 0, 120, 0, 200), -1)
                 "hit" -> VibrationEffect.createWaveform(longArrayOf(0, 45, 40, 80), intArrayOf(0, 255, 0, 170), -1)
                 else -> VibrationEffect.createWaveform(longArrayOf(0, 18, 30, 22, 30, 90), intArrayOf(0, 120, 0, 170, 0, 255), -1)
             }

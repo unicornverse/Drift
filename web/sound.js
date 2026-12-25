@@ -260,7 +260,20 @@ const Snd = (() => {
       else if (how === 'hole') { note('slice', B.fx, t, 0, 0.15, { rate: r * 0.6 }); note('keys', B.far, t, L(9 - (n % 7), 55), 0.26); }
       else if (how === 'beat') { note('mal', b, t, L(n + 1, 67), 0.3); note('tick', B.fx, t, 88, 0.12); }
       else if (how === 'beam') { note('flick', b, t, 0, 0.2, { rate: 0.6 }); note('bell', B.far, t, L(n, 67), 0.17); }
+      else if (how === 'pal') note('mal', b, t, L(n + 1), 0.13, { low: 1 }); // soft: the trick itself has its own sound
       else { note('keys', B.fx, t, L(n + 1), 0.22); note('flick', b, t, 0, 0.12, { rate: 0.8 }); } },
+    /* Your trick worked. Each character has one short sound of its own, in the chord that is playing. */
+    trick(k, t, L) { const b = side++ & 1 ? B.fxL : B.fxR;
+      if (k === 'zip') { note('whoosh', B.fx, t, 0, 0.3, { rate: 2.3 }); [0, 2, 4].forEach((n, j) => note('mal', B.fx, t + j * 0.035, L(n + 2), 0.2 + j * 0.03)); } // up, and gone
+      else if (k === 'nib') { note('crunch', B.fx, t, 0, 0.42, { rate: 1.9 }); note('tick', B.fx, t, 67, 0.4); note('tick', B.fx, t + 0.075, 62, 0.42); note('mal', B.fx, t + 0.075, L(0, 50), 0.32); } // two teeth
+      else if (k === 'tank') { note('tom', B.fx, t, 0, 0.3, { rate: 0.8 }); note('mal', B.fx, t + 0.045, L(0, 50), 0.22); } // a lid that closes
+      else if (k === 'lull') { note('mal', b, t, L(4), 0.15, { low: 1 }); note('mal', b, t + 0.07, L(3), 0.12, { low: 1 }); note('keys', B.far, t + 0.15, L(1), 0.1, { low: 1 }); } // it sinks
+      else if (k === 'puff') { duck(0.6, 0.18); note('boom', B.far, t, 0, 0.42, { rate: 1.5 }); note('open', B.fx, t, 0, 0.2, { rate: 0.75 }); [0, 2, 4].forEach(n => note('keys', B.far, t + 0.01, L(n, 57), 0.2)); } // all the air at once
+      else if (k === 'mix') { note('slice', B.fx, t, 0, 0.3, { rate: 1.9 }); note('mal', B.fx, t, L(1), 0.2); note('mal', B.fx, t + 0.06, L(5), 0.28); note('tick', B.fx, t + 0.06, 72, 0.22); } // out, and snap
+      else if (k === 'wisp') { note('rmal', B.far, t, L(2, 62), 0.3, { low: 1 }); note('bell', B.far, t + 0.11, L(6, 69), 0.13, { low: 1 }); } // something behind you
+      else { [4, 2, 5, 3, 7].forEach((n, j) => note('mal', j & 1 ? B.fxR : B.fxL, t + j * 0.032, L(n), 0.2)); note('slice', B.fx, t + 0.13, 0, 0.3, { rate: 1.5 }); note('keys', B.fx, t + 0.15, L(7), 0.24); } }, // kit: round and round, then pulled tight
+    /* Your trick is ready again: two breaths of a note, never louder than a close pass. */
+    trickReady(k, t, L) { const [name, from, a, c] = { zip: ['mal', 67, 2, 4], nib: ['mal', 50, 0, 2], tank: ['keys', 50, 0, 1], puff: ['keys', 57, 2, 3], mix: ['mal', 67, 1, 5], kit: ['mal', 76, 3, 2] }[k] || ['mal', 67, 0, 2]; note(name, B.far, t, L(a, from), 0.09, { low: 1 }); note(name, B.far, t + 0.09, L(c, from), 0.11, { low: 1 }); },
     saved(a, t, L) { duck(0.5, 0.25); note('crack', B.far, t, 0, 0.24, { rate: 0.8 }); note('kick', B.fx, t, 0, 0.5); [5, 3, 4].forEach((n, j) => note('bell', B.far, t + 0.03 + j * 0.09, L(n, 69), 0.18)); },
     hit(a, t, L) { duck(0.12, 0.45, 0.6); note('boom', B.far, t, 0, 0.85, { rate: 0.85 }); note('whoosh', B.far, t, 0, 0.16, { rate: 0.55 }); [4, 2, 0].forEach((n, j) => note('keys', B.far, t + 0.05 + j * 0.13, L(n, 55), 0.28 - j * 0.04)); },
     best(a, t, L) { duck(0.5, 1.0, 0.4); [0, 1, 2, 3, 4, 5, 6].forEach((n, j) => note('keys', B.far, t + j * STEP / 2, L(n, 67), 0.2 + j * 0.01)); [4, 6, 8].forEach((n, j) => note('bell', B.far, t + STEP * 4 + j * 0.02, L(n, 67), 0.18)); note('kick', B.fx, t + STEP * 4, 0, 0.4); note('open', B.far, t + STEP * 4, 0, 0.07, { rate: 0.7 }); },
@@ -273,8 +286,8 @@ const Snd = (() => {
     score(a, t, L) { n0 = t - (fxT.scoreLast || 0) > 0.35 ? 0 : n0 + 1; fxT.scoreLast = t; note('tick', B.dry, t, 79 + Math.min(10, n0 / 3 | 0), 0.17, { low: 1 }); if (n0 % 4 === 0) note('mal', B.dry, t, L(2 + climb(n0 / 4 | 0)), 0.08, { low: 1 }); },
     start(a, t, L) { note('whoosh', B.far, t, 0, 0.2, { rate: 1.1 }); [0, 2, 4, 6].forEach((n, j) => note('keys', B.far, t + j * 0.06, L(n, 62), 0.22)); note('kick', B.fx, t, 0, 0.35); },
   };
-  const LEVEL = { near: 1.4, star: 0.55, offer: 0.5, orb: 0.62, both: 0.6, orbEnd: 0.6, best: 0.6, unlock: 0.62, count: 0.7, start: 0.6, saved: 0.7, hit: 0.7, boom: 0.75, slide: 1.7, score: 1.4, fan: 1.6, wave: 0.85 };
-  const GAP = { near: 0.05, pop: 0, score: 0.035, boom: 0.06, warn: 0.08, star: 0.05 };
+  const LEVEL = { near: 1.4, star: 0.55, offer: 0.5, orb: 0.62, both: 0.6, orbEnd: 0.6, best: 0.6, unlock: 0.62, count: 0.7, start: 0.6, saved: 0.7, hit: 0.7, boom: 0.75, slide: 1.7, score: 1.4, fan: 1.6, wave: 0.85, trick: 0.9, trickReady: 0.8 };
+  const GAP = { near: 0.05, pop: 0, score: 0.035, boom: 0.06, warn: 0.08, star: 0.05, trick: 0.06, trickReady: 0.5 };
 
   let off = null;
   const me = {
