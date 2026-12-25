@@ -93,13 +93,16 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   /** A coin and a number to the right of it. */
   function purse(x, y, n, px, c, a = 1) { if (a <= 0.004) return; X.save(); X.globalAlpha *= Math.min(1, a); Uni.chip(x, y, px * 0.52, 0.25); X.restore(); T(String(n), x + px * 0.95, y, px, c, a, 'left'); }
   function pursed(right, y, n, px, c, a) { purse(right - wide(String(n), px) - px * 0.95, y, n, px, c, a); }
-  function pcells() { const top = head() + backR() + 12 * u(), bot = floor(), c = V.W > V.H * 0.95 ? 4 : 2, rows = Math.ceil(PKEYS.length / c), ph = (bot - top) / rows, pw = Math.min((V.W - M() * 2) / c, ph * 1.4); return PKEYS.map((k, i) => ({ k, x: V.W / 2 + (i % c - (c - 1) / 2) * pw, y: top + ph * (Math.floor(i / c) + 0.5) - 14 * u(), r: Math.min(ph * 0.29, pw * 0.32, 72), ph, pw })); }
+  /* Sixteen tiles, edge to edge like a poster: colour is yours, dark is waiting, a gold shape is one you can have now. */
+  function pcells() { const top = head() + backR() + 14 * u(), c = V.W > V.H * 0.95 ? 8 : 4, rows = Math.ceil(PKEYS.length / c), pw = V.W / c, ph = (V.H - V.bottom - top) / rows, r = Math.min(pw * 0.33, ph * 0.28, 80); return PKEYS.map((k, i) => ({ k, col: i % c, row: Math.floor(i / c), last: Math.floor(i / c) === rows - 1, x: pw * (i % c + 0.5), y: top + ph * (Math.floor(i / c) + 0.5), r, ph, pw })); }
   function pals() {
     header('Friends', WHITE); { const e = at(0.6); pursed(V.W - M(), head(), S.coins, z(17), WHITE, e.a); }
-    pcells().forEach((q, i) => { const e = at(1 + i * 0.3), P = PALS[q.k], mine = S.pals.includes(q.k), can = !mine && P.cost <= S.coins, id = 'p' + i, ly = q.y + q.r + 24 * u(), px = z(14); X.save(); X.globalAlpha *= e.a;
-      held(id, q.x, q.y, () => { const r = q.r * (inn ? 0.4 + 0.6 * e.k : e.k); if (mine) { X.fillStyle = Pal.bg(q.k); disc(q.x, q.y, r); if (S.pal === q.k) { X.strokeStyle = WHITE; ring(q.x, q.y, r + 7 * u(), 4); } Pal.draw(q.k, q.x, q.y, r * 0.6, { t: V.t + i, edge: 0.12 }); } else { X.fillStyle = '#1f1f26'; disc(q.x, q.y, r); if (can) { X.strokeStyle = '#ffc928'; ring(q.x, q.y, r + (calm ? 0 : 1.5 * Math.sin(V.t * 4)), 4); } Pal.draw(q.k, q.x, q.y, r * 0.6, { shade: '#4b4b57', edge: 0, t: 0.8 }); } });
-      if (mine) T(P.name, q.x, ly, px, WHITE); else { const s = String(P.cost), w = px * 1.5 + wide(s, px); purse(q.x - w / 2 + px * 0.55, ly, P.cost, px, WHITE, can ? 1 : 0.7); }
-      X.restore(); hit(id, q.x, q.y + 10, Math.min(q.pw, q.r * 3), Math.min(q.ph, q.r * 2 + 44), () => { tap(); pick = q.k; pickT = 0; gotT = 9; go('pal'); }); });
+    pcells().forEach((q, i) => {
+      const e = at(1 + (q.row + q.col) * 0.6, 40), P = PALS[q.k], mine = S.pals.includes(q.k), can = !mine && P.cost <= S.coins, here = S.pal === q.k, id = 'p' + i, px = z(14), ly = Math.min(q.y + q.ph / 2 - px * 1.2, q.y + q.r * 1.3 + px * 0.9), cy = q.y - px * 0.8, x0 = Math.round(q.x - q.pw / 2), y0 = Math.round(q.y - q.ph / 2), w = Math.round(q.x + q.pw / 2) - x0, h = Math.round(q.y + q.ph / 2) - y0, bg = Pal.bg(q.k);
+      X.save(); X.globalAlpha *= e.a; X.fillStyle = mine ? bg : (q.row + q.col) % 2 ? '#1c1c23' : '#15151a'; X.fillRect(x0, y0 + e.y, w, h + (q.last ? V.bottom + 40 : 0)); if (here) { X.strokeStyle = WHITE; X.lineWidth = 5; X.strokeRect(x0 + 2.5, y0 + 2.5 + e.y, w - 5, h - 5); }
+      const hop = can && !calm ? -Math.abs(Math.sin(V.t * 3 + i)) * 4 * u() : 0; held(id, q.x, cy, () => Pal.draw(q.k, q.x, cy + e.y + hop, q.r * (q.k === 'puff' ? 0.86 : 1) * (inn ? 0.6 + 0.4 * e.k : e.k), mine ? { t: V.t + i, edge: 0.12 } : { shade: can ? '#ffc928' : '#4d4d5a', edge: 0, t: 0.8 }));
+      if (mine) T(P.name, q.x, ly + e.y, px, on(bg)); else purse(q.x - (px * 0.95 + wide(String(P.cost), px)) / 2 + px * 0.2, ly + e.y, P.cost, px, WHITE, can ? 1 : 0.75);
+      X.restore(); hit(id, q.x, q.y, q.pw, q.ph, () => { tap(); pick = q.k; pickT = 0; gotT = 9; go('pal'); }); });
   }
   /** One friend: who it is, what it does, and one button. */
   function pal(dt) {
