@@ -297,41 +297,101 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   }
   const nextTo = d => { const A = KEYS.filter(have), i = A.indexOf(det.k); if (A.length > 1) open(A[(i + d + A.length) % A.length], { x: d < 0 ? 0 : V.W, y: V.H * 0.35, r: 0 }, d); };
 
-  // ---------- the end of a run ----------
+  // ---------- the end of a run: a poster of how it ended ----------
   const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'), th = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+  const CAP = 0.72, BODY = Pal.BALL || 0.86, GOLD = '#ffc928'; // CAP: height of a figure, BODY: the white circle inside what Pal.draw calls r
+  /** The poster keeps the colour of the field. In a light universe white would be lost, so there your own colour floods it. */
+  function ground(key, c) { const L = look(key); if (!L.bg) return { bg: c, bad: INK }; const g = lum(L.bg) > 0.5 ? L.you : L.bg; return { bg: lum(g) < 0.012 ? c : g, bad: lum(L.bg) < 0.045 ? L.bad : INK }; }
+  /** Figures set by the eye: equal air between the shapes, round and slanted sides closer. Everything in units of the size. */
+  const SIDE_L = { 0: 0.013, 3: 0.004, 4: 0.02, 6: 0.013, 8: 0.01, 9: 0.013 }, SIDE_R = { 0: 0.013, 3: 0.01, 5: 0.01, 6: 0.013, 7: 0.006, 8: 0.01, 9: 0.013 };
+  const figures = s => once('fig' + s, () => { X.font = face(200); X.textAlign = 'left'; X.textBaseline = 'alphabetic'; let e = 0; const list = [...s].map((ch, i) => { const m = X.measureText(ch), l = -m.actualBoundingBoxLeft / 200, r = m.actualBoundingBoxRight / 200, x = e + (i ? 0.034 - (SIDE_R[s[i - 1]] || 0) : 0) - l - (SIDE_L[ch] || 0); e = x + r; return { ch, x }; }); return { list, w: e - (SIDE_R[s[s.length - 1]] || 0) }; });
+  /** What the poster shows under the score. The first one is big: something you just won, or what is nearest. The others are one quiet line each. */
+  function wishes(R) {
+    const w = R.rows.map(G => ({ ...G, now: G.t === 'quest' ? !!G.won : G.t === 'pal' ? !!G.ready && G.from < G.of : false, near: G.ready ? 0.5 : G.v / G.of })); if (R.news) w.push({ t: 'news', k: R.news, now: true, near: 9 });
+    const rank = G => (G.t === 'news' ? 30 : G.t === 'pal' && G.now ? 20 : G.now ? 10 : 0) + G.near; w.sort((a, b) => rank(b) - rank(a)); return w;
+  }
   function overL() {
-    const R = over.R, m = M(), W = V.W, U = u(), top = head() + backR() + 14 * U, bot = floor(), s = String(R.score); let px = Math.min(size(s, 400, W - m * 2), W * 0.42, V.H * 0.18); const ar = clamp(38 * U, 30, 52), left = bot - top, thing = R.news ? 'news' : 'goal', rh = 62 * U, tr = thing === 'news' ? clamp(Math.min(W * 0.21, V.H * 0.105), 46, 120) : clamp(Math.min(W * 0.125, V.H * 0.066), 36, 74), l1 = thing === 'news' ? 25 * U : 21 * U, h = { score: px * 0.73, sub: 34 * U, thing: thing === 'goal' ? rh * R.rows.length : thing ? tr * 2 + (thing === 'news' ? 16 : 0) + 34 * U + l1 * 0.72 + 14 * U + 14 * U : 0, again: ar * 2 + 22 * U + 16 * U };
-    const rest = left - h.score - h.sub - h.thing - h.again, tight = clamp(64 - rest, 0, px * 0.3); px -= tight; h.score -= tight * 0.73; // on a short screen the score gives way
-    const free = Math.max(0, left - h.score - h.sub - h.thing - h.again), g = free / 5.4; let y = top + g * (thing ? 1 : 2); const o = { px, ar, tr, l1, m, thing, meta: head() }; o.score = y + h.score / 2; y += h.score + g * 0.75; o.sub = y + h.sub / 2; y += h.sub + g * 1.9; o.rh = rh; o.rows = y; o.ty = y + tr + (thing === 'news' ? 8 : 0); o.t1 = o.ty + tr + (thing === 'news' ? 8 : 0) + 34 * U + l1 * 0.36; o.t2 = o.t1 + l1 * 0.36 + 14 * U + 7 * U; o.label = bot - 8 * U; o.ay = o.label - 8 * U - 22 * U - ar; return o;
+    const R = over.R, K = over.K, W = V.W, H = V.H, key = [W, H, V.top, V.bottom, over.share].join(); if (over.L && over.L.key === key) return over.L;
+    const m = M(), U = u(), s = String(R.score), lines = s.length > 4 ? [s.slice(0, -3), s.slice(-3)] : [s], o = { key, m, U, lines }, big = !over.share && over.w[0], now = big && big.now;
+    // from the floor up
+    const F = over.share ? H - m : floor(), g = clamp((H - 568) / 300, 0, 1); o.tap = F - 6 * U; const top = V.top + (over.share ? m : 0), rows = over.share || now ? 0 : over.w.length - 1; o.big = 25 * U;
+    if (over.share) { o.info = F - 62 * U; } else if (now) { o.h2 = o.tap - 34 * U; o.h1 = o.h2 - 40 * U; o.h0 = o.h1 - 40 * U; o.hr = W * 1.25; o.hx = W * 0.66; o.hy = o.h0 - 30 * U - (o.hr - Math.sqrt(o.hr * o.hr - Math.pow(o.hx - m, 2))); o.info = o.hy - 24 * U; }
+    else { o.h2 = o.tap - 36 * U; o.h1 = o.h2 - 31 * U; o.gap = lerp(25, 30, g) * U; o.row = o.h1 - lerp(40, 50, g) * U - (rows - 1) * o.gap; o.info = o.row - (rows ? lerp(30, 40, g) * U : 0); }
+    const best = K.best, inside = !best && K.k !== 'dart', w0 = W - m * 2, room = o.info - 24 * U - top, wide_ = Math.max(...lines.map(l => figures(l).w), lines.length > 1 ? figures('000').w : 0), lead = 0.115;
+    let px = Math.min(w0 / wide_, room * (lines.length > 1 ? lerp(0.165, 0.2, g) : s.length < 2 ? 0.2 : 0.3) / CAP); o.px = px; o.sh = lines.length * px * CAP + (lines.length - 1) * px * lead; o.step = px * (CAP + lead);
+    const pal = K.pal === 'nib' ? 0.66 : K.pal ? 0.84 : 1, icons = top + (over.share ? 0 : m * 0.7 + 52 * U);
+    if (best) { o.bestY = o.info - 40 * U; o.base = o.bestY - 34 * U; } else o.base = o.info - 25 * U; // base: the foot of the last line of the score
+    if (inside) { // the score is cut out of the black thing, and you are under it
+      const wall = K.k === 'wall', pad = Math.min(38 * U, px * 0.3), h = o.sh + pad * 2, free = o.info - 26 * U - icons - h, R0 = Math.min(W * 0.33, free * (wall ? 0.5 : 0.56)) * pal, spare = Math.max(0, free - R0 * (wall ? 1.66 : 1.5)); o.R = R0;
+      if (wall) { const s = K.px < K.gap ? 1 : -1; o.side = s; o.top = icons + spare * 0.45; o.bot = o.top + h; o.x = s > 0 ? Math.max(m + R0 * 1.14, W * 0.42) : Math.min(W - m - R0 * 1.14, W * 0.58); o.y = o.bot + R0 * 0.74; { const F = figures(lines[lines.length - 1]), n = F.list.length - 1; o.edge = m + px * (s > 0 ? (F.list[n].x + F.w) / 2 : F.list[1] ? F.list[1].x / 2 : F.w / 2); } o.base = o.bot - pad; }
+      else { const s = K.px < K.x ? -1 : 1, t0 = icons + spare * 0.28; o.base = t0 + o.sh; o.x = W / 2 + s * Math.max(0, W / 2 - m - R0); o.y = Math.min(o.base + 26 * U + R0 * 1.02 + spare * 0.12, o.info - 30 * U - R0); o.bx = W / 2 - s * W * 0.12; o.br = Math.max(W * 0.76, o.sh + 90 * U); const a = Math.asin(clamp((o.x - o.bx) / o.br, -0.8, 0.8)); o.by = Math.max(o.y - R0 * 0.28 - Math.cos(a) * o.br, o.base + 34 * U - o.br); }
+    } else {
+      const zb = o.base - o.sh - 20 * U, zh = zb - top, a = best ? 0.9 : K.a, c = Math.cos(a), q = Math.sin(a), up = q < -0.3; let r = Math.min(W * 0.325, zh * (up ? 0.25 : 0.29)) * pal; if (best) r = Math.min(W * 0.27, zh * 0.3) * pal;
+      o.R = r; o.x = best ? W / 2 : clamp(W / 2 + c * W * 0.17, r * 0.84, W - r * 0.84); o.y = best ? top + zh * 0.54 : up ? top + r + 14 * U + zh * 0.03 : clamp(top + zh * (0.56 + 0.16 * q), top + r, zb - r - 6 * U);
+      if (!best && !up && Math.abs(c) > 0.8) o.y = Math.max(o.y, icons + r * 0.2 + r); let h = r * (best ? 0.16 : 0.66), hx, hy; // the head bites into you. Its tail leaves the page, or ends before the score
+      for (let i = 0; i < 24; i++) { const d = r + h * (best ? 0.9 : 0.5); hx = o.x - c * d; hy = o.y - q * d; const ty = hy - q * h * 5.2, tx = hx - c * h * 5.2; if (hy + h < zb && (ty < zb || tx < -20 || tx > W + 20 ? (q >= 0 || hy + (tx < 0 ? hx / Math.max(0.01, c) * -q : (W - hx) / Math.max(0.01, -c) * -q) + h * 0.3 < zb || ty < zb) : false)) break; h *= 0.93; }
+      o.h = h; o.hx0 = hx; o.hy0 = hy; o.a = a; o.zb = zb;
+    }
+    return over.L = o;
+  }
+  /** How far the camera has jumped: f 0..1, r the size of the dot, and where the dot is. */
+  function jump(L, t) { const r0 = 10.5, q = clamp((t - 0.09) / 0.33, 0, 1), e = calm ? 1 : 1 - Math.pow(1 - q, 2.6), r = r0 * Math.pow(L.R / r0, e), f = (r - r0) / (L.R - r0); return { f, r, x: lerp(over.K.px, L.x, f), y: lerp(over.K.py, L.y, f), s: r / r0 }; }
+  api.cam = t => { if (!over.R) opened(); if (!over.R) return null; const J = jump(overL(), t); return { ...J, px: over.K.px, py: over.K.py, bg: over.bg }; };
+  function opened() { const R = Game.result, K = Game.hit; if (!R || !K) return; const g = ground(K.uni, K.col); over = { R, K: { ...K, best: R.isBest && K.was > 0 }, bg: g.bg, bad: g.bad, w: wishes(R), n: 0 }; api.ground = g.bg; }
+  /** You, the thing that hit you, and the bands of a new best. go: 0..1 while the page is left. */
+  function scene2(L, t, gone) {
+    const K = over.K, J = jump(L, t), W = V.W, band = i => COLS[(COLS.indexOf(K.col) + [2, 5, 3, 6][i]) % 7], land = t - 0.4, w = calm || land < 0 ? 0 : Math.exp(-land * 9) * Math.cos(land * 26), f = J.f, out = gone * W * 1.3, r = J.r;
+    const you = (sx, sy, a) => { const r = J.r * (1 - gone); if (gone && (cur === 'play' || r < 1)) return; X.save(); // on the way into a run theDot carries it on
+      X.translate(J.x, J.y); X.rotate(a); X.scale(sx, sy); X.rotate(-a); Pal.draw(K.pal || 'dot', 0, 0, r / BODY, { t: calm || over.share ? 0.8 : V.t, edge: 0, exact: 1, eyes: 1, on: K.best && t > 0.4 ? band(0) : over.bg, bad: over.bad, wake: 1, ly: K.best ? -0.25 : 0, mood: K.best ? 'win' : 'hit' }); X.restore(); };
+    if (K.best) { const step = Math.max((L.zb + 4 * L.U - L.y - L.R) / 4, W * 0.1); for (let i = 3; i >= 0; i--) { const q = clamp((t - 0.34 - i * 0.05) / 0.32, 0, 1); if (q <= 0) continue; X.fillStyle = band(i); disc(J.x, J.y, (L.R + step * (i + 1)) * (calm ? 1 : spring(q)) * (1 - gone)); } }
+    if (!K.best && K.k === 'blast') { X.fillStyle = over.bad; disc(lerp(K.x, L.bx, f), lerp(K.y, L.by, f) - out, lerp(K.R, L.br, f)); you(1 + 0.05 * w, 1 - 0.05 * w, 0); return; }
+    if (!K.best && K.k === 'wall') { you(1 + 0.12 * f + 0.06 * w, 1 - 0.13 * f - 0.06 * w, 0); X.fillStyle = over.bad; const s = L.side, y0 = lerp(K.y - 9, L.top, f) - out, y1 = lerp(K.y + 9, L.bot, f) - out, e = lerp(s > 0 ? K.gap - K.gw / 2 : K.gap + K.gw / 2, L.edge, f), rr = Math.min((y1 - y0) / 2, lerp(9, 14 * u(), f)); X.beginPath(); if (s > 0) X.roundRect(-60, y0, e + 60, y1 - y0, rr); else X.roundRect(e, y0, W + 60 - e, y1 - y0, rr); X.fill(); return; }
+    const c = Math.cos(L.a), q = Math.sin(L.a), a = L.a, h = lerp(K.r || 9, L.h, f), p = K.k === 'dart' ? 1 : f; you(1 - 0.05 * w, 1 + 0.05 * w, a);
+    const x0 = K.best ? J.x - c * (r + h * 0.9) : lerp(K.x, L.hx0, f), y0 = K.best ? J.y - q * (r + h * 0.9) : lerp(K.y, L.hy0, f); X.globalAlpha *= p; dart(x0 - c * out, y0 - q * out, a, h, over.bad); 
   }
   function overS(dt) {
-    if (inn && Game.result && over.for !== Game.result) over = { for: Game.result, R: Game.result, n: 0, t: 0, tick: 0 }; const R = over.R; if (!R) return; const L = overL(), c = col(), W = V.W, U = u(), dim = '#b9b9c2'; if (inn && tt > wait) over.t += dt; const t = over.t, e0 = at(0), e1 = at(0.6, 40);
-    // small ways out
-    [['quit', 'home', L.m + backR(), 1], ['share', 'share', W - L.m - backR(), Game.canShare()]].forEach(([id, ic, x, yes]) => { if (!yes) return; X.save(); X.globalAlpha *= e0.a; held(id, x, head(), () => { X.fillStyle = '#2a2a31'; disc(x, head(), backR()); icon(ic, x, head() - (ic === 'share' ? 1 : 0.5) * U, 9.6 * U, WHITE, '#2a2a31'); }); X.restore(); hit(id, x, head(), backR() * 2 + 12, backR() * 2 + 12, id === 'quit' ? leave : () => { tap(); Game.share(); }); });
-    { const s = MODES[R.mode].name, p = z(15), q = clock(R.time), g = 13 * U, cs = '+' + (R.coins || 0), tw = wide(s, p) + wide(q, p) + g * 2, l = W / 2 - tw / 2; { const e = at(1), w = p * 1.5 + wide(cs, p); purse(W / 2 - w / 2 + p * 0.55, L.meta + 30 * U + e.y, cs, p, WHITE, e.a); } T(s, l, L.meta, p, dim, e0.a, 'left'); X.save(); X.globalAlpha *= e0.a; X.fillStyle = dim; disc(l + wide(s, p) + g, L.meta, 2.2 * U); X.restore(); T(q, l + wide(s, p) + g * 2, L.meta, p, dim, e0.a, 'left'); }
-    // the score counts up
-    const D = calm ? 0.01 : clamp(0.35 + R.score / 6000, 0.35, 0.75), n = Math.round(R.score * ease(t / D)); if (inn && n !== over.n) { over.tick += dt; if (t - (over.lt || -1) > 0.05) { Snd.fx('score'); over.lt = t; } over.n = n; } const done = t >= D, bump = done && !calm ? 1 + 0.07 * Math.max(0, 1 - (t - D) / 0.18) : 1; X.save(); X.translate(W / 2, L.score + e1.y); X.scale(bump, bump); T(String(inn ? n : R.score), 0, 0, L.px, WHITE, e1.a); X.restore();
-    // new best, or where this run stands
-    const bt = t - D; if (inn && bt > 0 && !over.done) { over.done = 1; if (R.isBest) { Snd.fx('best'); buzz('big'); } }
-    if (R.isBest) { const v = inn ? clamp(bt / 0.36, 0, 1) : 1, a = inn ? clamp(v * 3, 0, 1) : at(0).a; if (v > 0) { const p = z(18), w = wide('New best', p) + 66 * U, h = 40 * U, k = calm ? 1 : spring(v); X.save(); X.globalAlpha *= a; X.translate(W / 2, L.sub); X.rotate(calm || api.debug ? 0 : -0.05 * (2 - k)); X.scale(0.5 + 0.5 * k, 0.5 + 0.5 * k); X.fillStyle = c; pillPath(0, 0, w, h); X.fill(); X.fillStyle = on(c); star(-w / 2 + 25 * U, 0, 9.5 * U, calm ? 0 : V.t * 1.2); T('New best', -w / 2 + 44 * U, 0, p, on(c), 1, 'left'); X.restore();
-      const q = clamp(bt / 0.75, 0, 1); if (inn && !calm && q < 1) { X.fillStyle = c; for (let i = 0; i < 14; i++) { const b = i / 14 * TAU + hash(i) * 0.4, d = (70 + hash(i + 5) * 130) * U * ease(q); X.fillStyle = i % 3 ? c : WHITE; const px_ = W / 2 + Math.cos(b) * (L.px * 0.7 + d), py_ = L.score + Math.sin(b) * (L.px * 0.35 + d * 0.8); if (i % 2) star(px_, py_, 11 * U * (1 - q), b + q * 3); else disc(px_, py_, 5 * U * (1 - q)); } } } }
-    else { const e = at(1.5), s = R.rank > 1 ? 'Your ' + th(R.rank) + ' best' : 'Best ' + R.best; T(s, W / 2, L.sub + e.y, size(s, z(18), W - L.m * 2), WHITE, e.a); }
-    // one thing: something new, or what is nearest
-    const q = t - 0.35; if (L.thing === 'news' && q > 0) {
-      if (!over.un && inn) { over.un = 1; Snd.fx('unlock'); buzz('chain'); } const a = inn ? 1 : at(0).a, k = calm ? 1 : spring(clamp(q / 0.45, 0, 1)), r = L.tr, y = L.ty, key = R.news, Q = orbInk(key); X.save(); X.globalAlpha *= a; if (!calm) { X.strokeStyle = WHITE; for (let i = 0; i < 2; i++) { const v = (q * 0.45 + i / 2) % 1; X.save(); X.globalAlpha *= 0.55 * (1 - v) * clamp(q * 2, 0, 1); ring(W / 2, y, r + 8 + v * 20 * U, 3); X.restore(); } }
-      X.fillStyle = WHITE; disc(W / 2, y, (r + 7 * U) * k); X.save(); X.beginPath(); X.arc(W / 2, y, Math.max(0, r * k), 0, TAU); X.clip(); X.fillStyle = Q.bg; X.fillRect(0, y - r * 1.2, W, r * 2.4); X.translate(W / 2, y); X.scale(0.55, 0.55); X.translate(-W / 2, -V.H / 2); Uni.back(key, c, V.t, ghost()); X.restore(); if (k > 0.05) Uni.sign(key, W / 2, y, r * 0.5 * k, Q.c, Q.bg); X.restore();
-      const f = i => { const v = clamp((q - 0.18 - i * 0.08) / 0.3, 0, 1); return { a: a * clamp(v * 2, 0, 1), y: calm ? 0 : (1 - spring(v)) * 18 }; }, s1 = 'New: ' + ORBS[key].name, s2 = 'Waiting in your next run'; let e = f(0); T(s1, W / 2, L.t1 + e.y, size(s1, L.l1, W - L.m * 2), WHITE, e.a); e = f(1); T(s2, W / 2, L.t2 + e.y, size(s2, z(14), W - L.m * 2), dim, e.a);
-    } else if (L.thing === 'goal' && q > 0) R.rows.forEach((G, i) => { // three near things, each with its own bar
-      const v = clamp((q - i * 0.09) / 0.3, 0, 1), a = inn ? clamp(v * 2, 0, 1) : at(0).a, y = L.rows + L.rh * (i + 0.5) + (calm || !inn ? 0 : (1 - spring(v)) * 16), r = 21 * U, x0 = L.m + r, tx = L.m + r * 2 + 14 * U, end = G.won ? 'Done' : G.v + '/' + G.of, swp = G.t === 'quest' && !G.won && !over.swapped, tr = W - L.m - (swp ? 40 * U : 0), tw = tr - tx, k = lerp(G.from, G.v, ease((q - 0.25 - i * 0.12) / 0.6)) / G.of, hue = contrast(c, INK) > 3.4 ? c : mix(c, WHITE, 0.3), done = G.won || G.ready; X.save(); X.globalAlpha *= a;
-      if (done && !calm) { X.strokeStyle = '#ffc928'; ring(x0, y, r + 3 + Math.sin(V.t * 5) * 1.2, 3); } X.fillStyle = G.t === 'pal' && G.ready ? Pal.bg(G.k) : '#2a2a31'; disc(x0, y, r);
-      if (G.t === 'orb') T('?', x0, y, r * 1.1, WHITE); else if (G.t === 'pal') Pal.draw(G.k, x0, y, r * 0.62, G.ready ? { t: V.t, edge: 0.14 } : { shade: '#8b8b98', edge: 0, t: 0.8 }); else if (G.won) { X.strokeStyle = '#ffc928'; X.lineWidth = 4 * U; X.lineCap = X.lineJoin = 'round'; X.beginPath(); X.moveTo(x0 - 8 * U, y); X.lineTo(x0 - 2 * U, y + 6 * U); X.lineTo(x0 + 9 * U, y - 6 * U); X.stroke(); } else { X.strokeStyle = WHITE; ring(x0, y, 9 * U, 3 * U); X.fillStyle = WHITE; disc(x0, y, 3.4 * U); }
-      const name = G.t === 'orb' ? 'New universe' : G.t === 'pal' ? (G.ready ? 'Meet ' + PALS[G.k].name : 'New character') : over.swapped && G.t === 'quest' ? over.swapped : G.say, px = z(14), ew = wide(G.won ? '+' + G.pay : end, px) + (G.won ? px * 1.5 : 0); T(name, tx, y - 9 * U, size(name, px, tw - ew - 12), WHITE, 1, 'left'); if (G.won) pursed(tr, y - 9 * U, '+' + G.pay, px, '#ffc928', 1); else if (!(over.swapped && G.t === 'quest')) T(end, tr, y - 9 * U, px, dim, 1, 'right');
-      X.fillStyle = '#33333b'; pillPath(tx + tw / 2, y + 12 * U, tw, 7 * U); X.fill(); const f = over.swapped && G.t === 'quest' ? 0 : clamp(k, 0, 1); if (f > 0.01) { X.fillStyle = done ? '#ffc928' : hue; pillPath(tx + Math.max(7 * U, tw * f) / 2, y + 12 * U, Math.max(7 * U, tw * f), 7 * U); X.fill(); }
-      if (swp) held('swap', W - L.m - 11 * U, y, () => icon('again', W - L.m - 11 * U, y, 10 * U, dim)); X.restore();
-      if (swp) hit('swap', W - L.m - 11 * U, y, 52, L.rh, () => { tap(); Game.swap(); over.swapped = Game.quest().say; }); if (G.t === 'pal') hit('meet', L.m + (W - L.m * 2) / 2, y, W - L.m * 2, L.rh, () => { tap(); const w = G.k; Game.quit(); pick = w; pickT = 0; gotT = 9; go('pal'); });
-    });
-    const e4 = at(2); T('Play again', W / 2, L.label + e4.y, z(16), WHITE, e4.a); if (inn) hits.unshift({ id: 'start', x: 0, y: 0, w: V.W, h: V.H, act: null, down: 1 });
+    if (inn && Game.result && over.R !== Game.result) opened(); const R = over.R; if (!R) return; const L = overL(), K = over.K, W = V.W, U = L.U, m = L.m, c = over.bg, k = on(c), t = calm ? 9 : over.share ? 9 : inn ? tt : 9, gone = inn ? 0 : ease(tt / 0.22), a0 = 1 - gone;
+    const come = (t0, d = 0.26) => { const q = clamp((t - t0) / d, 0, 1); return { a: clamp(q * 3, 0, 1) * a0, k: spring(q), y: (1 - spring(q)) * 22 * U }; };
+    X.save(); { const j = inn && t > 0.4 && t < 1 ? Math.exp(-(t - 0.4) * 10) * Math.cos((t - 0.4) * 60) * 7 : 0; X.translate(Math.cos(K.a) * j, Math.sin(K.a) * j); } scene2(L, t, gone); X.restore(); if (inn) { const J = jump(L, t); Object.assign(dot, { x: J.x, y: J.y, r: J.r }); Object.assign(seen, { c: WHITE, g: 0, i: INK }); }
+    // the score comes up figure by figure
+    let i = 0; L.lines.forEach((s, j) => { const y = L.base - (L.lines.length - 1 - j) * L.step, h = L.px * CAP, F = figures(s); X.save(); X.globalAlpha *= a0; X.beginPath(); X.rect(-20, y - h * 1.06, W + 40, h * 1.12); X.clip(); X.fillStyle = WHITE; X.font = face(L.px); X.textAlign = 'left'; X.textBaseline = 'alphabetic'; for (const d of F.list) { const q = clamp((t - 0.34 - i++ * 0.04) / 0.28, 0, 1); if (q > 0) X.fillText(d.ch, m + d.x * L.px, y + (1 - ease(q)) * h * 1.15); } X.restore(); if (api.debug) { note('text', s, m, y - h, F.w * L.px, h, 1); log[log.length - 1].px = L.px; log[log.length - 1].c = WHITE; } });
+    if (inn && !over.share) { const n = clamp(Math.floor((t - 0.34) / 0.04) + 1, 0, i); if (n > over.n) { over.n = n; Snd.fx('score'); } if (t > 0.62 && !over.done) { over.done = 1; if (K.best) { Snd.fx('best'); buzz('big'); } } }
+    if (K.best) { const e = come(0.56), s = 'New best'; T(s, m - 1, L.bestY + e.y, size(s, 34 * U, W - m * 2), WHITE, e.a, 'left'); }
+    // one line on the grid: flush left, flush right, the same air between
+    { const e = come(0.6), p = z(13), y = L.info + e.y, cs = '+' + (R.coins || 0), last = K.best ? 'Was ' + K.was : R.isBest ? 'First score' : R.rank > 1 ? th(R.rank) + ' best' : 'Best ' + R.best, it = [[MODES[R.mode].name], [clock(R.time)], [cs, 1], [last]].map(([s, n]) => ({ s, n, w: wide(s, p) + (n ? p * 1.4 : 0) })), gap = (W - m * 2 - it.reduce((a, b) => a + b.w, 0)) / 3; let x = m; for (const q of it) { if (q.n) { X.save(); X.globalAlpha *= e.a; Uni.chip(x + p * 0.55, y, p * 0.5, 0.25); X.restore(); T(q.s, x + p * 1.4, y, p, k, e.a, 'left'); } else T(q.s, x, y, p, k, e.a, 'left'); x += q.w + gap; } }
+    if (over.share) return; const G = over.w[0];
+    const meet = q => { tap(); Game.quit(); pick = q; pickT = 0; gotT = 9; go('pal'); };
+    if (inn) hits.unshift({ id: 'start', x: 0, y: 0, w: V.W, h: V.H, act: null, down: 1 });
+    if (G && G.now) moment(L, G, t, gone, meet); else if (G) next(L, G, t, come, k, meet);
+    { const e = come(0.8), w = G && G.now ? over.ink : k; T('Tap to play again', m, L.tap + e.y, z(14), w, e.a, 'left'); }
+    [['quit', 'home', m + 11 * U, 1], ['share', 'share', W - m - 10 * U, Game.canShare()]].forEach(([id, ic, x, yes]) => { if (!yes) return; const e = come(0.7); X.save(); X.globalAlpha *= e.a; held(id, x, head(), () => icon(ic, x, head(), 11.5 * U, WHITE)); X.restore(); hit(id, x, head(), backR() * 2 + 12, backR() * 2 + 12, id === 'quit' ? leave : () => { tap(); Game.share(); }); });
   }
+  const more = G => { const n = G.of - G.v; return G.t === 'orb' ? [n + (n === 1 ? ' more orb' : ' more orbs'), ORBS[G.k].d ? 'to a new universe' : 'to get ' + ORBS[G.k].name] : G.t === 'pal' ? (G.ready ? ['Meet ' + PALS[G.k].name, 'for ' + G.of + ' coins'] : [n + (n === 1 ? ' more coin' : ' more coins'), 'to meet ' + PALS[G.k].name]) : [G.v + ' of ' + G.of, G.say]; };
+  /** A thing you want, as a picture: the next universe, the next character, or a coin. */
+  function wish(G, x, y, r, back, o) { if (G.t === 'pal') Pal.draw(G.k, x, y, r * 1.1, { t: V.t, edge: 0, on: back === Pal.bg(G.k) ? undefined : back, ...o }); else if (G.t === 'quest') Uni.chip(x, y, r * 0.84, 0.12); else { orbDisc(G.k, x, y, r); const q = orbInk(G.k); if (near(q.bg, back)) { X.strokeStyle = q.c; ring(x, y, r - 2.5, 5); } } }
+  /** Not there yet: the nearest thing looks over the lower edge. The closer it is, the more of it you see. */
+  function next(L, G, t, come, k, meet) {
+    const W = V.W, U = L.U, m = L.m, p = z(13), r = 74 * U, x = W - m - r * 0.92; let y = L.row; const line = (G, e) => { const q = G.t === 'quest', s = q ? G.say : more(G).join(' '), n = G.v + '/' + G.of, room = W - m * 2 - (q ? 30 * U : 0), all = q && wide(s, p) + wide(n, p) + 12 < room; T(s, m, y + e.y, size(s, p, room), k, e.a, 'left'); if (all) T(n, W - m - 28 * U, y + e.y, p, k, e.a, 'right'); };
+    const swap = (y, e) => { const X0 = W - m - 9 * U; X.save(); X.globalAlpha *= e.a; held('swap', X0, y, () => icon('again', X0, y + e.y, 9 * U, k)); X.restore(); hit('swap', X0, y, 52, 48, () => { tap(); Game.swap(); const q = Game.quest(), o = over.w.find(a => a.t === 'quest'); Object.assign(o, { say: q.say, v: S.quest.v, of: q.of, from: 0, pay: q.pay }); }); };
+    over.w.slice(1).forEach((G, i) => { const e = come(0.64 + i * 0.04); line(G, e); if (G.t === 'pal') hit('meet', (W - 60) / 2, y, W - 60, 48, () => meet(G.k)); if (G.t === 'quest') swap(y, e); y += L.gap; });
+    const e = come(0.7), s = more(G), max = W - m * 2 - r * 1.9 - 10 * U; T(s[0], m - 1, L.h1 + e.y, size(s[0], L.big, max), k, e.a, 'left'); T(s[1], m, L.h2 + e.y, size(s[1], G.t === 'quest' ? z(14) : L.big * 0.8, G.t === 'quest' ? max + 10 : max), k, e.a, 'left');
+    const q = clamp((t - 0.72) / 0.36, 0, 1), show = lerp(0.24, 0.8, clamp(lerp(G.from, G.v, ease((t - 0.8) / 0.3)) / G.of, 0, 1)) * spring(q) * (inn ? 1 : 1 - ease(tt / 0.2)), top = V.H - 2 * r * show; if (q > 0) held('meet', x, V.H, () => wish(G, x, top + r, r, over.bg));
+    if (G.t === 'pal') { hit('meet', x, (top + V.H) / 2, r * 2, V.H - top, () => meet(G.k)); hit('meet', (m + x - r) / 2, (L.h1 + L.h2) / 2, x - r - m, 58 * U, () => meet(G.k)); } if (G.t === 'quest') swap(L.h1, e);
+  }
+  /** Something you just won: it comes up over the edge like a new world and takes the lower part of the page. */
+  function moment(L, G, t, gone, meet) {
+    const W = V.W, U = L.U, m = L.m, q = clamp((t - 0.66) / 0.42, 0, 1), rise = calm ? 1 : spring(q), key = G.k, o = G.t === 'news' ? orbInk(key) : null, bg = o ? o.bg : G.t === 'pal' ? Pal.bg(key) : GOLD, ink = on(bg), y = L.hy + (1 - rise + gone) * (V.H - L.hy + 40), dy = y - L.hy; over.ink = q > 0.5 ? ink : on(over.bg); if (q <= 0) return; if (inn && !over.un) { over.un = 1; Snd.fx('unlock'); buzz('chain'); }
+    X.save(); X.beginPath(); X.arc(L.hx, y + L.hr, L.hr, 0, TAU); X.fillStyle = bg; X.fill(); if (near(bg, over.bg)) { X.strokeStyle = o ? o.c : WHITE; X.lineWidth = 6; X.stroke(); }
+    const r = Math.min(W * 0.17, (V.H - V.bottom - L.hy) * 0.31), x = W - m - r, cy = L.h0 + (L.h2 - L.h0) * 0.5 + dy, pop = calm ? 1 : Math.max(0.001, spring(clamp((t - 0.82) / 0.3, 0, 1))); if (G.t === 'news') { Uni.sign(key, x, cy, r * 0.8 * pop, o.c, bg); } else wish(G, x, cy, r * pop, bg);
+    const [a, b, d] = G.t === 'news' ? [ORBS[key].d ? 'New universe' : 'New orb', ORBS[key].name, 'In your next run'] : G.t === 'pal' ? ['You can have', PALS[key].name, 'for ' + G.of + ' coins'] : ['Goal done', '+' + G.pay, G.say], w = W - m * 2 - r * 2 - 12 * U; T(a, m, L.h0 + dy, z(14), ink, 1, 'left'); T(b, m - 2, L.h1 + dy, size(b, 46 * U, w), ink, 1, 'left'); T(d, m, L.h2 + dy, size(d, z(14), w), ink, 1, 'left');
+    const G2 = over.w[1]; if (G2 && G2.now) T(G2.t === 'quest' ? 'Goal done +' + G2.pay : PALS[G2.k].name + ' is ready', W - m, L.tap + dy, z(13), ink, 1, 'right'); X.restore();
+    if (G.t === 'pal') hit('meet', W / 2, (L.h0 + L.h2) / 2, W - m, L.h2 - L.h0 + 36 * U, () => meet(key));
+  }
+  /** The same poster for sharing: no goals, only the end of the run, on a canvas of w x h points. */
+  api.poster = (w, h, d) => {
+    const R = Game.result; if (!R) return; if (over.R !== R) opened(); const keepL = over.L, i0 = inn; over.share = 1; over.L = null; inn = true; X.setTransform(d, 0, 0, d, 0, 0); X.globalAlpha = 1; X.fillStyle = over.bg; X.fillRect(0, 0, w, h);
+    const D = { ...dot }, N = { ...seen }; overS(0); Object.assign(dot, D); Object.assign(seen, N); const m = M(), y = h - m - 13, c = on(over.bg); logoMark(m + 14, y, 14, INK, WHITE); T('Drift', m + 36, y, 24, c, 1, 'left'); over.share = 0; over.L = keepL; inn = i0;
+  };
   const leave = () => { Snd.fx('back'); buzz('tick'); Game.quit(); if (cur !== 'home') go('home'); };
 
   // ---------- the dot: where it belongs on each screen ----------
@@ -341,7 +401,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     if (v === 'settings') return { ...B, c: WHITE, i: INK }; if (v === 'scores') return { ...B, c: INK, i: WHITE };
     if (v === 'orbs' || v === 'pals') return { ...B, c: WHITE, i: INK }; if (v === 'pal') { const c = on(pbg(pick)); return { ...B, c, i: other(c) }; }
     if (v === 'pause') { const L = pauseL(); return { x: V.W / 2, y: L.y, r: L.r * (calm ? 1 : 1 + 0.02 * Math.sin(V.t * 3)), g: 1, c: WHITE, i: INK, id: 'resume' }; }
-    if (v === 'over') { if (!over.R) return null; const L = overL(); return { x: V.W / 2, y: L.ay, r: L.ar * (calm ? 1 : 1 + 0.045 * Math.sin(V.t * 4)), g: 1, c: WHITE, i: INK, id: 'start' }; }
+    if (v === 'over') return null; // the big dot of the poster is this dot: overS keeps `dot` up to date
     if ((v === 'play' || v === 'count') && g) return { x: g.p.x, y: g.p.y, r: 10.5, g: 0, c: field().you, i: INK, gone: 1 };
     return null;
   }
@@ -353,13 +413,13 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   }
 
   // ---------- going from one screen to the next ----------
-  const VIEW = { home, play, pause, count: counting, settings, scores, orbs, pals, pal, over: overS }, same = v => v === 'home' || v === 'settings', paint = (v, a = 1) => { if (v === 'play' || v === 'count') return; X.globalAlpha = a * (v === 'pause' ? 0.9 : 1); X.fillStyle = v === 'scores' ? WHITE : v === 'orbs' || v === 'pals' || v === 'over' ? INK : v === 'pal' ? pbg(pick) : col(); X.fillRect(0, 0, V.W, V.H); X.globalAlpha = 1; };
+  const VIEW = { home, play, pause, count: counting, settings, scores, orbs, pals, pal, over: overS }, same = v => v === 'home' || v === 'settings', paint = (v, a = 1) => { if (v === 'play' || v === 'count') return; X.globalAlpha = a * (v === 'pause' ? 0.9 : 1); X.fillStyle = v === 'scores' ? WHITE : v === 'orbs' || v === 'pals' ? INK : v === 'over' ? over.bg || col() : v === 'pal' ? pbg(pick) : col(); X.fillRect(0, 0, V.W, V.H); X.globalAlpha = 1; };
   const reach = (x, y) => Math.hypot(Math.max(x, V.W - x), Math.max(y, V.H - y)) + 10;
   function go(v) {
     if (v === 'pause' && cur === 'count') { /* the count was interrupted */ } else if (v === cur && started) return; if (!VIEW[v]) return; Object.assign(was, { x: dot.x, y: dot.y, r: dot.r, c: seen.c, g: seen.g, i: seen.i });
     if (cur === 'play' && Game.g) Object.assign(was, { x: Game.g.p.x, y: Game.g.p.y, r: 10.5, c: field().you, g: 0, i: INK }); const y = prev && tt < 0.4 && swAt(cur) && sw0 != null ? sw0 : swAt(cur) ? swAt(cur).y : null; sw0 = started && y != null && swAt(v) ? y : null;
     colWas = colNow; prev = started ? cur : null; cur = v; tt = 0; from = { ...last }; hits = []; press = null; count = 0; erase = 0; if (v !== 'orbs') det = null; Demo.stop(); if (prev === 'home' && v === 'play') Object.assign(was, { x: dot.x, y: dot.y }); if (v === 'home') bestA = { m: null, d: 1, t: 9 };
-    wait = prev === 'play' && v === 'over' ? 0.5 : prev && same(prev) && same(v) ? 0.09 : 0.03; hint = 0; if (v === 'over') over = {}; for (const id in knobs) knobs[id] = { v: S[id] ? 1 : 0, s: 0 };
+    wait = prev && same(prev) && same(v) ? 0.09 : 0.03; hint = 0; if (v === 'over') over = {}; for (const id in knobs) knobs[id] = { v: S[id] ? 1 : 0, s: 0 };
   }
   function draw(dt) {
     started = true; inn = true; colNow = Game.col(); tt += dt; bestA.t += dt; hits = []; if (api.debug) log.length = 0; for (const id in pr) { const p = pr[id], n = Math.ceil(dt / 0.008), to = press && press.id === id && press.inside ? 1 : 0; for (let i = 0; i < n; i++) { p.s += ((to - p.v) * 1400 - p.s * 46) * dt / n; p.v += p.s * dt / n; } } for (const id of ['music', 'sound', 'buzz']) { knob(id); const p = knobs[id], n = Math.ceil(dt / 0.008); for (let i = 0; i < n; i++) { p.s += (((S[id] ? 1 : 0) - p.v) * 700 - p.s * 36) * dt / n; p.v += p.s * dt / n; } }
@@ -375,7 +435,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     if (moving && !(cur === 'play' || cur === 'count' || (same(prev) && same(cur)) || (prev === 'play' && cur === 'over'))) { X.save(); X.beginPath(); X.arc(from.x, from.y, reach(from.x, from.y) * ease(tt / 0.44), 0, TAU); X.clip(); solo(cur); X.restore(); } else solo(cur);
     inn = true; const late = moving && sw0 == null && !same(prev) && swAt(cur); X.save(); if (late) { X.beginPath(); X.arc(from.x, from.y, reach(from.x, from.y) * ease(tt / 0.44), 0, TAU); X.clip(); } modeSwitch(dt); X.restore(); if (!(cur === 'orbs' && det)) theDot(dt); else detDot(dt); X.restore(); X.globalAlpha = 1;
   }
-  const paintNow = () => { if (cur !== 'over') paint(cur); else if (Game.endT === undefined || Game.endT > 1) paint(cur); };
+  const paintNow = () => { if (cur !== 'over') paint(cur); };
   function detDot() { const d = dotAt('orbs', 0), L = look(det.k), k = clamp(det.o * 1.5, 0, 1), ink = on(L.bg || col()); const c = mix(WHITE, ink, k); Object.assign(dot, { x: d.x, y: d.y, r: d.r }); held('back', d.x, d.y, () => { X.fillStyle = c; disc(d.x, d.y, d.r); glyph(d.x, d.y, d.r, -1, mix(INK, other(ink), k)); }); }
 
   // ---------- the finger ----------
