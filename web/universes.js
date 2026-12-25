@@ -353,24 +353,35 @@ const Uni = (() => {
     for (const w of waves) { if (w.t < 0) continue; const k = ease(w.t / w.d); X.strokeStyle = w.c; X.globalAlpha = min(1, (1 - k) * 1.6); ring(w.x, w.y, w.R * k, w.w * (1 - k) + 0.6); } X.globalAlpha = 1;
     if (flip && !calm) { const F = flip, M = far(F.x, F.y), a = M * ease(F.t / (F.d - F.w)), b = M * ease((F.t - F.w) / (F.d - F.w)); if (a > b) { X.globalCompositeOperation = 'difference'; X.fillStyle = WHITE; X.beginPath(); X.arc(F.x, F.y, a, 0, TAU); if (b > 0) { X.moveTo(F.x + b, F.y); X.arc(F.x, F.y, b, 0, TAU, true); } X.fill(); X.globalCompositeOperation = 'source-over'; } } }
 
-  // ---------- the ten signs: solid shapes, round corners, details cut out ----------
-  function sign(k, x, y, r, c, bk) { X.save(); X.translate(x, y); X.fillStyle = X.strokeStyle = c; X.lineCap = X.lineJoin = 'round'; const poly = (q, w = 0.2) => { X.beginPath(); q.forEach((p, i) => X[i ? 'lineTo' : 'moveTo'](p[0] * r, p[1] * r)); X.closePath(); X.fill(); X.lineWidth = r * w; X.stroke(); }; switch (k) {
-    case 'slow': poly([[-0.62, -0.88], [0.62, -0.88], [0.1, 0], [0.62, 0.88], [-0.62, 0.88], [-0.1, 0]], 0.24); X.fillStyle = bk; X.beginPath(); X.moveTo(-r * 0.36, -r * 0.62); X.lineTo(r * 0.36, -r * 0.62); X.lineTo(r * 0.2, -r * 0.38); X.lineTo(-r * 0.2, -r * 0.38); X.closePath(); X.fill(); break;
-    case 'gold': disc(0, 0, r); X.fillStyle = bk; star(0, 0, r * 0.80, 0); break;
-    case 'blast': { const q = []; for (let i = 0; i < 16; i++) { const a = i * PI / 8 + UP, m = i % 2 ? 0.48 : i % 4 ? 0.82 : 1.06; q.push([cos(a) * m, sin(a) * m]); } poly(q, 0.14); break; }
-    case 'giant': X.beginPath(); X.arc(0, -r * 0.02, r * 0.98, PI, 0); X.lineTo(r * 0.98, r * 0.5); X.quadraticCurveTo(r * 0.98, r * 0.92, r * 0.5, r * 0.92); X.lineTo(-r * 0.5, r * 0.92); X.quadraticCurveTo(-r * 0.98, r * 0.92, -r * 0.98, r * 0.5); X.closePath(); X.fill(); X.fillStyle = bk; disc(-r * 0.36, -r * 0.16, r * 0.21); disc(r * 0.36, -r * 0.16, r * 0.21); X.beginPath(); X.arc(0, r * 0.28, r * 0.32, 0, PI); X.closePath(); X.fill(); break;
-    case 'ice': X.lineWidth = r * 0.21; for (let i = 0; i < 6; i++) { X.rotate(TAU / 6); X.beginPath(); X.moveTo(0, 0); X.lineTo(0, -r); X.moveTo(-r * 0.29, -r * 0.88); X.lineTo(0, -r * 0.56); X.lineTo(r * 0.29, -r * 0.88); X.stroke(); } break;
-    case 'reverse': X.lineWidth = r * 0.36; X.lineCap = 'butt'; X.beginPath(); X.moveTo(r * 0.62, r * 0.92); X.lineTo(r * 0.62, -r * 0.1); X.arc(r * 0.06, -r * 0.26, r * 0.56, 0, PI, true); X.lineTo(-r * 0.5, r * 0.16); X.stroke(); poly([[-1.0, 0.2], [0.0, 0.2], [-0.5, 0.86]], 0.14); break;
-    case 'shield': X.beginPath(); X.moveTo(0, -r); X.quadraticCurveTo(r * 0.4, -r * 0.72, r * 0.88, -r * 0.70); X.quadraticCurveTo(r * 0.96, r * 0.5, 0, r * 1.06); X.quadraticCurveTo(-r * 0.96, r * 0.5, -r * 0.88, -r * 0.70); X.quadraticCurveTo(-r * 0.4, -r * 0.72, 0, -r); X.fill(); X.fillStyle = bk; X.beginPath(); X.moveTo(0, -r * 0.66); X.quadraticCurveTo(r * 0.3, -r * 0.48, r * 0.6, -r * 0.45); X.quadraticCurveTo(r * 0.62, r * 0.32, 0, r * 0.72); X.closePath(); X.fill(); break;
-    case 'space': X.rotate(-0.42); X.lineWidth = r * 0.17; X.beginPath(); X.ellipse(0, 0, r * 1.16, r * 0.36, 0, 0, TAU); X.stroke(); X.fillStyle = bk; X.beginPath(); X.arc(0, 0, r * 0.84, PI, TAU); X.fill(); X.fillStyle = c; disc(0, 0, r * 0.72); X.strokeStyle = bk; X.lineWidth = r * 0.36; X.beginPath(); X.ellipse(0, 0, r * 1.16, r * 0.36, 0, 0.85, PI - 0.85); X.stroke(); X.strokeStyle = c; X.lineWidth = r * 0.17; X.beginPath(); X.ellipse(0, 0, r * 1.16, r * 0.36, 0, 0.1, PI - 0.1); X.stroke(); break;
-    case 'mirror': poly([[-0.3, -0.66], [-0.3, 0.66], [-0.98, 0.66]], 0.18); X.lineWidth = r * 0.18; X.beginPath(); X.moveTo(r * 0.3, -r * 0.66); X.lineTo(r * 0.3, r * 0.66); X.lineTo(r * 0.98, r * 0.66); X.closePath(); X.stroke(); X.lineWidth = r * 0.14; X.beginPath(); X.moveTo(0, -r); X.lineTo(0, r); X.stroke(); break;
-    case 'ribbon': X.lineWidth = r * 0.46; X.lineCap = 'butt'; X.beginPath(); X.moveTo(-r * 0.98, r * 0.30); X.bezierCurveTo(-r * 0.62, -r * 1.35, r * 0.08, -r * 0.7, 0, 0); X.bezierCurveTo(-r * 0.08, r * 0.7, r * 0.62, r * 1.35, r * 0.98, -r * 0.30); X.stroke(); break;
-    case 'storm': poly([[0.28, -1.04], [-0.72, 0.16], [-0.1, 0.16], [-0.3, 1.04], [0.74, -0.24], [0.1, -0.24]], 0.13); break;
-    case 'tiny': X.lineWidth = r * 0.2; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { X.beginPath(); X.moveTo(a * r * 0.92, b * r * 0.92); X.lineTo(a * r * 0.46, b * r * 0.46); X.stroke(); X.beginPath(); X.moveTo(a * r * 0.34, b * r * 0.34); X.lineTo(a * r * 0.34, b * r * 0.78); X.lineTo(a * r * 0.78, b * r * 0.34); X.closePath(); X.fill(); X.lineWidth = r * 0.12; X.stroke(); X.lineWidth = r * 0.2; } disc(0, 0, r * 0.17); break;
-    case 'hole': X.lineWidth = r * 0.17; ring(0, 0, r * 0.96, r * 0.17); ring(0, r * 0.1, r * 0.66, r * 0.17); disc(0, r * 0.2, r * 0.36); break;
-    case 'beat': { X.lineCap = 'round'; const h = [0.42, 0.95, 0.6, 0.95, 0.42]; X.lineWidth = r * 0.27; X.beginPath(); h.forEach((q, i) => { const x = (i - 2) * r * 0.44; X.moveTo(x, -q * r); X.lineTo(x, q * r); }); X.stroke(); break; }
-    case 'beam': poly([[-0.2, 0.98], [-0.13, -0.14], [0.33, -0.14], [0.4, 0.98]].map(q => [q[0] - 0.1, q[1]]), 0.14); X.beginPath(); X.roundRect(-r * 0.24, -r * 0.62, r * 0.48, r * 0.34, r * 0.06); X.fill(); poly([[-0.32, -0.72], [0.32, -0.72], [0, -1.02]], 0.1); X.beginPath(); X.moveTo(r * 0.38, -r * 0.5); X.lineTo(r * 1.08, -r * 0.86); X.lineTo(r * 1.08, -r * 0.06); X.closePath(); X.moveTo(-r * 0.38, -r * 0.5); X.lineTo(-r * 1.08, -r * 0.86); X.lineTo(-r * 1.08, -r * 0.06); X.closePath(); X.fill(); break;
-  } X.restore(); }
+  // ---------- the fifteen signs: one family. Circles, half circles and straight cuts on one grid, one line width, sharp ends, holes that are really holes ----------
+  /** The box is -1..1 and w is the only line width. Everything touches the circle of radius 1, and every sign covers about the same part of it. */
+  const HALF = PI / 2;
+  const SIGNS = {
+    slow(c, h, l) { h(0, -0.98, 0.96, 0); h(0, -0.98, 0.5, 0); h(0, 0.98, 0.96, PI); }, // an hourglass: the upper half runs out
+    gold(c, h, l) { c(0, 0, 1); X.moveTo(0.74, 0); for (let i = 0; i < 4; i++) { const a = i * HALF; X.arc((cos(a) - sin(a)) * 0.74, (sin(a) + cos(a)) * 0.74, 0.74, a - HALF, a + PI, true); } X.closePath(); }, // a coin, its star cut by four quarter circles
+    blast(c, h, l) { for (let i = 0; i < 16; i++) { const a = i * PI / 8 - HALF, m = i % 2 ? 0.62 : 1.1; X[i ? 'lineTo' : 'moveTo'](cos(a) * m, sin(a) * m); } X.closePath(); c(0, 0, 0.3, 1); }, // all of it away from you
+    giant(c, h, l) { c(0, 0, 0.66); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) l([a, b], [a * 0.36, b], [a, b * 0.36]); }, // growing out of the frame
+    ice() {},
+    reverse(c, h, l) { const w = 0.19, x = 0.46; X.moveTo(x + w, 0.95); X.lineTo(x + w, -0.3); X.arc(0, -0.3, x + w, 0, PI, true); X.lineTo(-x - w, 0.1); X.lineTo(-x + w, 0.1); X.lineTo(-x + w, -0.3); X.arc(0, -0.3, x - w, PI, 0, false); X.lineTo(x - w, 0.95); X.closePath(); l([-1.02, 0.1], [0.1, 0.1], [-0.46, 0.78]); },
+    shield(c, h, l) { const y = -0.94, b = 0, m = 0.186, s = (q, r, t) => { const e = Math.acos(m / r); X.moveTo(0, y + t); X.lineTo(q * (r - m), y + t); X.lineTo(q * (r - m), b); X.arc(-q * m, b, r, q > 0 ? 0 : PI, q > 0 ? e : PI - e, q < 0); X.closePath(); }; s(-1, 1.066, 0); s(1, 1.066, 0); s(1, 0.8, 0.27); }, // one half is spent
+    space(c, h, l) { c(0, 0, 0.74); },
+    mirror(c, h, l) { const e = Math.acos(0.27 / 0.67); h(-0.13, 0, 0.94, HALF); h(0.13, 0, 0.94, -HALF); X.moveTo(0.4, -0.67 * sin(e)); X.arc(0.13, 0, 0.67, -e, e); X.closePath(); }, // you and your twin
+    ribbon() {},
+    storm(c, h, l) { l([0.5, -1.1], [-0.86, 0.24], [-0.14, 0.24], [-0.5, 1.1], [0.86, -0.24], [0.14, -0.24]); },
+    tiny(c, h, l) { c(0, 0, 0.24); for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) l([a * 0.32, b * 0.32], [a * 1.02, b * 0.32], [a * 0.32, b * 1.02]); }, // pressed from all sides
+    hole(c, h, l) { c(0, 0, 1); c(0, 0.15, 0.72, 1); c(0, 0.27, 0.46); }, // looking down into it
+    beat(c, h, l) { const w = 0.17; [[-0.78, 0.4], [-0.26, 0.98], [0.26, 0.62], [0.78, 0.98]].forEach(([x, v]) => l([x - w, -v], [x + w, -v], [x + w, v], [x - w, v])); },
+    beam(c, h, l) { const x = -0.92, y = 0.92, d = 1.84, p = (a, q) => [x + cos(a) * q, y - sin(a) * q]; X.moveTo(x, y); X.arc(x, y, 0.66, -HALF, 0); X.closePath(); for (const [a, e] of [[0, 0.3], [0.56, 1.01], [HALF - 0.3, HALF]]) { const o = v => p(v, min(d / max(cos(v), 0.001), d / max(sin(v), 0.001))); if (a > 0.5 && e < 1.1) l(p(a, 0.9), o(a), [x + d, y - d], o(e), p(e, 0.9)); else l(p(a, 0.9), o(a), o(e), p(e, 0.9)); } }, // a lamp in the corner and its light
+  };
+  function sign(k, x, y, r, c, bk) {
+    X.save(); X.translate(x, y); X.scale(r, r); X.fillStyle = X.strokeStyle = c; X.lineCap = 'butt'; X.lineJoin = 'miter'; X.beginPath();
+    const circle = (a, b, q) => { X.moveTo(a + q, b); X.arc(a, b, q, 0, TAU); X.closePath(); }, half = (a, b, q, from) => { X.moveTo(a + cos(from) * q, b + sin(from) * q); X.arc(a, b, q, from, from + PI); X.closePath(); }, line = (...p) => { p.forEach((v, i) => X[i ? 'lineTo' : 'moveTo'](v[0], v[1])); X.closePath(); };
+    SIGNS[k](circle, half, line); X.fill('evenodd');
+    if (k === 'ice') { X.lineWidth = 0.21; for (let i = 0; i < 6; i++) { X.rotate(PI / 3); X.beginPath(); X.moveTo(0, 0.1); X.lineTo(0, -1.08); X.moveTo(-0.4, -1.02); X.lineTo(0, -0.62); X.lineTo(0.4, -1.02); X.stroke(); } }
+    if (k === 'space') { X.rotate(-0.42); X.lineWidth = 0.42; X.strokeStyle = bk; X.beginPath(); X.ellipse(0, 0, 1.04, 0.32, 0, 0.7, PI - 0.7); X.stroke(); X.strokeStyle = c; X.lineWidth = 0.2; X.beginPath(); X.ellipse(0, 0, 1.12, 0.34, 0, -0.84, PI + 0.84); X.stroke(); }
+    if (k === 'ribbon') { X.lineWidth = 0.46; X.beginPath(); X.moveTo(-0.9, 0.84); X.lineTo(-0.9, 0); X.arc(-0.45, 0, 0.45, PI, 0); X.arc(0.45, 0, 0.45, PI, 0, true); X.lineTo(0.9, -0.84); X.stroke(); X.fillStyle = bk; for (const q of [-1, 1]) { X.beginPath(); line([q * 1.14, -q * 0.85], [q * 0.66, -q * 0.85], [q * 0.9, -q * 0.6]); X.fill(); } }
+    X.restore();
+  }
 
   /** An orb on the field, with its name. */
   function orb(o, t) { const life = o.life || 7, p = G ? G.p : { x: -999, y: 0 }, L = look(KEY), light = LIGHT[KEY], left = life - o.t, k = spring(o.t * 2.3) * clamp(left * 3, 0, 1); if (k <= 0.01) return; if (!orbNow.includes(o)) { orbNow = orbNow.filter(q => q.t < (q.life || 7) && G && G.orbs.includes(q)); orbNow.push(o); }
