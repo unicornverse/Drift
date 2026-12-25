@@ -15,6 +15,20 @@ const ORBS = {
   mirror: { name: 'Mirror', say: 'Your twin destroys danger', d: 8, need: 37 },
   ribbon: { name: 'Ribbon', say: 'Your trail cuts', d: 8, need: 50 },
 };
+/* Friends: unlocked with coins, one flies with you. Each helps in one small, clear way. cost: coins. */
+const PALS = {
+  tug: { name: 'Tug', say: 'Pulls coins to you', cost: 40 },
+  nib: { name: 'Nib', say: 'Eats darts that come close', cost: 120 },
+  lull: { name: 'Lull', say: 'Universes last longer', cost: 200 },
+  trey: { name: 'Trey', say: 'Three orbs to choose from', cost: 300 },
+  tank: { name: 'Tank', say: 'Start with a shield', cost: 450 },
+  puff: { name: 'Puff', say: 'Big coins blast danger away', cost: 600 },
+  penny: { name: 'Penny', say: 'Coins count double', cost: 800 },
+  dawn: { name: 'Dawn', say: 'Orbs right at the start', cost: 1000 },
+};
+const PKEYS = Object.keys(PALS);
+/* The practice: what is asked, and how many times. */
+const LESSONS = [{ say: 'Drag to move', sub: 'Go to the ring', of: 3 }, { say: 'Dodge black', sub: 'One hit ends a run', of: 4 }, { say: 'Grab coins', sub: 'They unlock friends', of: 3 }, { say: 'Take an orb', sub: 'It changes everything', of: 1 }];
 const KEYS = Object.keys(ORBS), LEVELS = [8, 25, 60];
 /* heat: where the danger starts, what each of the first 8 waves adds, and each one after. 0 is gentle, 1 is lively, 3 is fierce. gap: added to wall gaps. warn: added to blast warnings. solo: waves before the first mix. */
 const MODES = {
@@ -23,19 +37,43 @@ const MODES = {
   hard: { name: 'Hard', say: 'Fast from the first second', heat: [2.6, 1.3, 0.4], gap: 0, warn: 0, solo: 2 },
 };
 class Drift {
-  constructor(W, H, { mode = 'medium', pool = ['slow', 'gold', 'blast'], first = null, level = () => 0, teach = false } = {}) {
+  constructor(W, H, { mode = 'medium', pool = ['slow', 'gold', 'blast'], first = null, level = () => 0, teach = false, pal = null, lesson = false } = {}) {
     Object.assign(this, { W, H, mode, pool, first, level, teach, p: { x: W / 2, y: H * 0.65 }, r: 9, t: 0, score: 0, mult: 1, darts: [], walls: [], booms: [], stars: [], orbs: [], trail: [], twin: null, on: {}, full: {}, shield: 0, grace: 0, near: 0, taken: 0, used: {}, over: false, by: null, ev: [] });
     this.M = MODES[mode] || MODES.medium; this.size = clamp(Math.pow(W * H / (412 * 892), 0.25), 0.8, 1.06); // small screens get slower, fewer darts
     this.wave = { n: 0, kind: 'calm', t: 0, breath: true, T: teach ? 0.4 : 0.8 }; // T: how long this wave or breath lasts
     const mixed = a => Math.random() < 0.5 ? a : a.slice().reverse();
     this.plan = ['rain', 'sides', ...mixed(['walls', 'blasts']), ...mixed(['cross', 'swim']), ...mixed(['fan', 'ring'])]; // every kind comes alone first
     this.seen = []; this.past = []; this.kinds = []; this.next = {}; this.ate = 0; this.eatT = 0; this.cracks = []; this.feedT = 0; this.offerT = 0; this.giftT = 0; this.quiet = 0; this.icy = 0; this.starT = teach ? 3 : 1.5; this.won = 0; this.last = null;
+    this.pal = pal; this.mate = { x: W / 2, y: H * 0.65 + 40 }; this.nibT = 3; this.coins = 0; this.rowT = 0; this.rowN = 0; if (pal === 'tank') this.shield = 1; if (pal === 'dawn') this.offerT = 1.2;
+    this.les = lesson ? { n: -1, got: 0, of: 0, t: 0, done: 0.01, next: 0, spot: null, oops: 0 } : null;
   }
   rnd(a, b) { return a + Math.random() * (b - a); }
   one(a) { return a[Math.floor(Math.random() * a.length)]; }
   add(n) { this.score += n * this.mult; }
   get safe() { for (const k in this.on) if (ORBS[k].safe) return true; return false; }
   move(dx, dy) { if (this.over) return; const p = this.p; p.x = clamp(p.x + dx, 10, this.W - 10); p.y = clamp(p.y + dy, 60, this.H - 10); if (this.twin) { this.twin.x = this.W - p.x; this.twin.y = p.y; } }
+
+  /* Coins: kept for ever, they unlock friends. */
+  coin(n) { this.coins += n * (this.pal === 'penny' ? 2 : 1); }
+  /* A row of small coins along a curve: one sweep of the finger takes them all. */
+  row() {
+    const { W, H, p } = this, n = 6, id = ++this.rowN, side = p.x < W / 2 ? 1 : -1, y = clamp(p.y + this.rnd(-160, 160), 170, H - 130), bend = this.rnd(-70, 70), gap = Math.min(40, W * 0.09), x = W / 2 + side * W * 0.04;
+    for (let i = 0; i < n; i++) { const u = i - (n - 1) / 2, s = { x: x + u * gap, y: clamp(y + bend * (1 - u * u / 6.25), 110, H - 50), t: -i * 0.05, small: 1, row: id }; if (this.clear(s)) this.stars.push(s); }
+  }
+  /* ---- the practice: move, dodge, coins, an orb. Nothing here can end it ---- */
+  win() { const L = this.les; L.got++; this.ev.push({ k: 'good', x: this.p.x, y: this.p.y, n: L.got }); if (L.got >= L.of) { L.done = 1; this.ev.push({ k: 'learned', x: this.p.x, y: this.p.y }); } }
+  school(dt) {
+    const L = this.les, { W, H, p } = this; L.t += dt; L.oops = Math.max(0, L.oops - dt); L.next -= dt;
+    if (L.done > 0) { L.done -= dt; if (L.done > 0) return; L.done = 0; L.n++; L.got = 0; L.t = 0; L.next = 0.5; L.of = (LESSONS[L.n] || { of: 1 }).of; L.oops = 0; L.spot = null; this.darts = [];
+      const far = y => Math.abs(y - p.y) < 100 ? (p.y > H / 2 ? p.y - 150 : p.y + 150) : y;
+      if (L.n === 2) for (const [x, y] of [[0.24, 0.62], [0.74, 0.5], [0.4, 0.76]]) this.stars.push({ x: W * x, y: H * y, t: 0, stay: 1 });
+      if (L.n === 3) ['gold', 'slow'].forEach((k, i) => this.orbs.push({ k, x: W * (i ? 0.74 : 0.26), y: far(H * 0.55), t: 0, life: 1e9 })), this.ev.push({ k: 'offer' }); }
+    if (L.n === 0) { if (!L.spot) { const [x, y] = [[0.24, 0.5], [0.76, 0.6], [0.3, 0.76]][L.got % 3]; L.spot = { x: W * x, y: H * y, t: 0 }; if (Math.hypot(L.spot.x - p.x, L.spot.y - p.y) < 80) L.spot.y -= 130; } L.spot.t += dt; if (Math.hypot(L.spot.x - p.x, L.spot.y - p.y) < 26) { L.spot = null; this.win(); } }
+    if (L.n === 1) { if (!this.darts.some(d => d.ask) && L.next <= 0) { this.shoot([0, 3, 1, 0][L.got % 4], 215 * this.size, 0.02, 9, { ask: 1 }); L.next = 0.5; }
+      for (const d of this.darts) if (d.ask && ((d.x - p.x) * d.vx + (d.y - p.y) * d.vy) / d.s > 30) { d.ask = 0; if (!L.done) this.win(); } }
+    if (L.n === 3 && this.taken) { L.n = 4; L.t = 0; for (const k in this.on) this.on[k] = this.full[k] = 5.5; }
+    if (L.n === 4) { if (this.on.slow > 0.8 && L.next <= 0) { L.next = 0.55; this.shoot(0, 240 * this.size, 0.4); } if (!Object.keys(this.on).length && L.t > 1) { L.n = 5; this.darts = []; this.ev.push({ k: 'ready' }); } }
+  }
 
   /* ---- waves ---- */
   /* How hot this wave is, from its number. The first two are eased, more unlocked orbs make it rise a little faster, and it never stops rising. */
@@ -53,6 +91,7 @@ class Drift {
     this.wave = { n, kind, t: 0, breath: false, T: this.teach && n === 1 ? 6.6 : n === 1 ? 9 : n <= 8 ? this.rnd(9, 10.5) : this.rnd(10, 13) };
     this.wallV = clamp(150 + 50 * this.heat, 125, 260) * this.size; if (this.teach && n === 1) { this.next.rain = 3.2; const s = Math.random() < 0.5 ? -1 : 1; this.dart(this.p.x + s * 30, -10, Math.PI / 2, 230, 7, { miss: s }); }
     if (n >= 4 && n % 3 === 1) this.giftT = this.rnd(3, 4); // a single extra orb in the middle of some waves, so that two universes can meet
+    if (n >= 2) this.rowT = this.rnd(1.5, 5); // a row of coins somewhere in the wave
     this.ev.push({ k: 'wave', n, kind });
   }
   startBreath() { this.wave = { n: this.wave.n, kind: this.wave.kind, t: 0, breath: true, T: this.rnd(2.8, 3.5) }; this.offerT = this.teach && this.wave.n === 1 ? 0.05 : 0.35; this.ev.push({ k: 'breath' }); }
@@ -98,15 +137,15 @@ class Drift {
   /* Shows a pair to choose from, or a single gift. */
   offer(gift = false) {
     const { W, H, p } = this, has = this.pool.filter(k => !(this.on[k] > 0) && !(k === 'shield' && this.shield) && !(gift && !ORBS[k].d)), pick = () => { const some = has.length > 1 && has.includes(this.last) ? has.filter(k => k !== this.last) : has, k = this.one(some); if (k) has.splice(has.indexOf(k), 1); return k; };
-    let a; if (this.first && has.includes(this.first)) { a = this.first; has.splice(has.indexOf(a), 1); this.first = null; } else a = pick(); const b = gift ? null : pick(); if (!a) return;
+    let a; if (this.first && has.includes(this.first)) { a = this.first; has.splice(has.indexOf(a), 1); this.first = null; } else a = pick(); const b = gift ? null : pick(), c = !gift && this.pal === 'trey' ? pick() : null; if (!a) return;
     let y = this.rnd(H * 0.25, H * 0.75); if (Math.abs(y - p.y) < 120) y = p.y > H / 2 ? p.y - 170 : p.y + 170; y = clamp(y, 130, H - 90); for (let i = 0; i < 12 && this.booms.some(b => !b.done && Math.abs(b.y - y) < 130); i++) y = this.rnd(130, H - 90); const flip = Math.random() < 0.5; if (gift && Math.abs(y - p.y) < 90 && (p.x < W / 2) === flip) y = p.y > H / 2 ? 130 : H - 90;
-    this.orbs = []; [a, b].forEach((k, i) => { if (k) this.orbs.push({ k, x: W * ((i === 0) === flip ? 0.26 : 0.74), y, t: 0, life: 5.5 }); });
+    this.orbs = []; (c ? [a, c, b] : [a, b]).forEach((k, i) => { if (k) this.orbs.push({ k, x: W * (c && i === 1 ? 0.5 : (i === 0) === flip ? (c ? 0.19 : 0.26) : (c ? 0.81 : 0.74)), y, t: 0, life: 5.5 }); });
     this.stars = this.stars.filter(s => this.clear(s)); this.ev.push({ k: 'offer' });
   }
   clear(s) { return this.orbs.every(o => Math.hypot(s.x - o.x, s.y - o.y) > 95); }
   take(o) {
     const k = o.k, O = ORBS[k], { on, full, p, W } = this, lv = this.level(k) || 0, both = O.d > 0 && Object.keys(on).length > 0; this.orbs = []; this.taken++; this.last = k; this.used[k] = (this.used[k] || 0) + 1; this.add(25);
-    if (O.d) { on[k] = full[k] = O.d + 0.7 * lv; if (both) for (const q in on) { on[q] = Math.max(on[q], 3.5); full[q] = Math.max(full[q], on[q]); } }
+    if (O.d) { on[k] = full[k] = O.d + 0.7 * lv + (this.pal === 'lull' ? 1.5 : 0); if (both) for (const q in on) { on[q] = Math.max(on[q], 3.5); full[q] = Math.max(full[q], on[q]); } }
     if (this.wave.breath) { this.wave.T = Math.min(this.wave.T, this.wave.t + 0.6); } // you chose: here comes the next wave
     this.ev.push({ k: 'orb', orb: k, x: o.x, y: o.y, both });
     if (k === 'blast') { for (const d of this.darts) this.kill(d, 'blast', 8); for (const w of this.walls) this.kill(w, 'blast', 5); for (const b of this.booms) if (!b.done) this.kill(b, 'blast', 15); this.darts = []; this.walls = []; this.booms = []; this.cracks = []; this.quiet = 1.8 + 0.4 * lv; if (this.wave.breath) this.wave.T = this.wave.t + this.quiet; }
@@ -126,9 +165,16 @@ class Drift {
     if (k === 'mirror') this.twin = null; this.ev.push({ k: 'orbEnd', orb: k });
   }
   /* One thing destroyed. Pops within 1.2 s of each other are a chain, worth a little more each time. */
-  pop(x, y, n, how) { this.ate = this.eatT > 0 ? this.ate + 1 : 1; this.eatT = 1.2; this.add(n + Math.min(20, this.ate - 1)); this.ev.push({ k: 'pop', x, y, n: this.ate, how }); if (this.on.ice > 0) this.cracks.push({ x, y, t: 0.11 }); }
+  pop(x, y, n, how) { this.ate = this.eatT > 0 ? this.ate + 1 : 1; this.eatT = 1.2; this.add(n + Math.min(20, this.ate - 1)); if (how === 'gold') this.coin(1); this.ev.push({ k: 'pop', x, y, n: this.ate, how }); if (this.on.ice > 0) this.cracks.push({ x, y, t: 0.11 }); }
   /* Destroys a dart, a blast or a whole wall (five pieces). */
   kill(o, how, n = 10) { if (o.gone) return; o.gone = true; if (o.gw) for (let i = 0; i < 5; i++) this.pop(this.W * (0.1 + 0.2 * i), o.y, n, how); else this.pop(o.x, o.y, n, how); }
+
+  /* What your friend does. It trails behind you. */
+  help(dt) {
+    const { p, mate: m, pal } = this; if (!pal) return; const dx = p.x - m.x, dy = p.y - m.y, D = Math.hypot(dx, dy) || 1, k = 1 - Math.exp(-dt * 7); if (D > 34) { m.x += dx * (1 - 34 / D) * k; m.y += dy * (1 - 34 / D) * k; }
+    if (pal === 'tug') for (const s of this.stars) { const x = p.x - s.x, y = p.y - s.y, d = Math.hypot(x, y) || 1; if (s.t > 0.2 && d < 150) { const v = (1 - d / 190) * 460 * dt; s.x += x / d * Math.min(v, d); s.y += y / d * Math.min(v, d); } }
+    if (pal === 'nib') { this.nibT -= dt; if (this.nibT <= 0 && !this.safe) { let b = null, near = 105; for (const d of this.darts) { const e = Math.hypot(d.x - p.x, d.y - p.y); if (d.in && !d.gone && e < near && (d.x - p.x) * d.vx + (d.y - p.y) * d.vy < 0) { near = e; b = d; } } if (b) { m.x = b.x; m.y = b.y; this.nibT = 7; this.kill(b, 'pal', 5); this.ev.push({ k: 'help', x: b.x, y: b.y }); } } }
+  }
 
   /* ---- one moment ---- */
   step(dt) {
@@ -137,8 +183,9 @@ class Drift {
     for (const k in on) { on[k] -= dt; if (on[k] <= 0) this.endOrb(k); }
     const safe = this.safe, ice = on.ice > 0, gold = on.gold > 0, giant = on.giant > 0, space = on.space > 0, rev = on.reverse > 0, d_ = ice ? 0 : dt * (on.slow > 0 ? 0.38 : 1), reach = giant ? 30 : rev ? 20 : 14, twin = this.twin;
     const eaters = ['gold', 'giant', 'ice', 'reverse'].filter(k => on[k] > 0), how = eaters.includes(this.last) ? this.last : eaters[0], worth = how === 'gold' ? 15 : how === 'reverse' ? 20 : 10;
-    this.flow(dt, d_); this.feed(dt);
-    this.starT -= dt; if (this.starT <= 0 && this.stars.length < 2) { const s = { x: this.rnd(30, W - 30), y: this.rnd(110, H - 40), t: 0 }; if (this.clear(s) && this.stars.every(q => Math.hypot(q.x - s.x, q.y - s.y) > 80)) { this.starT = this.rnd(2, 4); this.stars.push(s); } else this.starT = 0.3; }
+    if (this.les) this.school(dt); else this.flow(dt, d_); this.feed(dt); this.help(dt);
+    if (this.rowT > 0 && !this.les) { this.rowT -= dt; if (this.rowT <= 0) this.row(); }
+    this.starT -= dt; if (!this.les && this.starT <= 0 && this.stars.filter(s => !s.small).length < 2) { const s = { x: this.rnd(30, W - 30), y: this.rnd(110, H - 40), t: 0 }; if (this.clear(s) && this.stars.every(q => Math.hypot(q.x - s.x, q.y - s.y) > 80)) { this.starT = this.rnd(2, 4); this.stars.push(s); } else this.starT = 0.3; }
     if (this.offerT > 0) { this.offerT -= dt; if (this.offerT <= 0) this.offer(); }
     if (this.giftT > 0) { this.giftT -= dt; if (this.giftT <= 0 && !this.orbs.length && !this.wave.breath) this.offer(true); }
     for (const o of this.orbs) o.t += dt; const o = this.orbs.find(o => o.t > 0.15 && Math.hypot(o.x - p.x, o.y - p.y) < 38); if (o) { this.take(o); return; } if (this.orbs.length && this.orbs[0].t > this.orbs[0].life) this.orbs = [];
@@ -186,11 +233,14 @@ class Drift {
     }
     this.booms = this.booms.filter(b => !b.gone && b.t < b.T + 0.3);
 
-    for (const s of this.stars) { s.t += dt; if (Math.hypot(s.x - p.x, s.y - p.y) < 26 + (giant ? 14 : 0)) { s.got = true; this.mult = Math.min(9, this.mult + 1); this.add(5); this.ev.push({ k: 'star', x: s.x, y: s.y, n: this.mult }); } }
-    this.stars = this.stars.filter(s => !s.got && s.t < 6);
+    for (const s of this.stars) { s.t += dt; if (Math.hypot(s.x - p.x, s.y - p.y) < 26 + (giant ? 14 : 0)) { s.got = true; if (s.small) { this.coin(1); this.add(2); const left = this.stars.filter(q => q.row === s.row && !q.got).length, full = !left && !this['lost' + s.row]; if (full) this.coin(4); this.ev.push({ k: 'coin', x: s.x, y: s.y, n: 6 - left, full }); continue; }
+      this.coin(3); this.mult = Math.min(9, this.mult + 1); this.add(5); this.ev.push({ k: 'star', x: s.x, y: s.y, n: this.mult }); if (this.les && this.les.n === 2) this.win();
+      if (this.pal === 'puff') { this.ev.push({ k: 'help', x: s.x, y: s.y, R: 150 }); for (const d of this.darts) if (Math.hypot(d.x - s.x, d.y - s.y) < 150) this.kill(d, 'pal', 5); for (const b of this.booms) if (!b.done && Math.hypot(b.x - s.x, b.y - s.y) < 150) this.kill(b, 'pal', 5); this.darts = this.darts.filter(d => !d.gone); this.booms = this.booms.filter(b => !b.gone); } } }
+    this.stars = this.stars.filter(s => { if (s.got) return false; if (s.t < 6 || s.stay) return true; if (s.small) this['lost' + s.row] = 1; return false; });
     if (!by) return;
+    if (this.les) { this.grace = 1; this.les.oops = 1.6; this.darts = []; this.ev.push({ k: 'oops', x: p.x, y: p.y }); return; } // in the practice you only learn
     if (this.shield) { const lv = this.level('shield') || 0, R = 130 + 15 * lv; this.shield = 0; this.grace = 1.1 + 0.2 * lv; this.ev.push({ k: 'saved', x: p.x, y: p.y }); for (const d of this.darts) if (Math.hypot(d.x - p.x, d.y - p.y) < R) this.kill(d, 'shield', 5); for (const w of this.walls) if (Math.abs(w.y - p.y) < 70) this.kill(w, 'shield', 5); for (const b of this.booms) if (!b.done && Math.hypot(b.x - p.x, b.y - p.y) < R) this.kill(b, 'shield', 5); for (const k of ['darts', 'walls', 'booms']) this[k] = this[k].filter(o => !o.gone); }
     else { this.over = true; this.by = by; this.score = Math.floor(this.score); this.ev.push({ k: 'over', x: p.x, y: p.y }); }
   }
 }
-if (typeof module !== 'undefined') module.exports = { clamp, Drift, ORBS, KEYS, LEVELS, MODES };
+if (typeof module !== 'undefined') module.exports = { clamp, Drift, ORBS, KEYS, LEVELS, MODES, PALS, PKEYS, LESSONS };

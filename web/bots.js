@@ -1,5 +1,5 @@
 /* Automatic players that measure how hard the game is. node bots.js [runs] [only this mode] */
-const { Drift, KEYS, ORBS, MODES, clamp } = require('./game.js'), W = 412, H = 892, RUNS = +process.argv[2] || 80, ONLY = process.argv[3];
+const { Drift, KEYS, ORBS, MODES, PKEYS, clamp } = require('./game.js'), W = 412, H = 892, RUNS = +process.argv[2] || 80, ONLY = process.argv[3];
 const START = KEYS.slice(0, 3), MOVES = [...Array(16).keys()].map(k => [Math.cos(k * Math.PI / 8) * 330, Math.sin(k * Math.PI / 8) * 330]).concat([[0, 0]]);
 
 /* How good it is to be moving by cx, cy: danger a little ahead costs, orbs, stars and coins attract. */
@@ -22,18 +22,23 @@ const PLAYERS = {
   beginner: () => player(0.3, 120), average: () => player(0.2, 40), good: () => player(0.08, 0),
   random: () => { let a = 0; return g => { if (Math.random() < 0.05) a = Math.random() * 6.28; g.move(Math.cos(a) * 4, Math.sin(a) * 4); }; }, idle: () => () => {}, corner: () => g => g.move(-9, 9), top: () => g => g.move(0, -9),
 };
-function play(who, mode, pool, cap = 300) { const g = new Drift(W, H, { mode, pool }), act = PLAYERS[who](); g.kills = 0; while (!g.over && g.t < cap) { act(g); g.step(1 / 60); for (const e of g.ev) if (e.k === 'pop') g.kills++; g.ev.length = 0; } return g; }
+function play(who, mode, pool, cap = 300, pal = null) { const g = new Drift(W, H, { mode, pool, pal }), act = PLAYERS[who](); g.kills = 0; while (!g.over && g.t < cap) { act(g); g.step(1 / 60); for (const e of g.ev) if (e.k === 'pop') g.kills++; g.ev.length = 0; } return g; }
 const at = (a, f) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * f)], thirds = (a, k) => [0.25, 0.5, 0.75].map(f => Math.round(at(a.map(g => g[k]), f))).join(' / ');
 
 const deaths = {}, lived = {};
 for (const mode in MODES) if (!ONLY || ONLY === mode) for (const [name, pool] of [['3 orbs', START], ['10 orbs', KEYS]]) for (const who of ['beginner', 'average', 'good', 'random', 'idle', 'corner', 'top']) {
   if (name === '10 orbs' && 'randomidlecornertop'.includes(who)) continue;
   const a = Array.from({ length: RUNS }, () => play(who, mode, pool));
-  console.log(mode.padEnd(7), who.padEnd(9), name.padEnd(8), 'secs', thirds(a, 't').padEnd(17), 'score', thirds(a, 'score').padEnd(22), 'orbs', thirds(a, 'taken').padEnd(13), 'pops', thirds(a, 'kills'));
+  console.log(mode.padEnd(7), who.padEnd(9), name.padEnd(8), 'secs', thirds(a, 't').padEnd(17), 'score', thirds(a, 'score').padEnd(22), 'orbs', thirds(a, 'taken').padEnd(13), 'pops', thirds(a, 'kills').padEnd(14), 'coins', thirds(a, 'coins'));
   if (mode === 'medium' && ['beginner', 'average', 'good'].includes(who)) for (const g of a) { const kinds = g.wave.kind.split('+'); if (g.over) for (const k of kinds) deaths[k] = (deaths[k] || 0) + 1 / kinds.length; for (const m of g.past) for (const k of m.split('+')) lived[k] = (lived[k] || 0) + 1 / m.split('+').length; }
 }
 const sum = Object.values(deaths).reduce((a, b) => a + b, 0);
 if (sum) { console.log('\nmedium, per wave kind: share of deaths, and deaths for each wave of it met'); for (const k in lived) console.log(k.padEnd(7), (Math.round((deaths[k] || 0) / sum * 100) + '%').padStart(4), ((deaths[k] || 0) / lived[k]).toFixed(2).padStart(7)); }
+
+/* Every friend: how much longer an average player lives with it, and how many coins it brings. */
+console.log('\nfriends, average player, medium'); for (const pal of [null, ...PKEYS]) { const a = Array.from({ length: RUNS * 2 }, () => play('average', 'medium', KEYS, 300, pal)); console.log(String(pal || 'nobody').padEnd(7), 'secs', thirds(a, 't').padEnd(17), 'score', thirds(a, 'score').padEnd(22), 'coins', thirds(a, 'coins')); }
+/* The practice: a player who moves finishes it, one who does nothing is never thrown out. */
+for (const lazy of [0, 1]) { const g = new Drift(W, H, { lesson: true }); let done = 0, oops = 0; for (let i = 0; i < 60 * 90 && !done; i++) { const L = g.les; if (!lazy) { if (L.spot) g.move(clamp(L.spot.x - g.p.x, -5, 5), clamp(L.spot.y - g.p.y, -5, 5)); else if (L.n > 1 && g.stars[0]) g.move(clamp(g.stars[0].x - g.p.x, -5, 5), clamp(g.stars[0].y - g.p.y, -5, 5)); else if (L.n === 1 || L.n === 4) { const d = g.darts.find(d => Math.hypot(d.x - g.p.x, d.y - g.p.y) < 140); if (d) { const q = (g.p.x - d.x) * d.vy - (g.p.y - d.y) * d.vx >= 0 ? 3 : -3; g.move(q * d.vy / d.s, -q * d.vx / d.s); } } else if (g.orbs[0]) g.move(clamp(g.orbs[0].x - g.p.x, -5, 5), clamp(g.orbs[0].y - g.p.y, -5, 5)); } g.step(1 / 60); for (const e of g.ev) { if (e.k === 'ready') done = g.t; if (e.k === 'oops') oops++; } g.ev.length = 0; } console.log('practice', lazy ? 'without moving:' : 'played:', done ? 'finished in ' + done.toFixed(0) + ' s' : 'still at lesson ' + g.les.n, 'hits', oops, 'over', g.over); }
 
 /* Every orb alone and with each other one, held for 60 s on two screen sizes: its events come, nothing throws, no number breaks. */
 let bad = 0; const made = {};

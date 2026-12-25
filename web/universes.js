@@ -23,7 +23,7 @@ const Uni = (() => {
   let G = null, T = 0, lt = -1, px = 0, py = 0, vx = 0, vy = 0, sx = 0, sy = 0, zoom = 0, zv = 0, bump = 0, gulp = 0, walked = 0, shieldT = 9, twinT = 0, base = COLS[0], KEY = null, orbNow = [];
   let P = [], waves = [], rings = [], cracks = [], ticks = [], trail = [], snap = [], fern = null, flip = null, line = 0, thump = 9, dieT = 9;
   let past = new WeakMap();
-  function reset() { G = null; T = 0; lt = -1; vx = vy = zoom = zv = bump = gulp = walked = twinT = line = 0; shieldT = thump = dieT = 9; P = []; waves = []; rings = []; cracks = []; ticks = []; trail = []; snap = []; orbNow = []; fern = flip = null; past = new WeakMap(); if (V.W) { iceArt(); paperArt(); planet(); } }
+  function reset() { G = null; T = 0; lt = -1; vx = vy = zoom = zv = bump = gulp = walked = twinT = line = 0; shieldT = thump = dieT = 9; bite = 0; P = []; waves = []; rings = []; cracks = []; ticks = []; trail = []; snap = []; orbNow = []; fern = flip = null; past = new WeakMap(); if (V.W) { iceArt(); paperArt(); planet(); } }
 
   // ---------- expensive art is painted once ----------
   let size = ''; const box = {};
@@ -83,7 +83,12 @@ const Uni = (() => {
   // ---------- what happened ----------
   function fx(e, g, key) { const L = look(key), p = g.p; switch (e.k) {
     case 'near': ticks.push({ a: e.a, t: 0 }); bump = min(1, bump + 0.4); if (key === 'slow') bubble(e.x, e.y, 3, 60); break;
-    case 'star': bump = 1; wave(e.x, e.y, L.you, 74, 7, 0.45); spray(12, e.x, e.y, 330, { k: key === 'slow' ? 'bub' : 'star', l: 0.6, r: 8, c: L.you, fr: 3, sp: 10, gy: key === 'slow' ? -90 : 0 }); break;
+    case 'star': bump = 1; wave(e.x, e.y, L.you, 74, 7, 0.45); spray(9, e.x, e.y, 300, { k: 'coin', l: 0.6, r: 6, c: L.you, fr: 2, sp: 14, gy: key === 'slow' ? -90 : 500 }); break;
+    case 'coin': bump = min(1, bump + 0.35); wave(e.x, e.y, '#ffd75a', 26, 4, 0.25); if (e.full) add({ k: 'num', s: '+5', x: p.x, y: p.y - 26, vx: 0, vy: -46, l: 0.8, r: 19, c: L.ink }); break;
+    case 'help': bite = 1; wave(e.x, e.y, WHITE, e.R || 44, e.R ? 12 : 5, 0.35); break;
+    case 'good': bump = 1; wave(e.x, e.y, WHITE, 70, 7, 0.45); break;
+    case 'learned': wave(e.x, e.y, WHITE, V.W * 0.8, 12, 0.6); break;
+    case 'oops': wave(e.x, e.y, INK, 90, 10, 0.5); spray(10, e.x, e.y, 300, { k: 'dot', l: 0.5, r: 6, c: WHITE, fr: 3 }); break;
     case 'through': bump = min(1, bump + 0.5); wave(p.x, p.y, L.you, 46, 5, 0.35); break;
     case 'boom': wave(e.x, e.y, L.bad, (e.R || 66) * 1.7, 9, 0.4); spray(12, e.x, e.y, 380, { k: key === 'gold' ? 'coin' : key === 'ice' ? 'shard' : 'dot', l: 0.5, r: 7, c: L.bad, fr: 3, sp: 12, gy: key === 'gold' ? 500 : 0 }); break;
     case 'offer': for (const o of g.orbs) wave(o.x, o.y, LIGHT[key] ? L.ink : WHITE, 62, 5, 0.5); break;
@@ -234,6 +239,7 @@ const Uni = (() => {
 
   // ---------- above everything ----------
   function bit(q, g) { const k = q.t / q.l, z = 1 - k; X.fillStyle = q.pal ? (q.c = q.c || PAL[floor(random() * 6)]) : q.c || WHITE; switch (q.k) {
+    case 'num': text(q.s, q.x, q.y, q.r, q.c, min(1, z * 2.5)); break;
     case 'dot': disc(q.x, q.y, q.r * z); break;
     case 'star': star(q.x, q.y, q.r * (q.vx === undefined ? sin(min(1, k * 1.05) * PI) : z), q.a); break;
     case 'bub': X.strokeStyle = '#e9fdff'; X.globalAlpha = min(1, z * 2); ring(q.x + sin(q.t * 7 + q.r * 9) * 3, q.y, q.r * (0.5 + 0.5 * min(1, k * 4)), 2); X.globalAlpha = 1; break;
@@ -269,8 +275,13 @@ const Uni = (() => {
     if (light) { X.fillStyle = L.ink; disc(x, y, r + 7.5 * k); } X.fillStyle = WHITE; disc(x, y, r + 5 * k); X.fillStyle = c; disc(x, y, r); if (o.k === 'mirror') { X.fillStyle = '#a256dc'; X.beginPath(); X.arc(x, y, r, UP, -UP); X.fill(); } if (LIGHT[o.k]) { X.strokeStyle = 'rgba(12,12,16,.14)'; ring(x, y, r, 1.5); }
     X.save(); X.translate(x, y); X.rotate(sin(t * 2.6 + o.x) * 0.08 + (1 - k) * -1.2); X.translate(-x, -y); sign(o.k, x, y, 14.5 * k * last, ICON[o.k], c); X.restore();
     X.lineCap = 'round'; X.strokeStyle = light ? L.ink : WHITE; X.globalAlpha = 0.22; ring(x, y, r + 13 * k, 3); X.globalAlpha = 1; ring(x, y, r + 13 * k, 3, UP, UP + TAU * clamp(left / life, 0, 1)); text(ORBS[o.k] ? ORBS[o.k].name : o.k, o.x, o.y + 61, 14, light ? L.ink : WHITE, min(1, o.t * 4) * k); }
-  /** Stars you collect. */
-  function stars(g, key, t) { const c = look(key).you; X.fillStyle = X.strokeStyle = c; X.lineCap = 'round'; for (const s of g.stars) { const k = spring(s.t * 4) * clamp((6 - s.t) * 2, 0, 1); if (k <= 0) continue; star(s.x, s.y, 17 * k * (1 + 0.12 * sin(s.t * 6)), s.t * 1.1); X.globalAlpha = 0.6; ring(s.x, s.y, 25 * k, 2.5, UP, UP + TAU * clamp(1 - s.t / 6, 0, 1)); X.globalAlpha = 1; } }
+  /** A coin with a rim that stands out on every ground. */
+  function chip(x, y, r, a, rim) { X.fillStyle = rim || WHITE; disc(x, y, r * 1.2); coin(x, y, r, a); }
+  /** Coins you collect. Big ones wait inside a ring that runs out, small ones come in rows. */
+  function stars(g, key, t) { const c = look(key).you, rim = key === 'giant' ? '#5a22d8' : key === 'ribbon' ? '#e2306f' : key === 'reverse' ? INK : WHITE; X.lineCap = 'round'; for (const s of g.stars) { const k = spring(s.t * 4) * (s.stay ? 1 : clamp((6 - s.t) * 2, 0, 1)); if (k <= 0) continue; if (s.small) { chip(s.x, s.y + sin(t * 5 + s.x * 0.03) * 2, 8 * k, sin(t * 3 + s.x * 0.02) * 0.7, rim); continue; } chip(s.x, s.y, 15 * k * (1 + 0.06 * sin(s.t * 6)), sin(s.t * 2.6) * 0.6, rim); if (s.stay) continue; X.strokeStyle = c; X.globalAlpha = 0.6; ring(s.x, s.y, 26 * k, 2.5, UP, UP + TAU * clamp(1 - s.t / 6, 0, 1)); X.globalAlpha = 1; }
+    if (g.les && g.les.spot) { const s = g.les.spot, k = spring(s.t * 3); X.strokeStyle = WHITE; X.setLineDash([9, 8]); X.lineDashOffset = -t * 22; ring(s.x, s.y, (30 + 2.5 * sin(t * 5)) * k, 4); X.setLineDash([]); X.globalAlpha = 0.25; X.fillStyle = WHITE; disc(s.x, s.y, 22 * k); X.globalAlpha = 1; } }
+  /** The friend that flies with you. Under danger, so it never hides any. */
+  let bite = 0; function mate(g, t, dt) { if (!g.pal || g.over) return; bite = max(0, bite - dt * 2.4); const m = g.mate, dx = g.p.x - m.x, dy = g.p.y - m.y, d = hypot(dx, dy) || 1, k = min(1, g.t * 3); Pal.draw(g.pal, m.x, m.y + sin(t * 3.4) * 3, 11.5 * spring(k) * (1 + bite * 0.5), { t, lx: dx / d, ly: dy / d, bite }); }
 
-  return { look, back, under, danger, you, over, fx, sign, orb, reset };
+  return { look, back, under, danger, you, over, fx, sign, orb, reset, coin, chip, mate };
 })();

@@ -11,7 +11,7 @@ const UI = (() => {
 
   // ---------- state ----------
   let colNow = COLS[0], colWas = COLS[0], cur = 'home', prev = null, tt = 0, wait = 0, inn = true, from = { x: 0, y: 0 }, hits = [], press = null, pr = {}, last = { x: 0, y: 0 }, mark = '', started = false;
-  let swX = null, bestA = { m: null, d: 1, t: 9 }, det = null, erase = 0, erased = 0, page = 0, pageT = 0, count = 0, taught = { d: 0, x: 0, y: 0, hide: 0, g: null }, hint = 0, over = {}, sw0 = null, lastGlyph = 1, home0 = { x: 0, y: 0 }, knobs = {};
+  let swX = null, bestA = { m: null, d: 1, t: 9 }, det = null, erase = 0, erased = 0, pick = null, pickT = 0, gotT = 9, count = 0, taught = { d: 0, x: 0, y: 0, hide: 0, g: null }, hint = 0, over = {}, sw0 = null, lastGlyph = 1, home0 = { x: 0, y: 0 }, knobs = {};
   const dot = { x: 0, y: 0, r: 0 }, was = { x: 0, y: 0, r: 0, c: WHITE, g: 1 }, seen = { c: WHITE, g: 1 }, log = [];
   const api = { debug: false, log, dot };
 
@@ -40,7 +40,8 @@ const UI = (() => {
   // ---------- small signs, all drawn with the same stroke ----------
   function icon(k, x, y, s, c, back) {
     X.save(); X.translate(x, y); X.scale(s / 12, s / 12); X.fillStyle = X.strokeStyle = c; X.lineWidth = 2.8; X.lineCap = X.lineJoin = 'round'; const line = (...p) => { X.beginPath(); p.forEach((v, i) => i % 2 ? 0 : i ? X.lineTo(v, p[i + 1]) : X.moveTo(v, p[i + 1])); };
-    if (k === 'orbs') { disc(-5, 4.5, 5.6); ring(6, 4.8, 4.2, 2.8); disc(1.2, -6.4, 4.4); }
+    if (k === 'pals') { disc(0, 1.6, 9.4); X.beginPath(); X.moveTo(-8.6, -2); X.lineTo(-7.6, -10); X.lineTo(-1.6, -6.4); X.closePath(); X.moveTo(8.6, -2); X.lineTo(7.6, -10); X.lineTo(1.6, -6.4); X.closePath(); X.fill(); X.stroke(); if (back) { X.fillStyle = back; disc(-3.6, 0.4, 1.9); disc(3.6, 0.4, 1.9); } }
+    else if (k === 'orbs') { disc(-5, 4.5, 5.6); ring(6, 4.8, 4.2, 2.8); disc(1.2, -6.4, 4.4); }
     else if (k === 'scores') { X.beginPath(); X.roundRect(-3.2, -10.5, 6.4, 21, 2); X.roundRect(-11.6, -2.5, 6.4, 13, 2); X.roundRect(5.2, 2.5, 6.4, 8, 2); X.fill(); }
     else if (k === 'settings') { line(-10.5, -5.5, 10.5, -5.5); X.stroke(); line(-10.5, 5.5, 10.5, 5.5); X.stroke(); disc(4.5, -5.5, 4.4); disc(-4.5, 5.5, 4.4); }
     else if (k === 'home') { X.beginPath(); X.moveTo(0, -9.5); X.lineTo(10, -1); X.lineTo(7.6, -1); X.lineTo(7.6, 9); X.lineTo(-7.6, 9); X.lineTo(-7.6, -1); X.lineTo(-10, -1); X.closePath(); X.fill(); X.stroke(); if (back) { X.fillStyle = back; X.beginPath(); X.roundRect(-2.6, 2.4, 5.2, 8.2, 1.4); X.fill(); } }
@@ -86,6 +87,40 @@ const SIGN = { gold: '#ffc928', space: '#ffb38a' };
   function header(s, c) { const e = at(0), x = M() + backR() * 2 + 16 * u(), max = V.W - x - M(); T(s, x + (inn ? (1 - e.k) * -22 : 0), head(), size(s, 30 * u(), max), c, e.a, 'left'); hit('back', M() + backR(), head(), backR() * 2 + 12, backR() * 2 + 12, () => api.back()); }
   function pill(id, x, y, w, h, s, ic, fill, ink, e, act) { X.save(); X.globalAlpha *= e.a; held(id, x, y + e.y, () => { X.fillStyle = fill; pillPath(x, y + e.y, w, h); X.fill(); const px = size(s, z(15), w - 62 * u()), g = 11 * u(), tw = wide(s, px), l = x - (tw + g * 2 + 11 * u()) / 2; icon(ic, l + g, y + e.y, g * 0.86, ink, fill); T(s, l + g * 2 + 11 * u(), y + e.y, px, ink, 1, 'left'); }); X.restore(); hit(id, x, y, w, h, act); }
 
+  // ---------- coins and friends ----------
+  const canGet = () => PKEYS.some(k => !S.pals.includes(k) && PALS[k].cost <= S.coins);
+  /** A coin and a number to the right of it. */
+  function purse(x, y, n, px, c, a = 1) { if (a <= 0.004) return; X.save(); X.globalAlpha *= Math.min(1, a); Uni.chip(x, y, px * 0.52, 0.25); X.restore(); T(String(n), x + px * 0.95, y, px, c, a, 'left'); }
+  function pursed(right, y, n, px, c, a) { purse(right - wide(String(n), px) - px * 0.95, y, n, px, c, a); }
+  function pcells() { const top = head() + backR() + 12 * u(), bot = floor(), c = V.W > V.H * 0.95 ? 4 : 2, rows = Math.ceil(PKEYS.length / c), ph = (bot - top) / rows, pw = Math.min((V.W - M() * 2) / c, ph * 1.4); return PKEYS.map((k, i) => ({ k, x: V.W / 2 + (i % c - (c - 1) / 2) * pw, y: top + ph * (Math.floor(i / c) + 0.5) - 14 * u(), r: Math.min(ph * 0.29, pw * 0.32, 72), ph, pw })); }
+  function pals() {
+    header('Friends', WHITE); { const e = at(0.6); pursed(V.W - M(), head(), S.coins, z(17), WHITE, e.a); }
+    pcells().forEach((q, i) => { const e = at(1 + i * 0.3), P = PALS[q.k], mine = S.pals.includes(q.k), can = !mine && P.cost <= S.coins, id = 'p' + i, ly = q.y + q.r + 24 * u(), px = z(14); X.save(); X.globalAlpha *= e.a;
+      held(id, q.x, q.y, () => { const r = q.r * (inn ? 0.4 + 0.6 * e.k : e.k); if (mine) { X.fillStyle = Pal.bg(q.k); disc(q.x, q.y, r); if (S.pal === q.k) { X.strokeStyle = WHITE; ring(q.x, q.y, r + 7 * u(), 4); } Pal.draw(q.k, q.x, q.y, r * 0.6, { t: V.t + i, edge: 0.12 }); } else { X.fillStyle = '#1f1f26'; disc(q.x, q.y, r); if (can) { X.strokeStyle = '#ffc928'; ring(q.x, q.y, r + (calm ? 0 : 1.5 * Math.sin(V.t * 4)), 4); } Pal.draw(q.k, q.x, q.y, r * 0.6, { shade: '#4b4b57', edge: 0, t: 0.8 }); } });
+      if (mine) T(P.name, q.x, ly, px, WHITE); else { const s = String(P.cost), w = px * 1.5 + wide(s, px); purse(q.x - w / 2 + px * 0.55, ly, P.cost, px, WHITE, can ? 1 : 0.7); }
+      X.restore(); hit(id, q.x, q.y + 10, Math.min(q.pw, q.r * 3), Math.min(q.ph, q.r * 2 + 44), () => { tap(); pick = q.k; pickT = 0; gotT = 9; go('pal'); }); });
+  }
+  /** One friend: who it is, what it does, and one button. */
+  function pal(dt) {
+    const k = pick; if (!k) return; if (inn) { pickT += dt; gotT += dt; } const W = V.W, m = M(), P = PALS[k], bg = Pal.bg(k), c = on(bg), mine = S.pals.includes(k), left = P.cost - S.coins, bot = floor(), bh = 62 * u(), by = bot - bh / 2, top = head() + backR(), e = at(0.5), v = clamp(pickT / 0.35, 0, 1), sl = calm ? 0 : (1 - spring(v)) * W * 0.3 * (pal.dir || 0);
+    const hi = top + 10, lo = by - bh / 2 - 150 * u(), r = clamp(Math.min(W * 0.24, (lo - hi) * 0.31), 44, 150), y = (hi + lo) / 2, jump = gotT < 0.9 && !calm ? -Math.abs(Math.sin(gotT * 7)) * 40 * (1 - gotT / 0.9) : 0, a = e.a * ease(pickT / 0.2);
+    pursed(W - m, head(), S.coins, z(17), c, e.a); X.save(); X.globalAlpha *= a; X.globalAlpha *= 0.22; X.fillStyle = INK; X.beginPath(); X.ellipse(W / 2 + sl, y + r * 1.28, r * (0.75 + jump * 0.004), r * 0.12, 0, 0, TAU); X.fill(); X.restore(); X.save(); X.globalAlpha *= a; Pal.draw(k, W / 2 + sl, y + e.y + jump + (calm ? 0 : Math.sin(V.t * 2) * 4), r, { t: V.t, edge: 0.1, lx: Math.sin(V.t * 0.9), ly: Math.cos(V.t * 0.7) * 0.6, bite: k === 'nib' ? Math.max(0, Math.sin(V.t * 1.7) - 0.7) * 3 : 0 }); X.restore();
+    if (gotT < 0.9 && !calm) for (let i = 0; i < 18; i++) { const b = i / 18 * TAU + hash(i) * 0.4, q = ease(gotT / 0.9), d = r * (1.1 + q * (0.8 + hash(i + 4))); Uni.chip(W / 2 + Math.cos(b) * d, y + Math.sin(b) * d, 9 * u() * (1 - gotT / 0.9), gotT * 9 + i); }
+    const ny = lo + 38 * u(), np = size(P.name, 56 * u(), W - m * 2); T(P.name, W / 2 + sl * 0.6, ny + e.y, np, c, a); T(P.say, W / 2 + sl * 0.4, ny + 54 * u() + e.y, size(P.say, z(18), W - m * 2), c, a);
+    const e2 = at(1.6), w = W - m * 2, can = !mine && left <= 0, yes = mine || can, here = S.pal === k, s = here ? 'Flying with you' : mine ? 'Take along' : can ? 'Unlock' : left + ' more', px = z(18); X.save(); X.globalAlpha *= e2.a;
+    held('get', W / 2, by, () => { if (here || !yes) { X.strokeStyle = c; X.lineWidth = 3.5; pillPath(W / 2, by + e2.y, w - 3.5, bh - 3.5); if (!yes) { X.save(); X.clip(); X.globalAlpha *= 0.22; X.fillStyle = c; X.fillRect(W / 2 - w / 2, by + e2.y - bh / 2, w * clamp(S.coins / P.cost, 0, 1), bh); X.restore(); pillPath(W / 2, by + e2.y, w - 3.5, bh - 3.5); } X.stroke(); } else { X.fillStyle = INK; pillPath(W / 2, by + e2.y, w, bh); X.fill(); } const ci = yes && !can ? 0 : 1, ink = here || !yes ? c : WHITE, cost = can ? String(P.cost) : '', tw = wide(s, px) + ci * px * 1.6 + (cost ? wide(cost, px) + 12 * u() : 0); let x = W / 2 - tw / 2; if (can || !ci) { T(s, x, by + e2.y, px, ink, 1, 'left'); x += wide(s, px) + 12 * u(); if (can) purse(x + px * 0.6, by + e2.y, cost, px, ink); } else purse(x + px * 0.55, by + e2.y, s, px, ink); }); X.restore();
+    hit('get', W / 2, by, w, bh, () => { if (here) { S.pal = null; keep(); Snd.fx('toggle', false); buzz('tick'); } else if (mine) { S.pal = k; keep(); gotT = 0.3; Snd.fx('toggle', true); buzz('chain'); } else if (can) { S.coins -= P.cost; S.pals.push(k); S.pal = k; keep(); gotT = 0; Snd.fx('unlock'); buzz('big'); } else { Snd.fx('back'); buzz('tick'); } });
+    const turn = d => { const i = PKEYS.indexOf(k); pick = PKEYS[(i + d + PKEYS.length) % PKEYS.length]; pickT = 0; gotT = 9; pal.dir = d; Snd.fx('slide'); buzz('tick'); }; pal.turn = turn;
+    [['prev', -1, m + 12], ['next1', 1, W - m - 12]].forEach(([id, d, x]) => { X.save(); X.globalAlpha *= e2.a; held(id, x, y, () => icon(d < 0 ? 'left' : 'right', x, y, 13 * u(), c)); X.restore(); hit(id, x, y, 56, 72, () => turn(d)); }); hit('back', m + backR(), head(), backR() * 2 + 12, backR() * 2 + 12, () => api.back());
+  }
+
+  // ---------- the practice: big words on the field, under all danger ----------
+  function lesson(g) {
+    const L = g.les, f = field(), n = L.n, q = LESSONS[Math.min(n, 3)]; if (n < 0 || n > 3) return; const y = Math.max(V.top + 118 * u(), V.H * 0.19), max = V.W - M() * 2, good = L.done > 0, bad = L.oops > 0, s = good ? ['Good', 'Nice', 'Lovely', 'Yes'][n] : bad ? 'Ouch' : q.say, sub = good ? '' : bad ? 'Stay away from black' : q.sub, k = calm ? 1 : spring(clamp((good ? 1 - L.done : bad ? 1.6 - L.oops : L.t) / 0.3, 0, 1)), px = size(q.say, 54 * u(), max);
+    X.save(); X.translate(V.W / 2, y); X.scale(0.7 + 0.3 * k, 0.7 + 0.3 * k); T(s, 0, 0, px, f.ink, clamp(k * 1.5, 0, 1)); X.restore(); if (sub) T(sub, V.W / 2, y + px * 0.5 + 24 * u(), size(sub, z(17), max), f.small, clamp(k, 0, 1));
+    if (q.of > 1) for (let i = 0; i < q.of; i++) { const x = V.W / 2 + (i - (q.of - 1) / 2) * 30 * u(), yy = y + px * 0.5 + 62 * u(); X.fillStyle = X.strokeStyle = f.ink; if (i < L.got) { disc(x, yy, 10 * u()); X.strokeStyle = f.bg; X.lineCap = X.lineJoin = 'round'; X.lineWidth = 3; X.beginPath(); X.moveTo(x - 4.5 * u(), yy); X.lineTo(x - 1 * u(), yy + 3.6 * u()); X.lineTo(x + 4.8 * u(), yy - 3.6 * u()); X.stroke(); } else ring(x, yy, 8.6 * u(), 2.8); }
+  }
+
   // ---------- home ----------
   function homeL() {
     const m = M(), W = V.W, first = !S.runs, px = Math.min(size('Drift', 400, W - m * 2), V.H * 0.2), title = V.top + m * 1.1 + px * 0.42, icons = floor() - 28 * u(), sw = icons - 38 * u() - 27 * u() - 8 * u(), best = sw - 27 * u() - 32 * u(), hi = title + px * 0.5, lo = first ? floor() : best - 28 * u();
@@ -102,27 +137,30 @@ const SIGN = { gold: '#ffc928', space: '#ffb38a' };
   function homeDot() { const L = homeL(), q = calm ? 0 : 1, t = V.t, ax = clamp(V.W * 0.11, 0, 80), ay = Math.max(0, Math.min(24, (L.lo - L.hi) / 2 - L.r * 1.55 - 4)); home0.x = Math.sin(t * 0.9) * ax * q; home0.y = Math.sin(t * 1.7 + 0.6) * ay * q; return { x: L.cx + home0.x, y: L.cy + home0.y, r: L.r * (1 + 0.045 * q * Math.sin(t * 3)), g: 1, c: WHITE }; }
   function home(dt) {
     const L = homeL(), c = col(), k = on(c), first = !S.runs, w = wide('Drift', L.px); const e0 = at(0);
-    if (cur === 'home' || prev === 'home') { X.save(); X.globalAlpha = inn ? clamp(tt * 4, 0, 1) : cur === 'play' ? 1 : e0.a; for (const d of flock(L, V.t, inn ? 0 : cur === 'play' ? ease(tt / 0.4) : 0)) dart(d.x, d.y, d.a, d.r, INK); X.restore(); }
+    if (cur === 'home' || prev === 'home') { X.save(); X.globalAlpha = inn ? clamp(tt * 4, 0, 1) : cur === 'play' ? 1 : e0.a; for (const d of flock(L, V.t, inn ? 0 : cur === 'play' ? ease(tt / 0.4) : 0)) dart(d.x, d.y, d.a, d.r, INK); X.restore(); if (S.pal && (inn || cur !== 'play')) { const t = V.t * 0.8, D = L.r * 1.95; X.save(); X.globalAlpha *= inn ? clamp(tt * 4 - 0.6, 0, 1) : e0.a; Pal.draw(S.pal, clamp(L.cx + home0.x + Math.cos(t) * D, 34, V.W - 34), L.cy + home0.y + Math.sin(t) * D * 0.94, L.r * 0.36, { t: V.t, edge: 0.16, lx: -Math.cos(t), ly: -Math.sin(t) }); X.restore(); } }
     let x = V.W / 2 - w / 2; if (api.debug && inn) { T('Drift', V.W / 2, L.title, L.px, WHITE, 0.01); } const dbg = api.debug; api.debug = false; [...'Drift'].forEach((ch, i) => { const e = at(i * 0.8, L.px * 0.55), lx = V.W / 2 - w / 2 + wide('Drift'.slice(0, i + 1), L.px) - wide(ch, L.px); T(ch, lx, L.title + e.y, L.px, WHITE, e.a, 'left'); }); api.debug = dbg; void x;
     if (first) { hit('start', V.W / 2, V.H / 2, V.W, V.H, null, { down: 1 }); return; }
     hit('start', V.W / 2, L.lo / 2, V.W, L.lo, null, { down: 1 });
     // the best score of this mode, rolling when the mode changes
-    const e = at(1.5), num = (m, a, dx) => { const s = String(bestOf(m)); if (!bestOf(m)) { T('No score yet', V.W / 2 + dx, L.best + e.y, z(15), k, a * e.a); return; } const p1 = z(15), p2 = size(s, 32 * u(), V.W - L.m * 2 - wide('Best', p1) - 14), g = 11 * u(), tw = wide('Best', p1) + g + wide(s, p2), l = V.W / 2 - tw / 2 + dx; T('Best', l, L.best + e.y + p2 * 0.36 - p1 * 0.36, p1, k, a * e.a, 'left'); T(s, l + wide('Best', p1) + g, L.best + e.y, p2, k, a * e.a, 'left'); };
+    const e = at(1.5), num = (m, a, dx) => { const s = String(bestOf(m)); if (!bestOf(m)) { T('No score yet', V.W / 2 + dx, L.best + e.y, z(15), k, a * e.a); return; } const p1 = z(15), p2 = size(s, 32 * u(), V.W - L.m * 2 - wide('Best', p1) - 14), g = 11 * u(), cs = String(S.coins), cg = 22 * u(), cw = S.coins ? cg + 20 * u() + wide(cs, p1) : 0, tw = wide('Best', p1) + g + wide(s, p2) + cw, l = V.W / 2 - tw / 2 + dx; if (cw && Math.abs(dx) < 1) purse(l + tw - wide(cs, p1) - 11 * u(), L.best + e.y + p2 * 0.36 - p1 * 0.36, S.coins, p1, k, a * e.a); T('Best', l, L.best + e.y + p2 * 0.36 - p1 * 0.36, p1, k, a * e.a, 'left'); T(s, l + wide('Best', p1) + g, L.best + e.y, p2, k, a * e.a, 'left'); };
     const q = ease(bestA.t / 0.28); if (bestA.m && q < 1) num(bestA.m, 1 - q * 1.6, -bestA.d * q * 60); num(S.mode, q, bestA.d * (1 - q) * 60);
-    [['orbs', 'Orbs'], ['scores', 'Scores'], ['settings', 'Settings']].forEach(([id, s], i) => { const cw = (V.W - L.m * 2) / 3, x = L.m + cw * (i + 0.5), e = at(3 + i * 0.7), y = L.icons + e.y; X.save(); X.globalAlpha *= e.a; held(id, x, y, () => { icon(id, x, y - 11 * u(), 11.5 * u(), k); T(s, x, y + 19 * u(), size(s, z(13), cw - 6), k); if (id === 'orbs' && S.fresh) { X.fillStyle = WHITE; disc(x + 17 * u(), y - 21 * u(), 5 * u() * (calm ? 1 : 1 + 0.15 * Math.sin(V.t * 4))); } }); X.restore(); hit(id, x, L.icons, cw, 58 * u(), () => { tap(); go(id); }); });
+    [['pals', 'Friends'], ['orbs', 'Orbs'], ['scores', 'Scores'], ['settings', 'Settings']].forEach(([id, s], i) => { const cw = (V.W - L.m * 2 + 20) / 4, x = L.m - 10 + cw * (i + 0.5), e = at(3 + i * 0.6), y = L.icons + e.y; X.save(); X.globalAlpha *= e.a; held(id, x, y, () => { icon(id, x, y - 11 * u(), 11.5 * u(), k, c); T(s, x, y + 19 * u(), z(13), k); if (id === 'orbs' && S.fresh || id === 'pals' && canGet()) { X.fillStyle = WHITE; disc(x + 17 * u(), y - 21 * u(), 5 * u() * (calm ? 1 : 1 + 0.15 * Math.sin(V.t * 4))); } }); X.restore(); hit(id, x, L.icons, cw, 58 * u(), () => { tap(); go(id); }); });
   }
 
   // ---------- play: a pause button, and lessons without words ----------
   function field() { const key = Game.now ? Game.now() : null, L = look(key); return { key, bg: L.bg || col(), ink: L.bg ? (contrast(L.ink || WHITE, L.bg) >= 2.4 ? L.ink || WHITE : on(L.bg)) : WHITE, small: L.bg ? (contrast(L.ink || WHITE, L.bg) >= 4.5 ? L.ink || WHITE : on(L.bg)) : on(col()), you: L.you || WHITE }; }
   const pauseAt = () => ({ x: V.W - 34, y: V.top + 34 });
   function finger(x, y, s, c, back, down) { X.save(); X.translate(x, y); X.rotate(-0.32); X.scale(s * (1 - down * 0.05), s * (1 - down * 0.05)); X.fillStyle = c; X.strokeStyle = back; X.lineWidth = 3; X.lineJoin = 'round'; X.beginPath(); X.moveTo(-9, 3); X.arc(0, 0, 9, Math.PI, 0); X.lineTo(9, 27); X.quadraticCurveTo(34, 29, 34, 41); X.lineTo(31, 62); X.quadraticCurveTo(29, 74, 17, 74); X.lineTo(2, 74); X.quadraticCurveTo(-6, 74, -11, 66); X.lineTo(-25, 46); X.quadraticCurveTo(-28, 38, -20, 36); X.quadraticCurveTo(-15, 36, -9, 43); X.closePath(); X.fill(); X.stroke(); X.restore(); }
+  let coinG = null, coinN = 0, coinT = 9;
   function play(dt) {
     const g = Game.g; if (!g && inn) return; const p = pauseAt(), f = g ? field() : { ink: WHITE, small: WHITE, bg: col() }, e = at(1), show = inn && !(g && g.over); if (show) { X.save(); X.globalAlpha = 0.8 * e.a; X.fillStyle = f.ink; held('pause', p.x, p.y, () => { X.beginPath(); X.roundRect(p.x - 8.5, p.y - 9.5, 6, 19, 2.4); X.roundRect(p.x + 2.5, p.y - 9.5, 6, 19, 2.4); X.fill(); }); X.restore(); hit('pause', p.x, p.y, 60, 60, () => { Snd.fx('tap'); buzz('tick'); Game.pause(); if (cur === 'play') go('pause'); }); }
     if (!g || !inn || g.over) return;
+    if (g.les) { const px = z(16), w = wide('Skip', px), x = M(); X.save(); X.globalAlpha = 0.85 * e.a; held('skip', x + w / 2, p.y, () => T('Skip', x, p.y, px, f.small, 1, 'left')); X.restore(); hit('skip', x + w / 2, p.y, w + 36, 56, () => { tap(); Game.skip(); }); }
+    else { if (coinG !== g) { coinG = g; coinN = g.coins; coinT = 9; } if (coinN !== g.coins) { coinN = g.coins; coinT = 0; } coinT += dt; const px = z(17), b = calm ? 1 : 1 + 0.22 * Math.max(0, 1 - coinT / 0.18); X.save(); X.translate(M() + px * 0.6, p.y); X.scale(b, b); purse(0, 0, g.coins, px, f.small, e.a * (g.coins ? 1 : 0.6)); X.restore(); }
     if (taught.g !== g) taught = { g, d: 0, x: g.p.x, y: g.p.y, hide: 0, t: 0 }; taught.t += dt; taught.d += Math.hypot(g.p.x - taught.x, g.p.y - taught.y); taught.x = g.p.x; taught.y = g.p.y; if (taught.d > 130) taught.hide = Math.min(1, taught.hide + dt * 4);
-    const a = S.taught ? 0 : clamp((taught.t - 0.35) * 4, 0, 1) * (1 - taught.hide);
+    const a = !g.les || g.les.n > 0 ? 0 : clamp((taught.t - 0.35) * 4, 0, 1) * (1 - taught.hide);
     if (a > 0) { const q = (V.t * 0.62) % 1, s = Math.sin(V.t * 2.3), sx = Math.min(76, V.W * 0.2) * s, r = 10.5, x = g.p.x + sx, y = g.p.y; void q; X.save(); X.globalAlpha = a; X.lineCap = 'round'; X.strokeStyle = f.ink; X.globalAlpha = a * 0.35; X.setLineDash([2, 9]); X.lineWidth = 3; const R = Math.min(76, V.W * 0.2); X.beginPath(); X.moveTo(g.p.x - R, y); X.lineTo(g.p.x + R, y); X.stroke(); X.setLineDash([]); X.globalAlpha = a * 0.55; X.fillStyle = f.ink; disc(x, y, r); X.globalAlpha = a; finger(x + 8, Math.min(y + 40, V.H - 86), 0.95, WHITE, INK, 1); X.restore(); }
-    const want = g.orbs.length > 1 && S.orbs === 0 && g.taken === 0; hint = clamp(hint + (want ? dt * 4 : -dt * 6), 0, 1); if (hint > 0.01 && g.orbs.length) { const y0 = Math.min(...g.orbs.map(o => o.y)), y = y0 - 78 > V.top + 74 ? y0 - 78 : Math.max(...g.orbs.map(o => o.y)) + 96, px = z(20); T('Take one', V.W / 2, y + (calm ? 0 : Math.sin(V.t * 5) * 3 + (1 - spring(hint)) * 14), px, f.ink, hint); }
+    const want = !g.les && g.orbs.length > 1 && S.orbs === 0 && g.taken === 0; hint = clamp(hint + (want ? dt * 4 : -dt * 6), 0, 1); if (hint > 0.01 && g.orbs.length) { const y0 = Math.min(...g.orbs.map(o => o.y)), y = y0 - 78 > V.top + 74 ? y0 - 78 : Math.max(...g.orbs.map(o => o.y)) + 96, px = z(20); T('Take one', V.W / 2, y + (calm ? 0 : Math.sin(V.t * 5) * 3 + (1 - spring(hint)) * 14), px, f.ink, hint); }
   }
 
   // ---------- pause ----------
@@ -153,43 +191,14 @@ const SIGN = { gold: '#ffc928', space: '#ffb38a' };
   function settings(dt) {
     const c = col(), k = on(c), m = M(), top = head() + backR() + 14 * u(), bot = floor() - 48, row = clamp((bot - top) / 4.9, 58, 122 * u()); header('Settings', k);
     [['music', 'Music'], ['sound', 'Sound'], ['buzz', 'Vibration']].forEach(([id, s], i) => toggle(id, s, top + row * (i + 0.55), row, c, 1 + i * 0.8));
-    const e = at(3.4), y = top + row * 3.75; pillFull('how', y + e.y, 58 * u(), 'How to play', k, other(k), e.a); hit('how', V.W / 2, y, V.W - m * 2, 58 * u(), () => { tap(); page = 0; pageT = 0; go('how'); });
+    const e = at(3.4), y = top + row * 3.75; pillFull('how', y + e.y, 58 * u(), 'How to play', k, other(k), e.a); hit('how', V.W / 2, y, V.W - m * 2, 58 * u(), () => { tap(); Game.start(last.x, last.y, { lesson: true }); if (cur !== 'play') go('play'); });
     // erase: quiet, and only on the second tap
     if (inn) { erase = Math.max(0, erase - dt); erased = Math.max(0, erased - dt); } const e2 = at(4), ey = floor() - 24, s = erased > 0 ? 'All erased' : erase > 0 ? 'Tap again to erase' : 'Erase scores and progress', px = size(s, z(14), V.W - m * 2 - 40), ask = erase > 0; X.save(); X.globalAlpha *= e2.a;
     held('erase', V.W / 2, ey, () => { if (ask) { const w = wide(s, px) + 44, q = erase / 3.2; X.fillStyle = INK; pillPath(V.W / 2, ey + e2.y, w, 46); X.fill(); X.save(); pillPath(V.W / 2, ey + e2.y, w, 46); X.clip(); X.fillStyle = WHITE; X.fillRect(V.W / 2 - w / 2, ey + e2.y + 19, w * q, 4); X.restore(); } T(s, V.W / 2, ey + e2.y, px, ask ? WHITE : k); }); X.restore();
-    hit('erase', V.W / 2, ey, wide(s, px) + 44, 48, () => { if (erased > 0) return; if (erase > 0) { erase = 0; erased = 2.4; Object.assign(S, { runs: 0, orbs: 0, use: {}, fresh: null, scores: { easy: [], medium: [], hard: [] }, taught: false }); keep(); Snd.fx('toggle', false); buzz('soft'); } else { erase = 3.2; tap(); } });
+    hit('erase', V.W / 2, ey, wide(s, px) + 44, 48, () => { if (erased > 0) return; if (erase > 0) { erase = 0; erased = 2.4; Object.assign(S, { runs: 0, orbs: 0, use: {}, fresh: null, scores: { easy: [], medium: [], hard: [] }, taught: false, school: false, coins: 0, pals: [], pal: null }); keep(); Snd.fx('toggle', false); buzz('soft'); } else { erase = 3.2; tap(); } });
   }
   function pillFull(id, y, h, s, fill, ink, a) { const w = V.W - M() * 2, x = V.W / 2; X.save(); X.globalAlpha *= a; held(id, x, y, () => { X.fillStyle = fill; pillPath(x, y, w, h); X.fill(); T(s, x - w / 2 + h * 0.5, y, size(s, z(17), w - h * 1.6), ink, 1, 'left'); icon('right', x + w / 2 - h * 0.5, y, 9 * u(), ink); }); X.restore(); }
 
-  // ---------- how to play: three pictures ----------
-  const SAY = ['Drag to move', 'Dodge black, grab stars', 'Take one orb'];
-  function how(dt) {
-    const c = col(), k = on(c), m = M(), top = head() + backR() + 10, by = floor() - 34 * u(), cap = by - 34 * u() - 34 * u(), pips = cap - 34 * u(), cy = (top + pips - 14) / 2, w = V.W - m * 2, h = pips - 14 - top, e = at(1), next = () => { tap(); if (page < 2) { page++; pageT = 0; } else api.back(true); }; if (inn) pageT += dt;
-    const fl = page === 2 && inn ? flood3(pageT) : 0, kk = fl > 0 ? mix(k, WHITE, clamp(fl * 2, 0, 1)) : k, kb = fl > 0 ? mix(other(k), INK, clamp(fl * 2, 0, 1)) : other(k); if (fl > 0) { const P = place3(V.W / 2, cy, Math.min(w, 520 * u()), h); X.save(); X.beginPath(); X.arc(P.x, P.y, reach(P.x, P.y) * fl, 0, TAU); X.clip(); Uni.back('gold', c, V.t, ghost()); X.restore(); }
-    header('How to play', kk); const q = clamp(pageT / 0.35, 0, 1), sl = calm ? 0 : (1 - spring(q)) * V.W * 0.35, a = e.a * ease(pageT / 0.25);
-    X.save(); X.globalAlpha *= a; X.translate(sl, 0); X.beginPath(); X.rect(-sl, top - 6, V.W, h + 12); X.clip(); [step1, step2, step3][page](V.W / 2, cy, Math.min(w, 520 * u()), h, pageT, k, c); X.restore();
-    for (let i = 0; i < 3; i++) { X.fillStyle = kk; X.globalAlpha = e.a * (i === page ? 1 : 0.35); const x = V.W / 2 + (i - 1) * 20 * u(); pillPath(x, pips, (i === page ? lerp(8, 20, ease(q)) : 8) * u() , 8 * u()); X.fill(); X.globalAlpha = 1; }
-    T(SAY[page], V.W / 2 + sl * 0.5, cap, size(SAY[page], 25 * u(), w), kk, a); const e3 = at(2.5), r = 32 * u(); X.save(); X.globalAlpha *= e3.a; held('next', V.W / 2, by, () => { X.fillStyle = kk; disc(V.W / 2, by, r * e3.k); if (page < 2) icon('right', V.W / 2 + 1.5, by, 12 * u(), kb); else { X.strokeStyle = kb; X.lineWidth = 4.4 * u(); X.lineCap = X.lineJoin = 'round'; X.beginPath(); X.moveTo(V.W / 2 - 11 * u(), by + 0.5 * u()); X.lineTo(V.W / 2 - 3 * u(), by + 8.5 * u()); X.lineTo(V.W / 2 + 12 * u(), by - 8 * u()); X.stroke(); } }); X.restore(); hits.unshift({ id: 'next', x: 0, y: top, w: V.W, h: V.H - top, act: next }); hit('next', V.W / 2, by, r * 2 + 16, r * 2 + 16, next);
-  }
-  function trailTo(f, t, r, c) { X.strokeStyle = c; X.lineCap = 'round'; const n = 14; let a = f(t - 0.28); for (let i = 1; i <= n; i++) { const b = f(t - 0.28 * (1 - i / n)); X.lineWidth = r * 1.45 * Math.pow(i / n, 1.5); X.beginPath(); X.moveTo(a.x, a.y); X.lineTo(b.x, b.y); X.stroke(); a = b; } }
-  function step1(cx, cy, w, h, t) {
-    const s = clamp(h / 380, 0.75, 1.5) * 1.1, ax = w * 0.28, ay = h * 0.045, f = v => ({ x: cx - 8 * s + Math.sin(v * 1.7) * ax, y: cy - h * 0.12 + Math.sin(v * 3.4) * ay }), p = f(t), r = 17 * s;
-    for (let i = 0; i < 2; i++) { const q = ((t * 0.16 + i * 0.5) % 1), d = i ? -1 : 1; dart(cx + d * (q - 0.5) * V.W * 1.5, cy + (i ? 0.41 : -0.44) * h, d > 0 ? 0 : Math.PI, 9 * s, INK); } trailTo(f, t, r, WHITE); X.fillStyle = WHITE; disc(p.x, p.y, r); finger(p.x + 6 * s, p.y + r + 26 * s, s, WHITE, INK, 1);
-  }
-  const ramp = (t, a, b) => { const k = clamp((t - a) / (b - a), 0, 1); return k * k * (3 - 2 * k); };
-  function step2(cx, cy, w, h, tt_) {
-    const LOOP = 4, t = tt_ % LOOP, s = clamp(h / 380, 0.75, 1.5) * 1.1, r = 17 * s, f = v => ({ x: cx - w * 0.2 + w * 0.4 * ramp(v, 1.75, 2.45) - w * 0.4 * ramp(v, 3.55, 4), y: cy + h * 0.12 - h * 0.2 * ramp(v, 1.75, 2.45) + h * 0.2 * ramp(v, 3.55, 4) }), p = f(t), a0 = f(0), dy = r + 24 * s, dx = a0.x + (t - 1.15) * V.W * 0.62; dart(dx, a0.y - dy, 0, 10 * s, INK);
-    const n = clamp((t - 1.12) / 0.36, 0, 1), sx = cx + w * 0.2, sy = cy - h * 0.08; if (n > 0 && n < 1) { X.strokeStyle = WHITE; X.lineCap = 'round'; X.lineWidth = 5 * s * (1 - n); for (const o of [-0.5, 0, 0.5]) { const b = -Math.PI / 2 + o, q = ease(n); X.beginPath(); X.moveTo(p.x + Math.cos(b) * (r + 5 * s + q * 10 * s), p.y + Math.sin(b) * (r + 5 * s + q * 10 * s)); X.lineTo(p.x + Math.cos(b) * (r + 11 * s + q * 24 * s), p.y + Math.sin(b) * (r + 11 * s + q * 24 * s)); X.stroke(); } }
-    const got = t > 2.36, born = ease(t / 0.4); X.fillStyle = X.strokeStyle = WHITE; if (!got) star(sx, sy, 27 * s * born * (1 + 0.12 * Math.sin(t * 6)), t * 1.1); else { const q = ease((t - 2.36) / 0.5); if (q < 1) { X.save(); X.globalAlpha *= 1 - q; ring(sx, sy, r + q * 74 * s, 9 * s * (1 - q) + 1); X.restore(); } }
-    trailTo(f, t, r, WHITE); X.fillStyle = WHITE; disc(p.x, p.y, r * (1 + 0.25 * Math.max(0, 1 - Math.abs(t - 2.45) * 5))); if (got) { const q = spring((t - 2.36) * 3) * (1 - ramp(t, 3.7, 4)); for (let i = 0; i < 1; i++) { const b = t * 3.4; disc(p.x + Math.cos(b) * (r + 13 * s) * q, p.y + Math.sin(b) * (r + 13 * s) * q, 5 * s * q); } T('x2', sx, sy - r - 40 * s, 27 * s, WHITE, clamp(q, 0, 1)); }
-  }
-  const flood3 = tt_ => { const t = tt_ % 4.4; return ease((t - 1.52) / 0.6) * (1 - ramp(t, 3.5, 3.95)); }, place3 = (cx, cy, w, h) => ({ x: cx + w * 0.27, y: cy - h * 0.1 });
-  function step3(cx, cy, w, h, tt_, k, c) {
-    const LOOP = 4.4, t = tt_ % LOOP, s = clamp(h / 380, 0.75, 1.5) * 1.05, r = 17 * s, A = 'slow', B = 'gold', ox = w * 0.27, oy = cy - h * 0.1, R = 38 * s, f = v => ({ x: cx + ox * ramp(v, 1, 1.7) - ox * ramp(v, 3.9, 4.4), y: cy + h * 0.32 - (h * 0.32 + h * 0.1) * ramp(v, 1, 1.7) + (h * 0.32 + h * 0.1) * ramp(v, 3.9, 4.4) }), p = f(t), T0 = 1.52, fl = flood3(tt_), full = reach(cx + ox, oy);
-    const D = [[-0.34, -0.34, 0.3], [0.1, -0.38, 2.8], [0.36, 0.26, 3.5], [-0.34, 0.2, -0.2]], put = (cc, g) => D.forEach((d, i) => { const x = cx + d[0] * w + Math.cos(d[2]) * (t - 2.2) * 15 * (g ? 0.4 : 1), y = cy + d[1] * h + Math.sin(d[2]) * (t - 2.2) * 15 * (g ? 0.4 : 1); if (g) { const e = Math.abs(Math.cos(t * 4 + i)); X.save(); X.translate(x, y); X.scale(0.3 + 0.7 * e, 1); X.fillStyle = cc; disc(0, 0, 14 * s); X.restore(); } else dart(x, y, d[2], 9 * s, cc); });
-    put(INK, 0); if (fl > 0) { X.save(); X.beginPath(); X.arc(cx + ox, oy, full * fl, 0, TAU); X.clip(); Uni.back(B, c, V.t, ghost()); put(Uni.look(B).bad, 1); X.restore(); }
-    const gone = clamp((t - T0) / 0.25, 0, 1), born = spring(t * 2.4) ; if (gone < 1) { orbDisc(A, cx - ox, oy, R * born * (1 - gone), 5 * s * born * (1 - gone)); orbDisc(B, cx + ox, oy, R * born * (1 + gone * 0.7), 5 * s * born); } trailTo(f, t, r, WHITE); X.fillStyle = WHITE; disc(p.x, p.y, r);
-  }
   const ghost = () => ({ p: { x: V.W / 2, y: V.H / 2 }, on: {}, full: {}, t: V.t, darts: [], walls: [], booms: [], stars: [], orbs: [], trail: [], twin: null, shield: 0, grace: 0, mult: 1, used: {}, ev: [] });
 
   // ---------- top scores ----------
@@ -237,9 +246,9 @@ const SIGN = { gold: '#ffc928', space: '#ffb38a' };
 
   // ---------- the end of a run ----------
   const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'), th = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
-  const goalText = G => { const o = G.left === 1 ? ' orb' : ' orbs'; return G.level ? [ORBS[G.k].name + ', ' + G.left + ' more', 'and it gets stronger'] : [G.left + o, 'to a new universe']; };
+  const goalText = G => { if (G.pal) return G.ready ? ['A new friend', 'Tap to meet'] : [G.left + (G.left === 1 ? ' coin' : ' coins'), 'to a new friend']; const o = G.left === 1 ? ' orb' : ' orbs'; return G.level ? [ORBS[G.k].name + ', ' + G.left + ' more', 'and it gets stronger'] : [G.left + o, 'to a new universe']; };
   function overL() {
-    const R = over.R, m = M(), W = V.W, U = u(), top = head() + backR(), bot = floor(), s = String(R.score); let px = Math.min(size(s, 400, W - m * 2), W * 0.42, V.H * 0.18); const ar = clamp(38 * U, 30, 52), left = bot - top, thing = R.news ? 'news' : R.goal ? 'goal' : null, tr = thing === 'news' ? clamp(Math.min(W * 0.21, V.H * 0.105), 46, 120) : clamp(Math.min(W * 0.125, V.H * 0.066), 36, 74), l1 = thing === 'news' ? 25 * U : 21 * U, h = { score: px * 0.73, sub: 34 * U, thing: thing ? tr * 2 + (thing === 'news' ? 16 : 0) + 34 * U + l1 * 0.72 + 14 * U + 14 * U : 0, again: ar * 2 + 22 * U + 16 * U };
+    const R = over.R, m = M(), W = V.W, U = u(), top = head() + backR() + 14 * U, bot = floor(), s = String(R.score); let px = Math.min(size(s, 400, W - m * 2), W * 0.42, V.H * 0.18); const ar = clamp(38 * U, 30, 52), left = bot - top, thing = R.news ? 'news' : R.goal ? 'goal' : null, tr = thing === 'news' ? clamp(Math.min(W * 0.21, V.H * 0.105), 46, 120) : clamp(Math.min(W * 0.125, V.H * 0.066), 36, 74), l1 = thing === 'news' ? 25 * U : 21 * U, h = { score: px * 0.73, sub: 34 * U, thing: thing ? tr * 2 + (thing === 'news' ? 16 : 0) + 34 * U + l1 * 0.72 + 14 * U + 14 * U : 0, again: ar * 2 + 22 * U + 16 * U };
     const rest = left - h.score - h.sub - h.thing - h.again, tight = clamp(64 - rest, 0, px * 0.3); px -= tight; h.score -= tight * 0.73; // on a short screen the score gives way
     const free = Math.max(0, left - h.score - h.sub - h.thing - h.again), g = free / 5.4; let y = top + g * (thing ? 1 : 2); const o = { px, ar, tr, l1, m, thing, meta: head() }; o.score = y + h.score / 2; y += h.score + g * 0.75; o.sub = y + h.sub / 2; y += h.sub + g * 1.9; o.ty = y + tr + (thing === 'news' ? 8 : 0); o.t1 = o.ty + tr + (thing === 'news' ? 8 : 0) + 34 * U + l1 * 0.36; o.t2 = o.t1 + l1 * 0.36 + 14 * U + 7 * U; o.label = bot - 8 * U; o.ay = o.label - 8 * U - 22 * U - ar; return o;
   }
@@ -247,7 +256,7 @@ const SIGN = { gold: '#ffc928', space: '#ffb38a' };
     if (inn && Game.result && over.for !== Game.result) over = { for: Game.result, R: Game.result, n: 0, t: 0, tick: 0 }; const R = over.R; if (!R) return; const L = overL(), c = col(), W = V.W, U = u(), dim = '#b9b9c2'; if (inn && tt > wait) over.t += dt; const t = over.t, e0 = at(0), e1 = at(0.6, 40);
     // small ways out
     [['quit', 'home', L.m + backR(), 1], ['share', 'share', W - L.m - backR(), Game.canShare()]].forEach(([id, ic, x, yes]) => { if (!yes) return; X.save(); X.globalAlpha *= e0.a; held(id, x, head(), () => { X.fillStyle = '#2a2a31'; disc(x, head(), backR()); icon(ic, x, head() - (ic === 'share' ? 1 : 0.5) * U, 9.6 * U, WHITE, '#2a2a31'); }); X.restore(); hit(id, x, head(), backR() * 2 + 12, backR() * 2 + 12, id === 'quit' ? leave : () => { tap(); Game.share(); }); });
-    { const s = MODES[R.mode].name, p = z(15), q = clock(R.time), g = 13 * U, tw = wide(s, p) + wide(q, p) + g * 2, l = W / 2 - tw / 2; T(s, l, L.meta, p, dim, e0.a, 'left'); X.save(); X.globalAlpha *= e0.a; X.fillStyle = dim; disc(l + wide(s, p) + g, L.meta, 2.2 * U); X.restore(); T(q, l + wide(s, p) + g * 2, L.meta, p, dim, e0.a, 'left'); }
+    { const s = MODES[R.mode].name, p = z(15), q = clock(R.time), g = 13 * U, cs = '+' + (R.coins || 0), tw = wide(s, p) + wide(q, p) + g * 2, l = W / 2 - tw / 2; { const e = at(1), w = p * 1.5 + wide(cs, p); purse(W / 2 - w / 2 + p * 0.55, L.meta + 30 * U + e.y, cs, p, WHITE, e.a); } T(s, l, L.meta, p, dim, e0.a, 'left'); X.save(); X.globalAlpha *= e0.a; X.fillStyle = dim; disc(l + wide(s, p) + g, L.meta, 2.2 * U); X.restore(); T(q, l + wide(s, p) + g * 2, L.meta, p, dim, e0.a, 'left'); }
     // the score counts up
     const D = calm ? 0.01 : clamp(0.35 + R.score / 6000, 0.35, 0.75), n = Math.round(R.score * ease(t / D)); if (inn && n !== over.n) { over.tick += dt; if (t - (over.lt || -1) > 0.05) { Snd.fx('score'); over.lt = t; } over.n = n; } const done = t >= D, bump = done && !calm ? 1 + 0.07 * Math.max(0, 1 - (t - D) / 0.18) : 1; X.save(); X.translate(W / 2, L.score + e1.y); X.scale(bump, bump); T(String(inn ? n : R.score), 0, 0, L.px, WHITE, e1.a); X.restore();
     // new best, or where this run stands
@@ -261,7 +270,7 @@ const SIGN = { gold: '#ffc928', space: '#ffb38a' };
       X.fillStyle = WHITE; disc(W / 2, y, (r + 7 * U) * k); X.save(); X.beginPath(); X.arc(W / 2, y, Math.max(0, r * k), 0, TAU); X.clip(); X.fillStyle = Q.bg; X.fillRect(0, y - r * 1.2, W, r * 2.4); X.translate(W / 2, y); X.scale(0.55, 0.55); X.translate(-W / 2, -V.H / 2); Uni.back(key, c, V.t, ghost()); X.restore(); if (k > 0.05) Uni.sign(key, W / 2, y, r * 0.5 * k, Q.c, Q.bg); X.restore();
       const f = i => { const v = clamp((q - 0.18 - i * 0.08) / 0.3, 0, 1); return { a: a * clamp(v * 2, 0, 1), y: calm ? 0 : (1 - spring(v)) * 18 }; }, s1 = 'New: ' + ORBS[key].name, s2 = 'Waiting in your next run'; let e = f(0); T(s1, W / 2, L.t1 + e.y, size(s1, L.l1, W - L.m * 2), WHITE, e.a); e = f(1); T(s2, W / 2, L.t2 + e.y, size(s2, z(14), W - L.m * 2), dim, e.a);
     } else if (L.thing === 'goal' && q > 0) {
-      const G = R.goal, a = (inn ? clamp(q * 4, 0, 1) : at(0).a), r = L.tr, y = L.ty, f = clamp(G.v / G.of, 0, 1) * ease((q - 0.1) / 0.6), [s1, s2] = goalText(G); X.save(); X.globalAlpha *= a; X.lineCap = 'round'; X.strokeStyle = '#33333b'; ring(W / 2, y, r - 5 * U, 9 * U); X.strokeStyle = contrast(c, INK) > 3.4 ? c : mix(c, WHITE, 0.3); if (f > 0.005) ring(W / 2, y, r - 5 * U, 9 * U, -Math.PI / 2, -Math.PI / 2 + TAU * f); if (G.level) Uni.sign(G.k, W / 2, y, r * 0.38, WHITE, INK); else T('?', W / 2, y, r * 0.8, WHITE); X.restore(); const ey = calm || !inn ? 0 : (1 - spring(clamp(q / 0.3, 0, 1))) * 16; T(s1, W / 2, L.t1 + ey, size(s1, L.l1, W - L.m * 2), WHITE, a); T(s2, W / 2, L.t2 + ey, size(s2, z(14), W - L.m * 2), dim, a); }
+      const G = R.goal, a = (inn ? clamp(q * 4, 0, 1) : at(0).a), r = L.tr, y = L.ty, f = clamp(G.v / G.of, 0, 1) * ease((q - 0.1) / 0.6), [s1, s2] = goalText(G); X.save(); X.globalAlpha *= a; X.lineCap = 'round'; X.strokeStyle = '#33333b'; ring(W / 2, y, r - 5 * U, 9 * U); X.strokeStyle = contrast(c, INK) > 3.4 ? c : mix(c, WHITE, 0.3); if (f > 0.005) ring(W / 2, y, r - 5 * U, 9 * U, -Math.PI / 2, -Math.PI / 2 + TAU * f); if (G.pal) { if (G.ready) { X.fillStyle = Pal.bg(G.pal); disc(W / 2, y, r - 9 * U); } Pal.draw(G.pal, W / 2, y + (G.ready && !calm ? Math.sin(V.t * 4) * 3 : 0), r * 0.44, G.ready ? { t: V.t, edge: 0.14 } : { shade: '#7b7b88', edge: 0, t: 0.8 }); } else if (G.level) Uni.sign(G.k, W / 2, y, r * 0.38, WHITE, INK); else T('?', W / 2, y, r * 0.8, WHITE); X.restore(); const ey = calm || !inn ? 0 : (1 - spring(clamp(q / 0.3, 0, 1))) * 16; T(s1, W / 2, L.t1 + ey, size(s1, L.l1, W - L.m * 2), WHITE, a); T(s2, W / 2, L.t2 + ey, size(s2, z(14), W - L.m * 2), dim, a); if (G.pal && G.ready) hit('meet', W / 2, (y - r + L.t2) / 2 + 4, Math.max(r * 2, 200 * U), L.t2 - y + r + 24, () => { tap(); const k = G.pal; Game.quit(); pick = k; pickT = 0; gotT = 9; go('pal'); }); }
     const e4 = at(2); T('Play again', W / 2, L.label + e4.y, z(16), WHITE, e4.a); if (inn) hits.unshift({ id: 'start', x: 0, y: 0, w: V.W, h: V.H, act: null, down: 1 });
   }
   const leave = () => { Snd.fx('back'); buzz('tick'); Game.quit(); if (cur !== 'home') go('home'); };
@@ -270,8 +279,8 @@ const SIGN = { gold: '#ffc928', space: '#ffb38a' };
   function dotAt(v, dt) {
     const B = { x: M() + backR(), y: head(), r: backR(), g: -1, id: 'back' }, g = Game.g;
     if (v === 'home') return { ...homeDot(), i: INK, id: 'start' };
-    if (v === 'settings' || v === 'how') return { ...B, c: WHITE, i: INK }; if (v === 'scores') return { ...B, c: INK, i: WHITE };
-    if (v === 'orbs') return { ...B, c: WHITE, i: INK };
+    if (v === 'settings') return { ...B, c: WHITE, i: INK }; if (v === 'scores') return { ...B, c: INK, i: WHITE };
+    if (v === 'orbs' || v === 'pals') return { ...B, c: WHITE, i: INK }; if (v === 'pal') { const c = on(Pal.bg(pick)); return { ...B, c, i: other(c) }; }
     if (v === 'pause') { const L = pauseL(); return { x: V.W / 2, y: L.y, r: L.r * (calm ? 1 : 1 + 0.02 * Math.sin(V.t * 3)), g: 1, c: WHITE, i: INK, id: 'resume' }; }
     if (v === 'over') { if (!over.R) return null; const L = overL(); return { x: V.W / 2, y: L.ay, r: L.ar * (calm ? 1 : 1 + 0.045 * Math.sin(V.t * 4)), g: 1, c: WHITE, i: INK, id: 'start' }; }
     if ((v === 'play' || v === 'count') && g) return { x: g.p.x, y: g.p.y, r: 10.5, g: 0, c: field().you, i: INK, gone: 1 };
@@ -285,7 +294,7 @@ const SIGN = { gold: '#ffc928', space: '#ffb38a' };
   }
 
   // ---------- going from one screen to the next ----------
-  const VIEW = { home, play, pause, count: counting, settings, how, scores, orbs, over: overS }, same = v => v === 'home' || v === 'settings' || v === 'how', paint = (v, a = 1) => { if (v === 'play' || v === 'count') return; X.globalAlpha = a * (v === 'pause' ? 0.9 : 1); X.fillStyle = v === 'scores' ? WHITE : v === 'orbs' || v === 'over' ? INK : col(); X.fillRect(0, 0, V.W, V.H); X.globalAlpha = 1; };
+  const VIEW = { home, play, pause, count: counting, settings, scores, orbs, pals, pal, over: overS }, same = v => v === 'home' || v === 'settings', paint = (v, a = 1) => { if (v === 'play' || v === 'count') return; X.globalAlpha = a * (v === 'pause' ? 0.9 : 1); X.fillStyle = v === 'scores' ? WHITE : v === 'orbs' || v === 'pals' || v === 'over' ? INK : v === 'pal' ? Pal.bg(pick) : col(); X.fillRect(0, 0, V.W, V.H); X.globalAlpha = 1; };
   const reach = (x, y) => Math.hypot(Math.max(x, V.W - x), Math.max(y, V.H - y)) + 10;
   function go(v) {
     if (v === 'pause' && cur === 'count') { /* the count was interrupted */ } else if (v === cur && started) return; if (!VIEW[v]) return; Object.assign(was, { x: dot.x, y: dot.y, r: dot.r, c: seen.c, g: seen.g, i: seen.i });
@@ -313,24 +322,24 @@ const SIGN = { gold: '#ffc928', space: '#ffb38a' };
   // ---------- the finger ----------
   const find = (x, y) => { for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h; } return null; };
   function down(x, y) {
-    last = { x, y }; const h = find(x, y); swipe = cur === 'orbs' && det && !det.close ? { x, y } : null; if (!h) return cur !== 'play' && cur !== 'count'; // a finger laid down during 3, 2, 1 already steers
+    last = { x, y }; const h = find(x, y); swipe = cur === 'pal' || (cur === 'orbs' && det && !det.close) ? { x, y } : null; if (!h) return cur !== 'play' && cur !== 'count'; // a finger laid down during 3, 2, 1 already steers
     if (h.down) { if (cur === 'over' && Game.endT !== undefined && Game.endT < (Game.result && Game.result.news ? 1.5 : 0.6)) return true; if (cur === 'home' && prev && tt < 0.22) return true; buzz('soft'); Game.start(x, y); if (cur !== 'play') go('play'); return true; }
     if (!pr[h.id]) pr[h.id] = { v: 0, s: 0 }; press = { id: h.id, h, inside: true }; pr[h.id].v = Math.max(pr[h.id].v, 0.45); return true;
   }
   let swipe = null;
   function move(x, y) { last = { x, y }; if (press) { const h = press.h; press.inside = x >= h.x - 14 && x <= h.x + h.w + 14 && y >= h.y - 14 && y <= h.y + h.h + 14; } if (swipe && Math.abs(x - swipe.x) > 24) press = null; }
   function up(x, y) {
-    const p = press, s = swipe; press = null; swipe = null; if (x > -900) last = { x, y }; if (s && x > -900 && det && Math.abs(x - s.x) > 44 && Math.abs(x - s.x) > Math.abs(y - s.y) * 1.2) { nextTo(x < s.x ? 1 : -1); return; }
+    const p = press, s = swipe; press = null; swipe = null; if (x > -900) last = { x, y }; if (s && x > -900 && (det || cur === 'pal') && Math.abs(x - s.x) > 44 && Math.abs(x - s.x) > Math.abs(y - s.y) * 1.2) { const d = x < s.x ? 1 : -1; if (cur === 'pal') pal.turn(d); else nextTo(d); return; }
     if (!p) return; const h = p.h, inside = x >= h.x - 14 && x <= h.x + h.w + 14 && y >= h.y - 14 && y <= h.y + h.h + 14; if (inside && h.act) h.act();
   }
   /** Android's back button. */
-  function back(done) {
+  function back() {
     if (cur === 'home') return false; const b = () => { Snd.fx('back'); buzz('tick'); };
     if (cur === 'play') { if (!Game.g || Game.g.over) return true; b(); Game.pause(); if (cur === 'play') go('pause'); } else if (cur === 'pause') { tap(); last = { x: V.W / 2, y: pauseL().y }; go('count'); } else if (cur === 'count') go('pause');
-    else if (cur === 'how') { if (done !== true) b(); go('settings'); } else if (cur === 'orbs' && det) { if (!det.close) { b(); det.close = 1; } } else if (cur === 'over') { last = { x: M() + backR(), y: head() }; leave(); } else { b(); last = { x: M() + backR(), y: head() }; go('home'); } return true;
+    else if (cur === 'pal') { b(); last = { x: M() + backR(), y: head() }; go('pals'); } else if (cur === 'orbs' && det) { if (!det.close) { b(); det.close = 1; } } else if (cur === 'over') { last = { x: M() + backR(), y: head() }; leave(); } else { b(); last = { x: M() + backR(), y: head() }; go('home'); } return true;
   }
   document.addEventListener('visibilitychange', () => { press = null; if (document.hidden && cur === 'count') go('pause'); });
-  const read = { screen: () => cur === 'how' ? 'settings' : cur === 'count' ? 'pause' : cur, view: () => cur, counting: () => cur === 'count', hits: () => hits };
+  const read = { screen: () => cur === 'count' ? 'pause' : cur, view: () => cur, counting: () => cur === 'count', hits: () => hits };
   for (const k in read) Object.defineProperty(api, k, { get: read[k] });
-  return Object.assign(api, { draw, down, move, up, back, go });
+  return Object.assign(api, { draw, down, move, up, back, go, lesson });
 })();

@@ -1,6 +1,6 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 1.0.0, 25 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 1.1.0, 25 December 2026). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
@@ -8,8 +8,8 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 1. Drag anywhere: the white dot moves one to one with your finger. Black kills you in one hit.
 2. Danger comes in waves of one kind, then a short breath, then the next wave.
 3. In the breath two orbs appear. Take one: the universe changes its look, its music and its rule for 6 to 8 seconds.
-4. Stars raise your multiplier, up to x9. Passing close to danger gives points.
-5. Orbs you take unlock new universes, 10 in all. Then "one more go".
+4. Big coins raise your multiplier, up to x9. All coins are kept and unlock friends. Passing close to danger gives points.
+5. Orbs you take unlock new universes, 10 in all. One friend (8 in all) flies with you and helps in one small way. Then "one more go".
 
 ## Working with the owner
 - Use plain, simple words. Short answers. No technical talk unless asked.
@@ -32,7 +32,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 **Honest and original**
 - Original art, characters, music and code only. Do not copy any existing game or any picture. Pinterest and other games are for learning only.
 - If you browse Pinterest on the owner's account: never save, follow or post.
-- No lives, paid coins, chests, ads, streaks or guilt. The pull comes from choice, surprise, near goals and a fast restart.
+- No lives, coins for real money, chests, ads, streaks or guilt. The pull comes from choice, surprise, near goals and a fast restart.
 
 ## Where things are
 | Path | What |
@@ -41,27 +41,28 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 | `web/game.js` | All rules and difficulty. No drawing, so it also runs in Node |
 | `web/sound.js` | Music and effects, all made in code |
 | `web/universes.js` | How every universe, danger and the dot look |
-| `web/screens.js` | Every menu, pause, game over, scores, orbs, settings, how to play |
+| `web/pals.js` | How the eight friends look |
+| `web/screens.js` | Every menu, pause, game over, scores, orbs, friends, settings, the words of the practice |
 | `web/main.js` | Joins them: game loop, finger, scores, events |
 | `web/build.py` | Joins all into `app/src/main/assets/index.html` |
-| `web/bots.js`, `touch.py`, `play.py` | Tests |
+| `web/bots.js`, `touch.py`, `play.py`, `lesson.py` | Tests |
 | `app/src/main/java/com/jigar/drift/` | The small Android shell: full screen, vibration, share, back button |
 
 All `web/*.js` files are joined into ONE scope, so top-level names must not clash.
 
 ## Every time you change something
 1. Edit in `web/`, then `python build.py`.
-2. `node bots.js` if you touched rules. `python touch.py` and `python play.py` if you touched screens or looks. Open the pictures and look at them.
+2. `node bots.js` if you touched rules. `python touch.py`, `python play.py` and `python lesson.py` if you touched screens or looks. Open the pictures and look at them.
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
 ## State now
 **Works, checked by tests:** all screens and buttons, 10 universes, three modes, top 10 per mode, saving, damaged saves, small and large screens, back button, pausing when the app is hidden, five simulated minutes per mode without errors.
 
-**Not checked by a person yet:** how the music and effects sound; vibration; smoothness on a real phone; the share button; whether people find Medium fair. The owner has not yet given an opinion on 1.0.
+**Not checked by a person yet:** how the music and effects sound; vibration; smoothness on a real phone; the share button; whether people find Medium fair. Also not checked by a person: the practice, the coin prices and the friends of 1.1.
 
 ## What could come next
-Wait for the owner's opinion of 1.0 first. Then, most useful first:
+Wait for the owner's opinion of 1.1 first. Then, most useful first:
 1. Fix what they feel on the phone: sound, difficulty, weak universes.
 2. Watch the Reverse hunt: a good test bot catches only about 5 per use, so it may feel too slow.
 3. Weaker players take about 2 orbs a run, so their unlocks come slowly. If that bores them, lower the `need` numbers in `ORBS`.

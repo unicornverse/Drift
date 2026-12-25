@@ -1,0 +1,39 @@
+# Plays the practice of a new player with a real pointer, then the friends screens, and photographs it all.
+import asyncio,sys,json
+from playwright.async_api import async_playwright
+from PIL import Image
+OUT=sys.argv[1] if len(sys.argv)>1 else 'lesson'; W=int(sys.argv[2]) if len(sys.argv)>2 else 412; H=int(sys.argv[3]) if len(sys.argv)>3 else 892
+U='file://'+__import__('os').path.abspath('../app/src/main/assets/index.html')
+AIM="""()=>{const g=__d.Game.g,p=g.p,L=g.les;if(!L)return null;let t=null;if(L.spot)t=L.spot;else if(L.n==1||L.n==4){const d=g.darts.find(d=>Math.hypot(d.x-p.x,d.y-p.y)<150);if(d&&!g.safe){const q=(p.x-d.x)*d.vy-(p.y-d.y)*d.vx>=0?1:-1;t={x:p.x+q*d.vy/d.s*26,y:p.y-q*d.vx/d.s*26}}}else if(L.n==2)t=g.stars[0];else if(L.n==3)t=g.orbs[0];return t?[t.x-p.x,t.y-p.y,L.n]:[0,0,L.n]}"""
+async def main():
+    async with async_playwright() as p:
+        b=await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']); S=[]; errs=[]
+        async def new(save=None):
+            c=await b.new_context(viewport={'width':W,'height':H}); pg=await c.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)[:300]))
+            if save: await pg.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage['drift.full']=`%s`}"%json.dumps(save))
+            await pg.goto(U); await pg.wait_for_timeout(1100); return pg
+        async def shot(pg): f=f'{OUT}{len(S)}.png'; await pg.screenshot(path=f); S.append(f)
+        async def tap(pg,id):
+            q=await pg.evaluate("i=>{const h=__d.UI.hits.find(h=>h.id===i);return h&&[h.x+h.w/2,h.y+h.h/2]}",id)
+            if not q: print('  !! no button',id); return
+            await pg.mouse.move(*q); await pg.mouse.down(); await pg.wait_for_timeout(40); await pg.mouse.up(); await pg.wait_for_timeout(800)
+        pg=await new(); await pg.mouse.move(W/2,H*.7); await pg.mouse.down(); x,y=W/2,H*.7; await pg.wait_for_timeout(1100); await shot(pg); last=0; seen={0}; held=0
+        for i in range(1500):
+            a=await pg.evaluate(AIM)
+            if a is None: break
+            if a[2]==1 and not held: # stand still for the first dart: it must only teach
+                await pg.wait_for_function("__d.Game.g.les.oops>1.0",timeout=15000); await pg.wait_for_timeout(150); await shot(pg); held=1; continue
+            if a[2] not in seen and a[2]<5: seen.add(a[2]); await pg.wait_for_timeout(500); await shot(pg)
+            d=max(1,(a[0]**2+a[1]**2)**.5); k=min(1,14/d); x+=a[0]*k; y+=a[1]*k; await pg.mouse.move(x,y); await pg.wait_for_timeout(16)
+        await pg.wait_for_timeout(350); await shot(pg); print('after practice',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les,__d.Game.g.coins,__d.S.school,__d.S.taught]")); await pg.context.close()
+        pg=await new({'runs':9,'orbs':20,'taught':True,'coins':130,'pals':['tug'],'pal':'tug','mode':'medium','scores':{'easy':[],'medium':[{'s':18400,'d':1}],'hard':[]}}); await shot(pg)
+        await tap(pg,'pals'); await shot(pg); await tap(pg,'p0'); await shot(pg); await tap(pg,'back'); await tap(pg,'p1'); await shot(pg); await tap(pg,'get'); await shot(pg); print('bought',await pg.evaluate("[__d.S.coins,__d.S.pals.join(),__d.S.pal]")); await tap(pg,'next1'); await shot(pg); await tap(pg,'get'); print('too dear',await pg.evaluate("[__d.S.coins,__d.S.pals.join()]")); await tap(pg,'back'); await tap(pg,'back'); print(await pg.evaluate("__d.UI.view"))
+        await pg.mouse.move(W/2,H*.35); await pg.mouse.down(); await pg.mouse.up(); await pg.wait_for_timeout(700); await pg.evaluate("(()=>{const g=__d.Game.g;g.grace=9;g.row();g.coins=33})()"); await pg.wait_for_timeout(500); await shot(pg)
+        for coins,name in [(33,'goal'),(230,'ready')]:
+            await pg.evaluate("n=>{const g=__d.Game.g;g.coins=n;g.score=900;g.shield=0;g.grace=0;g.darts=[];for(let i=0;i<3;i++)g.darts.push({x:g.p.x,y:g.p.y,vx:0,vy:0,a:0,r:9,in:true})}",coins); await pg.wait_for_timeout(2600); await shot(pg); print(name,await pg.evaluate("JSON.stringify(__d.Game.result)"))
+            if name=='goal': await pg.mouse.move(W/2,H*.95); await pg.mouse.down(); await pg.mouse.up(); await pg.wait_for_timeout(800)
+        await tap(pg,'meet'); await shot(pg); print('meet',await pg.evaluate("__d.UI.view")); await tap(pg,'back'); await tap(pg,'back'); await tap(pg,'settings'); await tap(pg,'how'); print('how',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les]")); r=await pg.evaluate("__d.S.runs"); await tap(pg,'pause'); await tap(pg,'restart'); print('again',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les]")); await tap(pg,'skip'); print('skip',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les]"),'runs unchanged',r==await pg.evaluate("__d.S.runs"))
+        print('ERR',errs[:5]); await b.close(); c=8; I=Image.new('RGB',(c*250,((len(S)+c-1)//c)*(250*H//W+8)),'white')
+        for i,f in enumerate(S): I.paste(Image.open(f).convert('RGB').resize((244,244*H//W)),(i%c*250,i//c*(250*H//W+8)))
+        I.save(OUT+'.png')
+asyncio.run(main())

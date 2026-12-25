@@ -38,10 +38,39 @@ The very first run is gentler: the first dart cannot hit, orbs appear after abou
 |---|---|
 | Each second | 10 |
 | Passing close to a dart | 5 |
-| Star | 5, and the multiplier goes up by 1, to at most x9 |
+| Big coin | 5, and the multiplier goes up by 1, to at most x9 |
+| Small coin | 2 |
 | Through a wall | 10 |
 | Taking an orb | 25 |
 | Destroying things | 5 to 20 each, and more in a chain (pops within 1.2 s) |
+
+## Coins
+| What | Coins |
+|---|---|
+| Big coin (waits 6 s in a ring) | 3 |
+| Small coin (a curved row of 6, once in most waves) | 1, and 5 for the last one of a full row |
+| Each thing eaten in the Gold universe | 1 |
+
+An average test player brings home about 45 to 60 a run, a beginner about 25 to 30. Coins are only earned by playing.
+
+## Friends
+One flies with you. The list is `PALS` in game.js. Each has one job, seen in its shape.
+
+| Friend | Coins | Helps |
+|---|---|---|
+| Tug, a magnet | 40 | Pulls coins to you |
+| Nib, a big mouth | 120 | Eats a dart that comes close, at most every 7 s |
+| Lull, a snail | 200 | Universes last 1.5 s longer |
+| Trey, a clover | 300 | Three orbs to choose from |
+| Tank, a turtle | 450 | Start with a shield |
+| Puff, a round fish | 600 | Big coins destroy danger within 150 |
+| Penny, a pig | 800 | Coins count double |
+| Dawn, a bird | 1000 | Two orbs right at the start |
+
+A friend is drawn under danger and never blocks or moves you.
+
+## The practice
+New players get it before the first run, and Settings, How to play opens it for anyone. Four steps on the real field: go to 3 rings, dodge 4 darts, take 3 coins, take an orb and play its universe for 5.5 s. Then the real run starts without a stop. A hit only says "Ouch". It takes about 20 to 25 s and can be skipped. Nothing in it counts, except that a new player keeps 9 coins.
 
 ## Orbs and universes
 Two orbs appear in each breath and stay 5.5 seconds. From wave 4, every third wave also gives one single orb in the middle. Taking a second orb in time runs both universes together, each for at least 3.5 seconds.
@@ -68,16 +97,16 @@ Two orbs appear in each breath and stay 5.5 seconds. From wave 4, every third wa
 Only honest pulls, taken from research on game psychology:
 - **Choice:** two orbs, and you decide.
 - **Surprise:** which orbs, which waves, two universes at once.
-- **Near goal:** the end screen shows only the one closest goal, or a new universe.
+- **Near goal:** the end screen shows only the one closest goal (an orb or a friend), or something new.
 - **Flow:** tension in the wave, rest in the breath.
 - **Fast restart:** tap anywhere, under a second.
 - **Power swing:** the thing that hunted you becomes the thing you eat.
 
 ## Look
-Seven flat base colours (`COLS` in core.js). The base colour changes when you take a star. Danger `#0c0c10`, you `#ffffff`. Font Unbounded 700. Text is never under 13 px and touch areas are at least 48.
+Seven flat base colours (`COLS` in core.js). The base colour changes when you take a big coin. Danger `#0c0c10`, you `#ffffff`. Font Unbounded 700. Text is never under 13 px and touch areas are at least 48.
 
 ## Sound
 Everything is made in code in `sound.js`. One piece in D major at 116 beats a minute, about 4.4 minutes before the form repeats. Layers join as danger and multiplier rise, the drums stop in a breath, and each universe changes the same music. Effects follow the chord that is playing.
 
 ## Screens
-Home (play, best, Easy/Medium/Hard, Orbs, Scores, Settings; on the first launch only play), play, pause (resume with 3-2-1, restart, home, music, sound), game over (score, new best or rank, one goal, share, tap to play again), top 10 per mode, orb collection with a page for each, settings (music, sound, vibration, how to play, erase). Leaving a run early still saves its score and orbs.
+Home (play, best, Easy/Medium/Hard, Friends, Orbs, Scores, Settings; on the first launch only play), play, pause (resume with 3-2-1, restart, home, music, sound), game over (score, new best or rank, one goal, share, tap to play again), top 10 per mode, orb collection with a page for each, settings (music, sound, vibration, how to play, erase). Leaving a run early still saves its score and orbs.

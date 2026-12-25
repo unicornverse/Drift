@@ -11,6 +11,7 @@ cd web
 python build.py              # web/ -> app/src/main/assets/index.html
 node bots.js                 # balance in all modes; "node bots.js 80 medium" is quicker
 python touch.py              # real touches through menus, pause, saves, screen sizes
+python lesson.py lesson        # plays the practice and the friends screens
 python play.py shots         # plays a run and makes shots.png with every screen and universe
 cd ..
 gradlew.bat installDebug     # Windows; ./gradlew installDebug on Mac and Linux
