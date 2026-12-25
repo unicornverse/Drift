@@ -48,7 +48,7 @@ const Pal = (() => {
         const both = () => { jaw(-1); jaw(1); if (!hit) fill(A, () => X.arc(0, 1.36, 0.17, 0, TAU)); }; if (act > 0.02) front = both; else both(); ball(); break; }
       case 'tank': { // half a shell that waits above you. Hold still and it shuts
         const z = hide, lift = hit ? 0 : (1 - z) * (0.26 * pw - 0.04 + idle * 0.03 * sin(t * 1.6)); if (z < 1) fill(A, () => { for (const q of [-1, 1]) { X.moveTo(q * 0.62 - 0.34, 1.12); X.arc(q * 0.62, 1.12, 0.34, PI, TAU); X.closePath(); } }); ball(); fy = hit ? 0 : 0.36 * (1 - z);
-        front = () => { at(hit ? 0.62 : 0, hit ? -0.9 : -0.04 - lift, hit ? 0.55 : 0, () => fill(A, () => { X.arc(0, 0, 1.42, PI, TAU); X.closePath(); })); if (z > 0) fill(A, () => { X.arc(0, 0.04, 1.42, 0, PI); X.closePath(); }); }; if (z > 0) { X.scale(1 + 0.12 * sin(z * PI), 1 - 0.12 * sin(z * PI)); } break; }
+        front = () => { at(hit ? 0.62 : 0, hit ? -0.9 : -0.04 - lift, hit ? 0.55 : 0, () => fill(A, () => { X.arc(0, 0, 1.42, PI, TAU); X.closePath(); })); if (z > 0.02) fill(A, () => { X.ellipse(0, 0.04 + (1 - z) * 0.9, 1.42, 1.42 * z, 0, 0, PI); X.closePath(); }); }; if (z > 0) { X.scale(1 + 0.12 * sin(z * PI), 1 - 0.12 * sin(z * PI)); } break; }
       case 'lull': { // one bold spiral, made of half circles, on a flat wet foot
         X.lineWidth = 0.23; X.strokeStyle = A; at(hit ? -1.8 : -1.42, hit ? -0.3 : -0.135, hit ? -2.2 : 0, () => { X.beginPath(); spiral(5, 0.22, 0.14); X.stroke(); }); fill(A, () => { X.moveTo(-3, 1); X.lineTo(0, 1); X.lineTo(0, 0.77); X.lineTo(-1.56, 0.77); X.closePath(); }); ball(); fx = 0.24; break; }
       case 'puff': { // spikes that grow with every coin, and a fin
@@ -66,7 +66,7 @@ const Pal = (() => {
     }
     if (front) front();
     if (!sh && r * BALL > 7 && (k !== 'dot' || hit || o.eyes || !o.on)) {
-      const px = r * BALL, big = px < 26 ? 1.3 : 1, s = (k === 'mix' ? (big > 1 ? 0.15 : 0.17) : 0.2) * big, lx = max(-1, min(1, o.lx || 0)), ly = max(-1, min(1, o.ly || 0)), cx = fx + lx * (0.42 - fx * 0.35), cy = fy - 0.08 + ly * 0.3, g = (k === 'mix' ? 0.29 : big > 1 ? 0.37 : 0.31) * sqrt(1 - min(0.6, cx * cx)), shut = (t * 0.29 + q) % 1 < 0.03, op = shut ? 0 : 0.6 + 0.4 * (o.wake || 0); X.fillStyle = hide > 0.6 ? W : E;
+      const px = r * BALL, big = px < 26 ? 1.3 : 1, s = (k === 'mix' ? (big > 1 ? 0.15 : 0.17) : 0.2) * big, lx = max(-1, min(1, o.lx || 0)), ly = max(-1, min(1, o.ly || 0)), cx = fx + lx * (0.42 - fx * 0.35), cy = fy - 0.08 + ly * 0.3, g = (k === 'mix' ? 0.29 : big > 1 ? 0.37 : 0.31) * sqrt(1 - min(0.6, cx * cx)), shut = (t * 0.29 + q) % 1 < 0.03, op = shut ? 0 : 0.6 + 0.4 * (o.wake || 0); X.fillStyle = hide > 0.45 ? W : E;
       if (hit) { X.save(); X.beginPath(); X.arc(0, 0, 1, 0, TAU); X.clip(); const n = k === 'mix' ? 0.62 : 1; eye(fx - 0.36 * n, fy + 0.04, s * 1.3, 1); at(fx + 0.42 * n, fy - 0.12, -0.45, () => X.fillRect(-s * 1.1, -s * 0.28, s * 2.2, s * 0.56)); X.restore(); } else { eye(cx - g, cy, s, op); eye(cx + g, cy, s, op); }
     }
     X.restore();
