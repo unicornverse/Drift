@@ -67,13 +67,12 @@ const UI = (() => {
 const SIGN = { gold: '#ffc928', space: '#ffb38a' };
 Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   function orbInk(k) { const L = Uni.look(k), plain = k === 'blast' || k === 'shield' || !L.bg, bg = plain ? L.orb : L.bg; return { bg, c: plain ? WHITE : SIGN[k] || L.you }; }
-  function orbDisc(k, x, y, r, edge) { const q = orbInk(k); if (edge) { X.fillStyle = WHITE; disc(x, y, r + edge); } X.fillStyle = q.bg; disc(x, y, r); Uni.sign(k, x, y, r * 0.48, q.c, q.bg); }
+  function orbDisc(k, x, y, r, edge) { const q = orbInk(k); if (edge) { X.fillStyle = WHITE; disc(x, y, r + edge); } X.fillStyle = q.bg; disc(x, y, r); Uni.sign(k, x, y, r * 0.52, q.c, q.bg); if (near(q.bg, INK)) { X.strokeStyle = q.c; ring(x, y, r - 1.2, 2.4); } }
   /** How a universe looks; orbs that act at once have none and borrow the colour of the day. */
   const look = k => { const L = Uni.look(k); return !k || k === 'blast' || k === 'shield' ? { ...L, bg: null } : L; };
-  const dashes = (x, y, r, w, c) => { X.save(); X.strokeStyle = c; X.lineCap = 'butt'; const n = Math.max(8, Math.round(r * TAU / 12)), s = r * TAU / n; X.setLineDash([s * 0.5, s * 0.5]); ring(x, y, r, w); X.restore(); };
 
   // ---------- one grid for every screen: three columns, blocks edge to edge, words on the left margin ----------
-  const GOLD = '#ffc928', DARK = '#15151a', third = i => Math.round(V.W * i / 3);
+  const GOLD = '#ffc928', third = i => Math.round(V.W * i / 3);
   const say3 = c => once('s3' + c, () => contrast(WHITE, c) >= 2.9 ? WHITE : INK); // for words of 18 px and more on a flat colour
   /** Two lines of about the same length, or one if it fits. */
   const lines = (s, px, max) => once('l' + px.toFixed(1) + '|' + max.toFixed(0) + '|' + s, () => { if (wide(s, px) <= max) return [s]; const w = s.split(' '); let b = [s], best = 1e9; for (let i = 1; i < w.length; i++) { const p = [w.slice(0, i).join(' '), w.slice(i).join(' ')], m = Math.max(wide(p[0], px), wide(p[1], px)); if (m < best) { best = m; b = p; } } return b; });
@@ -96,7 +95,6 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   }
   /** Title and the way back. */
   function header(s, c, keepOff = 0) { const e = at(0), x = M() + backR() * 2 + 16 * u(), max = V.W - x - M() - keepOff; T(s, x + (inn ? (1 - e.k) * -22 : 0), head(), size(s, 30 * u(), max), c, e.a, 'left'); hit('back', M() + backR(), head(), backR() * 2 + 12, backR() * 2 + 12, () => api.back()); }
-  function pill(id, x, y, w, h, s, ic, fill, ink, e, act) { X.save(); X.globalAlpha *= e.a; held(id, x, y + e.y, () => { X.fillStyle = fill; pillPath(x, y + e.y, w, h); X.fill(); const px = size(s, z(15), w - 62 * u()), g = 11 * u(), tw = wide(s, px), l = x - (tw + g * 2 + 11 * u()) / 2; icon(ic, l + g, y + e.y, g * 0.86, ink, fill); T(s, l + g * 2 + 11 * u(), y + e.y, px, ink, 1, 'left'); }); X.restore(); hit(id, x, y, w, h, act); }
 
   // ---------- coins and friends ----------
   const CAST = ['dot', ...PKEYS], who = k => k === 'dot' ? { name: 'Dot', say: 'No trick. Just you', cost: 0 } : PALS[k], owns = k => k === 'dot' || S.pals.includes(k), me = () => S.pal || 'dot', pbg = k => k === 'dot' ? col() : Pal.bg(k);
@@ -116,11 +114,11 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     const next = PKEYS.find(k => !owns(k) && PALS[k].cost <= S.coins), low = V.bottom;
     pcells().forEach((q, i) => {
       const e = at(1 + q.d * 0.7, 40), P = who(q.k), mine = owns(q.k), can = !mine && P.cost <= S.coins, id = 'p' + i, bg = pbg(q.k), U = u(), px = q.hero ? size(P.name, 56 * U, q.w - 32 * U) : z(19), l = q.x0 + (q.hero ? 16 : 12) * U, tag = 32 * U, foot = q.y0 + q.h >= V.H - low - 1 ? low + 40 : 0;
-      const r = q.hero ? Math.min(q.w * 0.4, q.h * 0.33) : Math.min(q.w * 0.33, q.h * 0.27), cx = q.x, cy = q.y0 + (q.hero ? q.h * 0.42 : (q.h - tag) * 0.52), hop = q.k === next && !calm ? -Math.max(0, Math.sin(V.t * 5)) * 7 * U * (Math.sin(V.t * 1.25) > 0 ? 1 : 0) : 0;
+      const r = q.hero ? Math.min(q.w * 0.45, q.h * 0.34) : Math.min(q.w * 0.4, q.h * 0.3), cx = q.x, cy = q.y0 + (q.hero ? q.h * 0.42 : (q.h - tag) * 0.52), hop = q.k === next && !calm ? -Math.max(0, Math.sin(V.t * 5)) * 7 * U * (Math.sin(V.t * 1.25) > 0 ? 1 : 0) : 0;
       X.save(); X.globalAlpha *= e.a; held(id, q.x, q.y, () => {
         X.save(); X.beginPath(); X.rect(q.x0, q.y0 + e.y, q.w, q.h + foot); X.clip(); block(q.x0, q.y0 + e.y, q.w, q.h + foot, mine || can ? bg : mix(bg, INK, 0.86)); 
         Pal.draw(q.k, cx, cy + e.y + hop, r * (inn ? 0.7 + 0.3 * e.k : 1), mine ? { t: V.t + i, edge: 0 } : { shade: can ? WHITE : mix(bg, INK, 0.62), edge: 0, t: 0.8 });
-        if (can) { block(q.x0, q.y0 + q.h - tag + e.y, q.w, tag + foot, GOLD); T('Unlock', l, q.y0 + q.h - tag / 2 + e.y, size('Unlock', z(14), q.w - 24 * U), INK, 1, 'left'); }
+        if (can) { const dark = near(bg, GOLD); block(q.x0, q.y0 + q.h - tag + e.y, q.w, tag + foot, dark ? INK : GOLD); T('Unlock', l, q.y0 + q.h - tag / 2 + e.y, size('Unlock', z(14), q.w - 24 * U), dark ? GOLD : INK, 1, 'left'); }
         else if (mine) T(P.name, l - (q.hero ? px * 0.04 : 0), q.y0 + q.h - (q.hero ? px * 0.36 + 18 * U : tag / 2) + e.y, px, say3(bg), 1, 'left'); else purse(l + px * 0.5, q.y0 + q.h - tag / 2 + e.y, P.cost, z(14), WHITE, 0.8);
         X.restore(); }); X.restore();
       hit(id, q.x, q.y, q.w, q.h, () => { tap(); pick = q.k; pickT = 0; gotT = 9; go('pal'); });
@@ -143,7 +141,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   /** One character: the name as a headline, what it does shown live, and the character itself rising out of the block you press. */
   function pal(dt) {
     const k = pick; if (!k) return; if (inn) { pickT += dt; gotT += dt; } const W = V.W, U = u(), m = M(), P = who(k), bg = pbg(k), c = say3(bg), mine = owns(k), left = P.cost - S.coins, top = head() + backR(), e = at(0.5), fy = footY(), v = clamp(pickT / 0.35, 0, 1), sl = calm ? 0 : (1 - spring(v)) * W * 0.5 * (pal.dir || 0), a = e.a * ease(pickT / 0.2);
-    const px = 92 * U, ny = top + 20 * U + px * 0.42, ps = z(20), lh = ps * 1.28, said = lines(P.say, ps, W - m * 2), sy = ny + px * 0.42 + 20 * U, R = Math.min(W * 0.29, V.H * 0.135), X0 = W - R * 0.95, Y0 = fy - R * 0.4, y0 = sy + lh * (said.length - 0.5) + 6 * U, y1 = Y0 - R * 1.2;
+    const px = 92 * U, ny = top + 20 * U + px * 0.42, ps = z(20), lh = ps * 1.28, said = lines(P.say, ps, W - m * 2), sy = ny + px * 0.42 + 28 * U, y0 = sy + lh * (said.length - 0.5) + 22 * U, R = Math.min(W * 0.35, (fy - y0) * 0.25), X0 = W - R * 1.15, Y0 = fy - R * 0.62, y1 = Y0 - R * 1.3;
     const show = gotT < GOT && !calm, q = clamp((gotT - 0.95) / 0.4, 0, 1), fall = q * q * (3 - 2 * q); // just unlocked: it fills the page, then takes its place
     if (inn && !show) scene('pal', k, y0, y1, null, bg, dt, a); T(P.name, m - px * 0.05 + sl, ny + e.y, size(P.name, px, W - m * 2 - 112 * U), c, a, 'left'); said.forEach((s, i) => T(s, m + sl * 0.7, sy + lh * i + e.y, ps, c, a, 'left')); steps(ny + px * 0.1, c, e.a, d => pal.turn(d));
     const big = Math.min(W * 0.4, (fy - y0) * 0.36), pop = show ? spring((gotT - 0.16) / 0.42) : 1; X.save(); X.globalAlpha *= a; X.beginPath(); X.rect(0, 0, W, fy); X.clip(); Pal.draw(k, show ? lerp(W / 2, X0, fall) : X0 + sl, show ? lerp((y0 + fy) / 2, Y0, fall) : Y0 + e.y, show ? lerp(big * Math.max(0, pop), R, fall) : R, { t: V.t, edge: 0, lx: Math.sin(V.t * 0.9), ly: Math.cos(V.t * 0.7) * 0.6, bite: k === 'nib' ? Math.max(0, Math.sin(V.t * 1.7) - 0.7) * 3 : show ? 1 - fall : 0 }); X.restore();
@@ -196,15 +194,15 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   const strip = (x, y, w, h, s, l, c = GOLD) => { block(x, y - h, w, h + 1, c); T(s, l, y - h / 2, size(s, z(14), x + w - l - 8), INK, 1, 'left'); };
   /** The one you play as, cut by its block, and the coins that unlock the others. */
   function palsTile(L) {
-    const k = me(), W = third(2), U = u(), c = col(), own = pbg(k), bg = near(own, c) ? mix(c, INK, 0.24) : own, ink = say3(bg), p = pr.pals ? pr.pals.v : 0, t = calm ? 0 : V.t, get = canGet() ? 32 * U : 0, r = Math.min((L.th - get) * 0.44, W * 0.29);
+    const k = me(), W = third(2), U = u(), c = col(), own = pbg(k), bg = near(own, c) ? mix(c, INK, 0.24) : own, ink = say3(bg), p = pr.pals ? pr.pals.v : 0, t = calm ? 0 : V.t, get = canGet() ? 32 * U : 0, r = Math.min((L.th - get) * 0.46, W * 0.3);
     tile('pals', 0, L.ty, W, L.th, bg, 3, (x, y) => {
-      Pal.draw(k, W - r * 1.02, y + (L.th - get) * 0.76, r * (1 + 0.06 * p), { t, edge: 0, lx: clamp(Math.sin(t * 0.9) * 1.6, -1, 1), ly: -p, bite: p });
+      Pal.draw(k, W - r * 1.24, y + (L.th - get) * 0.72, r * (1 + 0.06 * p), { t, edge: 0, lx: clamp(Math.sin(t * 0.9) * 1.6, -1, 1), ly: -p, bite: p });
       T('Characters', L.m, y + 27 * U, size('Characters', z(20), W - L.m * 2), ink, 1, 'left'); purse(L.m + z(18) * 0.55, y + 56 * U, S.coins, z(18), ink); if (get) strip(0, y + L.th, W, get, 'New one', L.m);
     });
   }
   /** Your newest orb, as large as its block. */
   function orbsTile(L) {
-    const own = KEYS.filter(have), news = own.includes(S.fresh), k = news ? S.fresh : own[own.length - 1], x0 = third(2), w = V.W - x0, U = u(), l = 14 * U, get = news ? 32 * U : 0, r = Math.min(w * 0.56, (L.th - get) * 0.4);
+    const own = KEYS.filter(have), news = own.includes(S.fresh), k = news ? S.fresh : own[own.length - 1], x0 = third(2), w = V.W - x0, U = u(), l = 14 * U, get = news ? 32 * U : 0, r = Math.min(w * 0.56, (L.th - get - 68 * U) / 1.56);
     tile('orbs', x0, L.ty, w, L.th, INK, 3.6, (x, y) => { orbDisc(k, x + w - r * 0.72, y + L.th - get - r * 0.6, r); T('Orbs', x + l, y + 27 * U, z(20), WHITE, 1, 'left'); T(own.length + ' of ' + KEYS.length, x + l, y + 54 * U, z(14), WHITE, 1, 'left'); if (get) strip(x, y + L.th, w, get, 'New', x + l, WHITE); });
   }
   function home(dt) {
@@ -306,14 +304,14 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   function open(k, q, dir = 0) { const old = det && det.o > 0 ? det : null; Snd.fx(old ? 'slide' : 'tap'); buzz('tick'); const c = old ? q : cells()[KEYS.indexOf(k)]; det = { k, x: c.x, y: c.y, r: old ? 0 : c.r, o: 0, t: 0, dir, under: old ? old.k : null, close: 0 }; }
   function detail(dt) {
     const D = det, W = V.W, H = V.H, m = M(); if (inn) D.t += dt; if (D.close) { D.o -= dt / 0.3; if (D.o <= 0) { det = null; return; } } else D.o = Math.min(1, D.o + dt / 0.48); if (inn) hits = [];
-    const cell = cells()[KEYS.indexOf(D.k)], ox = D.close ? cell.x : D.x, oy = D.close ? cell.y : D.y, r0 = D.close ? cell.r : D.r, k = D.close ? 1 - ease(1 - D.o) : ease(D.o), far = Math.hypot(Math.max(ox, W - ox), Math.max(oy, H - oy)) + 10, back = key => { const L = look(key); X.fillStyle = L.bg || col(); X.fillRect(0, 0, W, H); X.save(); if (key === 'space') X.scale(1.24, 1.24); Uni.back(key, col(), V.t, ghost()); X.restore(); };
+    const cell = cells()[KEYS.indexOf(D.k)], ox = D.close ? cell.x : D.x, oy = D.close ? cell.y : D.y, r0 = D.close ? cell.r : D.r, k = D.close ? 1 - ease(1 - D.o) : ease(D.o), far = Math.hypot(Math.max(ox, W - ox), Math.max(oy, H - oy)) + 10, back = key => { const L = look(key); X.fillStyle = L.bg || col(); X.fillRect(0, 0, W, H); X.save(); if (key === 'space') { X.translate(W, 0); X.scale(-1.24, 1.24); } if (key === 'beam') X.scale(1.36, 1.36); /* keeps the moon and the lighthouse away from the words */ Uni.back(key, col(), V.t, ghost()); X.restore(); };
     X.save(); if (D.under && D.o < 1) { back(D.under); } X.beginPath(); X.arc(ox, oy, lerp(r0, far, k), 0, TAU); X.clip(); back(D.k);
-    const L = look(D.k), bg = L.bg || col(), big = L.ink && contrast(L.ink, bg) >= 2.9 ? L.ink : say3(bg), O = ORBS[D.k], U = u(), top = head() + backR(), n = uses(D.k), lv = lvl(D.k), ps = z(20), said = lines(O.say, ps, W - m * 2), lh = ps * 1.28, name = size(O.name, 92 * U, W - m * 2 - 112 * U), ny = top + 20 * U + 92 * U * 0.42, sy = ny + 92 * U * 0.42 + 20 * U, py = V.H - V.bottom - m - 7 * U, y0 = sy + lh * (said.length - 0.5) + 12 * U, y1 = py - 26 * U;
+    const L = look(D.k), bg = L.bg || col(), big = L.ink && contrast(L.ink, bg) >= 2.9 ? L.ink : say3(bg), O = ORBS[D.k], U = u(), top = head() + backR(), n = uses(D.k), lv = lvl(D.k), ps = z(20), said = lines(O.say, ps, W - m * 2), lh = ps * 1.28, name = size(O.name, 92 * U, W - m * 2 - 112 * U), ny = top + 20 * U + 92 * U * 0.42, sy = ny + 92 * U * 0.42 + 28 * U, fh = 56 * U, py = V.H - V.bottom - fh / 2, y0 = sy + lh * (said.length - 0.5) + 12 * U, y1 = py - fh / 2 - 8 * U;
     const s = i => D.close ? { a: clamp(D.o * 2 - 1, 0, 1), k: 1, y: 0 } : (v => ({ a: clamp(v * 2, 0, 1), k: calm ? 1 : spring(v), y: calm ? 0 : (1 - spring(v)) * 24 }))(clamp((D.t - 0.08 - i * 0.045) / 0.3, 0, 1));
     if (inn && !D.close && k > 0.5) scene('orb', D.k, y0, y1, O.d ? D.k : null, bg, dt, clamp(D.t * 3 - 0.6, 0, 1));
     let e = s(1); T(O.name, m - name * 0.05, ny + e.y, name, big, e.a, 'left'); e = s(2); said.forEach((v, i) => T(v, m, sy + lh * i + e.y, ps, big, e.a, 'left'));
     // how often you took it: three steps, each makes it last longer
-    e = s(3); const R = 8 * U, S3 = n + (n === 1 ? ' time' : ' times'); for (let i = 0; i < 3; i++) { const x = m + R + i * 25 * U, y = py + e.y; X.globalAlpha = e.a; X.fillStyle = X.strokeStyle = big; if (i < lv) disc(x, y, R * (D.close ? 1 : spring(clamp((D.t - 0.3 - i * 0.07) * 4, 0, 1)))); else ring(x, y, R - 1.4, 2.8); X.globalAlpha = 1; } T(n ? 'Used ' + S3 : 'Not used yet', W - m, py + e.y, z(18), big, e.a, 'right');
+    e = s(3); X.globalAlpha = e.a; block(0, py - fh / 2 + e.y, W, fh + V.bottom + 40, INK); X.globalAlpha = 1; const R = 8 * U, S3 = n + (n === 1 ? ' time' : ' times'); for (let i = 0; i < 3; i++) { const x = m + R + i * 25 * U, y = py + e.y; X.globalAlpha = e.a; X.fillStyle = X.strokeStyle = WHITE; if (i < lv) disc(x, y, R * (D.close ? 1 : spring(clamp((D.t - 0.3 - i * 0.07) * 4, 0, 1)))); else ring(x, y, R - 1.4, 2.8); X.globalAlpha = 1; } T(n ? 'Used ' + S3 : 'Not used yet', W - m, py + e.y, z(17), WHITE, e.a, 'right');
     // to the neighbours
     const A = KEYS.filter(have), i = A.indexOf(D.k); if (A.length > 1 && inn && !D.close) steps(ny + 92 * U * 0.1, big, s(2.5).a, d => open(A[(i + d + A.length) % A.length], { x: d < 0 ? 0 : W, y: ny, r: 0 }, d));
     X.restore(); if (inn && !D.close) hit('back', m + backR(), head(), backR() * 2 + 12, backR() * 2 + 12, () => api.back());
@@ -362,7 +360,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     const B = { x: M() + backR(), y: head(), r: backR(), g: -1, id: 'back' }, g = Game.g;
     if (v === 'home') return { ...homeDot(), i: INK, id: 'start' };
     if (v === 'settings') return { ...B, c: WHITE, i: INK }; if (v === 'scores') return { ...B, c: INK, i: WHITE };
-    if (v === 'orbs' || v === 'pals') return { ...B, c: WHITE, i: INK }; if (v === 'pal') { const c = on(pbg(pick)); return { ...B, c, i: other(c) }; }
+    if (v === 'orbs' || v === 'pals') return { ...B, c: WHITE, i: INK }; if (v === 'pal') { const c = say3(pbg(pick)); return { ...B, c, i: other(c) }; }
     if (v === 'pause') { const L = pauseL(); return { x: V.W / 2, y: L.y, r: L.r * (calm ? 1 : 1 + 0.02 * Math.sin(V.t * 3)), g: 1, c: WHITE, i: INK, id: 'resume' }; }
     if (v === 'over') { if (!over.R) return null; const L = overL(); return { x: V.W / 2, y: L.ay, r: L.ar * (calm ? 1 : 1 + 0.045 * Math.sin(V.t * 4)), g: 1, c: WHITE, i: INK, id: 'start' }; }
     if ((v === 'play' || v === 'count') && g) return { x: g.p.x, y: g.p.y, r: 10.5, g: 0, c: field().you, i: INK, gone: 1 };
@@ -399,7 +397,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     inn = true; const late = moving && sw0 == null && !same(prev) && swAt(cur); X.save(); if (late) { X.beginPath(); X.arc(from.x, from.y, reach(from.x, from.y) * ease(tt / 0.44), 0, TAU); X.clip(); } modeSwitch(dt); X.restore(); if (!(cur === 'orbs' && det)) theDot(dt); else detDot(dt); X.restore(); X.globalAlpha = 1;
   }
   const paintNow = () => { if (cur !== 'over') paint(cur); else if (Game.endT === undefined || Game.endT > 1) paint(cur); };
-  function detDot() { const d = dotAt('orbs', 0), L = look(det.k), k = clamp(det.o * 1.5, 0, 1), ink = on(L.bg || col()); const c = mix(WHITE, ink, k); Object.assign(dot, { x: d.x, y: d.y, r: d.r }); held('back', d.x, d.y, () => { X.fillStyle = c; disc(d.x, d.y, d.r); glyph(d.x, d.y, d.r, -1, mix(INK, other(ink), k)); }); }
+  function detDot() { const d = dotAt('orbs', 0), L = look(det.k), k = clamp(det.o * 1.5, 0, 1), ink = say3(L.bg || col()); const c = mix(WHITE, ink, k); Object.assign(dot, { x: d.x, y: d.y, r: d.r }); held('back', d.x, d.y, () => { X.fillStyle = c; disc(d.x, d.y, d.r); glyph(d.x, d.y, d.r, -1, mix(INK, other(ink), k)); }); }
 
   // ---------- the finger ----------
   const find = (x, y) => { for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h; } return null; };
