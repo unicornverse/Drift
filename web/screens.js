@@ -320,7 +320,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
 
   // ---------- the end of a run: a poster of how it ended ----------
   const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'), th = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
-  const CAP = 0.72, BODY = Pal.BALL || 0.86, GOLD = '#ffc928'; // CAP: height of a figure, BODY: the white circle inside what Pal.draw calls r
+  const CAP = 0.72, BODY = Pal.BALL || 0.86; // CAP: height of a figure, BODY: the white circle inside what Pal.draw calls r
   /** The poster keeps the colour of the field. In a light universe white would be lost, so there your own colour floods it. */
   function ground(key, c) { const L = look(key); if (!L.bg) return { bg: c, bad: INK }; const g = lum(L.bg) > 0.5 ? L.you : L.bg; return { bg: lum(g) < 0.012 ? c : g, bad: lum(L.bg) < 0.045 ? L.bad : INK }; }
   /** Figures set by the eye: equal air between the shapes, round and slanted sides closer. Everything in units of the size. */
