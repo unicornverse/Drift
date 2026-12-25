@@ -4,7 +4,7 @@
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* d: seconds (0 = waits until it is needed). need: orbs taken in your life before it joins the game. safe: danger cannot hurt you while it lasts. fam: what it is for. Blue stops danger, yellow lets you eat it, pink gives you a weapon. The two on offer are always of two kinds. */
 const ORBS = {
-  gold: { name: 'Gold', say: 'Eat the lines', d: 6, need: 0, safe: 1, fam: 'yellow' },
+  gold: { name: 'Gold', say: 'Danger turns to coins', d: 6, need: 0, safe: 1, fam: 'yellow' },
   slow: { name: 'Slow', say: 'Time slows. Grab the coins', d: 6.5, need: 0, fam: 'blue' },
   ribbon: { name: 'Ribbon', say: 'Your trail cuts', d: 8, need: 0, fam: 'pink' },
   blast: { name: 'Blast', say: 'The next hit explodes', d: 0, need: 4, fam: 'blue' },
@@ -18,21 +18,21 @@ const FAMS = ['yellow', 'blue', 'pink'];
 /* Characters: who you play as. Each starts every run with one thing you already know from the game, so there is nothing to learn. start: an orb, a helper, or 'any'. cost: coins. Nobody (null) is the plain dot. */
 const PALS = {
   zip: { name: 'Zip', say: 'Starts with a magnet', start: 'magnet', cost: 100 },
-  lull: { name: 'Lull', say: 'Starts in slow motion', start: 'slow', cost: 250 },
-  kit: { name: 'Kit', say: 'Starts with a cutting tail', start: 'ribbon', cost: 500 },
-  nib: { name: 'Nib', say: 'Starts by eating danger', start: 'gold', cost: 900 },
-  tank: { name: 'Tank', say: 'Starts with a shield', start: 'shield', cost: 1400 },
-  puff: { name: 'Puff', say: 'Starts as a giant', start: 'giant', cost: 2000 },
-  wisp: { name: 'Wisp', say: 'Starts with a twin', start: 'mirror', cost: 2800 },
-  mix: { name: 'Mix', say: 'Starts with a surprise', start: 'any', cost: 4000 },
+  lull: { name: 'Lull', say: 'Starts in slow motion', start: 'slow', cost: 300 },
+  kit: { name: 'Kit', say: 'Starts with a cutting tail', start: 'ribbon', cost: 700 },
+  nib: { name: 'Nib', say: 'Starts in a rain of gold', start: 'gold', cost: 1400 },
+  tank: { name: 'Tank', say: 'Starts with a shield', start: 'shield', cost: 2200 },
+  puff: { name: 'Puff', say: 'Starts as a giant', start: 'giant', cost: 3200 },
+  wisp: { name: 'Wisp', say: 'Starts with a twin', start: 'mirror', cost: 4400 },
+  mix: { name: 'Mix', say: 'Starts with a surprise', start: 'any', cost: 6000 },
 };
 /* Places: the world you play in while no orb is changing it. Only how it looks and sounds. */
 const PLACES = {
-  storm: { name: 'Storm', cost: 400 }, tiny: { name: 'Garden', cost: 1000 }, beat: { name: 'Disco', cost: 1800 }, hole: { name: 'Maze', cost: 3000 }, space: { name: 'Night', cost: 4500 },
+  storm: { name: 'Storm', cost: 600 }, tiny: { name: 'Garden', cost: 1500 }, beat: { name: 'Disco', cost: 2800 }, hole: { name: 'Maze', cost: 4500 }, space: { name: 'Night', cost: 6500 },
 };
 const PLKEYS = Object.keys(PLACES);
 /* The two helpers you find in the middle of a run. The magnet lasts longer with each level you buy. */
-const TOOLS = { magnet: { name: 'Magnet', d: [6, 7, 8, 9, 10], cost: [150, 300, 600, 1000] }, shield: { name: 'Shield' } };
+const TOOLS = { magnet: { name: 'Magnet', d: [6, 7, 8, 9, 10], cost: [200, 500, 1000, 1800] }, shield: { name: 'Shield' } };
 /* The friends of 1.1 and 1.2 that are gone, and what they cost: whoever has one gets the coins back. */
 const GONE = { tug: 40, chip: 160, nut: 250, trey: 300, bub: 370, hoot: 700, penny: 800, dawn: 1000 };
 const PKEYS = Object.keys(PALS);
@@ -180,6 +180,7 @@ class Drift {
     this.ev.push({ k: 'orb', orb: k, x: o.x, y: o.y, both }); this.grace = Math.max(this.grace, o.kind ? 1.6 : 0.6); // kind: your very first time in this universe
     if (k === 'blast') this.bomb = 1;
     if (k === 'slow') { this.row(1); this.row(); }
+    if (k === 'gold') for (const q of this.stars) q.fly = 1; // in Gold everything is money, so all of it comes
     if (k === 'gold' || k === 'giant') { this.bites = 0; this.files = 0; this.fileT = 0; }
     if (k === 'ribbon') this.trail = [];
     if (k === 'mirror') { this.twin = { x: W - p.x, y: p.y }; this.apart = 0; }
@@ -210,7 +211,7 @@ class Drift {
     this.rings = this.rings.filter(q => (q.t += dt) < 0.5);
   }
   /* One thing destroyed. Pops within 1.2 s of each other are a chain, worth a little more each time. */
-  pop(x, y, n, how) { this.ate = this.eatT > 0 ? this.ate + 1 : 1; this.eatT = 1.2; this.did[how] = (this.did[how] || 0) + 1; this.add(0.2 * (n + (ORBS[how] && ORBS[how].fam === 'blue' ? 0 : Math.min(20, this.ate - 1)))); this.ev.push({ k: 'pop', x, y, n: this.ate, how }); if (this.on.ice > 0) this.cracks.push({ x, y, t: 0.11 }); }
+  pop(x, y, n, how) { this.ate = this.eatT > 0 ? this.ate + 1 : 1; this.eatT = 1.2; this.did[how] = (this.did[how] || 0) + 1; if (how === 'gold') this.coin(1); this.add(0.2 * (n + (ORBS[how] && ORBS[how].fam === 'blue' ? 0 : Math.min(20, this.ate - 1)))); this.ev.push({ k: 'pop', x, y, n: this.ate, how }); if (this.on.ice > 0) this.cracks.push({ x, y, t: 0.11 }); }
   /* Destroys a dart, a blast or a whole wall (five pieces). */
   kill(o, how, n = 10) { if (o.gone) return; o.gone = true; if (o.gw) for (let i = 0; i < 5; i++) this.pop(this.W * (0.1 + 0.2 * i), o.y, n, how); else this.pop(o.x, o.y, n, how); }
 

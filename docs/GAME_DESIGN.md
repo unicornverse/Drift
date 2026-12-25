@@ -48,7 +48,7 @@ Everything is multiplied by `POINTS` (20), so scores stay about as large as befo
 | Destroying things | a fifth of the numbers in `kill()`, and more in a chain (not for blue orbs) |
 
 ## Coins
-One kind, worth 1. A row of six (a line, a column or a small ring) every 6 to 9 seconds, 7 seconds to take it. An average test finger brings home about 95 a run, a beginner about 65. Everything there is to buy costs about 24,700.
+One kind, worth 1. A row of six (a line, a column or a small ring) every 6 to 9 seconds, 7 seconds to take it. An average test finger brings home about 120 a run, a beginner about 75. Everything there is to buy costs about 37,700. In Gold every bite is a real coin, and all coins on the field fly to you.
 
 Coins buy: characters, places, a longer magnet. Nothing else, and nothing that is only a number.
 
@@ -57,7 +57,7 @@ Found in the middle of a wave, one at a time, about every 8 to 12 seconds of qui
 
 | Helper | What it does |
 |---|---|
-| Magnet | Pulls every coin within 190 for 6 s (7, 8, 9, 10 s after upgrades: 150, 300, 600, 1000 coins). Coins come more often while it works |
+| Magnet | Pulls every coin within 190 for 6 s (7, 8, 9, 10 s after upgrades: 200, 500, 1000, 1800 coins). Coins come more often while it works |
 | Shield | Takes one hit. Every third helper. Never offered together with Blast: only one thing can save you at a time |
 
 ## Characters
@@ -67,19 +67,19 @@ Who you play as. No tricks, no buttons. **Each one starts every run with one thi
 |---|---|---|
 | Dot | free | nothing |
 | Zip | 100 | a magnet |
-| Lull | 250 | slow motion |
-| Kit | 500 | a cutting tail (Ribbon) |
-| Nib | 900 | eating danger (Gold) |
-| Tank | 1400 | a shield |
-| Puff | 2000 | being a giant |
-| Wisp | 2800 | a twin (Mirror) |
-| Mix | 4000 | a surprise: any orb you have, magnet or shield |
+| Lull | 300 | slow motion |
+| Kit | 700 | a cutting tail (Ribbon) |
+| Nib | 1400 | a rain of gold (Gold) |
+| Tank | 2200 | a shield |
+| Puff | 3200 | being a giant |
+| Wisp | 4400 | a twin (Mirror) |
+| Mix | 6000 | a surprise: any orb you have, magnet or shield |
 
 What a character starts with does not count as an orb you took. It helps a little: test fingers live up to about 20 % longer with Tank, less with the others.
 Coins from the 8 removed friends (`GONE`) are given back when the game loads.
 
 ## Places
-The world you play in while no orb is changing it. Only look and sound. Storm 400, Garden 1000, Disco 1800, Maze 3000, Night 4500. They are the worlds of the five orbs removed in 2.0. Without a place the ground is a flat colour that changes after every wave.
+The world you play in while no orb is changing it. Only look and sound. Storm 600, Garden 1500, Disco 2800, Maze 4500, Night 6500. They are the worlds of the five orbs removed in 2.0. Without a place the ground is a flat colour that changes after every wave.
 
 
 
@@ -94,7 +94,7 @@ Nine, of three kinds. **The two on offer are always of two kinds**, so the choic
 
 | Orb | Kind | Unlocks at (orbs ever taken) | Lasts | What happens |
 |---|---|---|---|---|
-| Gold | yellow, eat | start | 6 s | Lines of food pass by: follow them. At the end all food within 8 x bites is sucked in |
+| Gold | yellow, eat | start | 6 s | Danger turns to coins, in lines that pass by: follow them. At the end all food within 8 x bites is sucked in |
 | Slow | blue, calm | start | 6.5 s | Danger at 38 % speed, and two rows of coins |
 | Ribbon | pink, fight | start | 8 s | Your trail cuts. Close a circle and all inside is cut |
 | Blast | blue | 4 | waits | The next hit explodes and clears the screen instead of ending the run |
