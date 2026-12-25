@@ -123,28 +123,62 @@ const SIGN = { gold: '#ffc928', space: '#ffb38a' };
 
   // ---------- home ----------
   function homeL() {
-    const m = M(), W = V.W, first = !S.runs, px = Math.min(size('Drift', 400, W - m * 2), V.H * 0.2), title = V.top + m * 1.1 + px * 0.42, icons = floor() - 28 * u(), sw = icons - 38 * u() - 27 * u() - 8 * u(), best = sw - 27 * u() - 32 * u(), hi = title + px * 0.5, lo = first ? floor() : best - 28 * u();
-    const r = clamp(Math.min(W * 0.125, (lo - hi) * 0.23), 34, 74); return { m, px, title, icons, sw, best, hi, lo, r, cx: W / 2, cy: first ? lerp(hi, lo, 0.46) : (hi + lo) / 2 };
+    const m = M(), W = V.W, U = u(), first = !S.runs, px = Math.min(size('Drift', 400, W - m * 2), V.H * 0.2), title = V.top + m * 1.1 + px * 0.42, hi = title + px * 0.5, gap = 10 * U;
+    // from the floor up: the tiles, the mode, the best score with the coins, then open space for the dot
+    const th = clamp(V.H * 0.222, 134, 250), ty = floor() - th, bh = 50 * U, w1 = Math.round((W - m * 2 - gap) * 0.54), x2 = m + w1 + gap, w2 = W - m - x2, sw = ty - gap - 27 * U, best = sw - 27 * U - 37 * U, lo = first ? floor() : best - 45 * U;
+    const r = clamp(Math.min(W * 0.125, (lo - hi) * 0.23), 34, 74); return { m, px, title, gap, th, ty, bh, w1, x2, w2, sw, best, hi, lo, r, cx: W / 2, cy: first ? lerp(hi, lo, 0.46) : (hi + lo) / 2 };
   }
   /** Slow darts between the title and the controls. They bend round the dot: nothing touches you here. */
   function flock(L, t, leave) {
-    const out = [], q = calm ? 0 : 1; for (let i = 0; i < 5; i++) {
+    const out = [], q = calm ? 0 : 1; for (let i = 0; i < 5; i++) { if (i === 3 && L.lo - L.hi < L.r * 6) continue; // a short screen has room for four
       const r = (7 + hash(i + 2) * 8) * u(), v = (20 + hash(i + 9) * 16) * u() * q, dir = i % 2 ? -1 : 1, span = V.W + r * 14, s = ((t * v + ((i * 0.38 + 0.12) % 1) * span) % span) - r * 7, tilt = (hash(i + 17) - 0.5) * 0.12, y0 = lerp(L.hi + r * 2.5, L.lo - r * 1.8, i / 4);
       const at_ = p => { let y = y0 + tilt * (p - V.W / 2); const x = dir > 0 ? p : V.W - p, X0 = L.cx + home0.x, Y0 = L.cy + home0.y, dx = (x - X0) / (L.r * 2.1), dy = y - Y0, need = L.r + r + 30 * u(); if (Math.abs(dy) < need) y += (Math.sign(dy || 1) * need - dy) * Math.exp(-dx * dx * 1.6); return { x, y }; }, A = at_(s), B = at_(s + 3);
       out.push({ x: A.x + dir * leave * V.W * 1.2, y: clamp(A.y, L.hi + r, L.lo - r), a: Math.atan2(B.y - A.y, B.x - A.x), r });
     } return out;
   }
   function homeDot() { const L = homeL(), q = calm ? 0 : 1, t = V.t, ax = clamp(V.W * 0.11, 0, 80), ay = Math.max(0, Math.min(24, (L.lo - L.hi) / 2 - L.r * 1.55 - 4)); home0.x = Math.sin(t * 0.9) * ax * q; home0.y = Math.sin(t * 1.7 + 0.6) * ay * q; return { x: L.cx + home0.x, y: L.cy + home0.y, r: L.r * (1 + 0.045 * q * Math.sin(t * 3)), g: 1, c: WHITE }; }
+  /** Where a friend sits in its tile: x (of the width), y and size (of the height). Always a little cropped, never the eyes. A new friend without a line here gets a place that suits most. */
+  const POSE = { tug: [0.67, 0.67, 0.36], nib: [0.64, 0.76, 0.41], lull: [0.5, 0.73, 0.375], trey: [0.64, 0.7, 0.42], tank: [0.65, 0.8, 0.43], puff: [0.6, 0.79, 0.42], penny: [0.62, 0.79, 0.42], dawn: [0.64, 0.8, 0.43] }, POSE0 = [0.63, 0.74, 0.4];
+  const near = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 80; };
+  /** A flat block with a picture in it. */
+  function tile(id, x, y, w, h, r, bg, n, art) {
+    const e = at(n); X.save(); X.globalAlpha *= e.a; held(id, x + w / 2, y + h / 2, () => { X.fillStyle = bg; pillPath(x + w / 2, y + e.y + h / 2, w, h, r); X.fill(); X.save(); X.clip(); art(x, y + e.y); X.restore(); }); X.restore();
+    hit(id, x + w / 2, y + h / 2, w, h, () => { tap(); go(id); });
+  }
+  /** The name of a tile, and under it how far you are, or a white label when something waits inside. */
+  function tileName(x, y, w, s, sub, news, c) {
+    const U = u(), l = x + 17 * U, px = z(13); T(s, l, y + 26 * U, size(s, z(19), w - 34 * U), c, 1, 'left');
+    if (!news) { T(sub, l, y + 49 * U, px, c, 1, 'left'); return; } const bw = wide(news, px) + 20 * U; X.fillStyle = WHITE; pillPath(l + bw / 2 - 2, y + 53 * U, bw, 24 * U); X.fill(); T(news, l + bw / 2 - 2, y + 53 * U, px, INK);
+  }
+  /** Friends: the one that flies with you, looking around. Nobody yet: two eyes in the dark. */
+  function palsTile(L) {
+    const n = S.pals.length, k = S.pals.includes(S.pal) ? S.pal : S.pals[n - 1], own = k ? Pal.bg(k) : col(), bg = !k ? mix(own, INK, 0.42) : near(own, col()) ? mix(own, INK, 0.45) : own, who = k || PKEYS.reduce((a, b) => PALS[b].cost < PALS[a].cost ? b : a), P = POSE[who] || POSE0, t = V.t, p = pr.pals ? pr.pals.v : 0;
+    tile('pals', L.m, L.ty, L.w1, L.th, 27 * u(), bg, 3, (x, y) => {
+      const X0 = x + L.w1 * P[0], low = 1 - Math.min(1, L.th / (185 * u())), Y0 = y + L.th * (P[1] + low * 0.35), r = L.th * P[2] * (1 - low), glance = Math.sin(t * 0.9) + 0.5 * Math.sin(t * 2.3), lx = clamp(glance * 1.6, -1, 1), ly = lerp(clamp(Math.sin(t * 0.6 + 1) * 1.3, -1, 0.8), -1, clamp(p, 0, 1));
+      if (k) Pal.draw(k, X0, Y0, r * (1 + 0.08 * p), { t, edge: 0.09, lx, ly, bite: p });
+      else { for (let i = 0; i < 2; i++) Pal.draw(who, X0, Y0, r, { shade: INK, edge: 0, t: 0.8 }); const ey = Y0 + r * (who === 'tug' ? 0.5 : -0.1), shut = (t * 0.23) % 1 < 0.03; for (const q of [-1, 1]) { X.fillStyle = WHITE; X.beginPath(); X.ellipse(X0 + q * r * 0.27, ey, r * 0.2, r * (shut ? 0.03 : 0.22), 0, 0, TAU); X.fill(); if (!shut) { X.fillStyle = INK; disc(X0 + r * (q * 0.27 + lx * 0.08), ey + r * ly * 0.08, r * 0.115); } } }
+      tileName(x, y, L.w1, 'Friends', n + ' of ' + PKEYS.length, canGet() ? 'New friend' : '', on(bg));
+    });
+  }
+  /** Orbs: your newest three as planets. */
+  function orbsTile(L) {
+    const own = KEYS.filter(have), news = own.includes(S.fresh), first = news ? S.fresh : own[own.length - 1], show = [first, ...own.filter(k => k !== first).reverse()], h = L.th - L.bh - L.gap, low = h < 120 * u(), t = calm ? 0 : V.t;
+    tile('orbs', L.x2, L.ty, L.w2, h, 27 * u(), INK, 3.6, (x, y) => {
+      [[0.83, 0.21, 0.145], [0.2, 0.85, 0.21], low ? [0.74, 0.86, 0.37] : [0.68, 0.8, 0.39]].forEach(([a, b, r], i) => { const k = show[2 - i]; if (!k) return; const X0 = x + L.w2 * a + Math.sin(t * 0.5 + i * 2) * 2.5, Y0 = y + h * b + Math.sin(t * 0.7 + i * 2.4) * 3; X.fillStyle = INK; disc(X0, Y0, h * r + 4 * u()); orbDisc(k, X0, Y0, h * r); const q = orbInk(k); if (near(q.bg, INK)) { X.strokeStyle = q.c; ring(X0, Y0, h * r - 1.2, 2.4); } });
+      tileName(x, y, L.w2, 'Orbs', own.length + ' of ' + KEYS.length, news ? 'New' : '', WHITE);
+    });
+  }
   function home(dt) {
     const L = homeL(), c = col(), k = on(c), first = !S.runs, w = wide('Drift', L.px); const e0 = at(0);
     if (cur === 'home' || prev === 'home') { X.save(); X.globalAlpha = inn ? clamp(tt * 4, 0, 1) : cur === 'play' ? 1 : e0.a; for (const d of flock(L, V.t, inn ? 0 : cur === 'play' ? ease(tt / 0.4) : 0)) dart(d.x, d.y, d.a, d.r, INK); X.restore(); if (S.pal && (inn || cur !== 'play')) { const t = V.t * 0.8, D = L.r * 1.95; X.save(); X.globalAlpha *= inn ? clamp(tt * 4 - 0.6, 0, 1) : e0.a; Pal.draw(S.pal, clamp(L.cx + home0.x + Math.cos(t) * D, 34, V.W - 34), L.cy + home0.y + Math.sin(t) * D * 0.94, L.r * 0.36, { t: V.t, edge: 0.16, lx: -Math.cos(t), ly: -Math.sin(t) }); X.restore(); } }
     let x = V.W / 2 - w / 2; if (api.debug && inn) { T('Drift', V.W / 2, L.title, L.px, WHITE, 0.01); } const dbg = api.debug; api.debug = false; [...'Drift'].forEach((ch, i) => { const e = at(i * 0.8, L.px * 0.55), lx = V.W / 2 - w / 2 + wide('Drift'.slice(0, i + 1), L.px) - wide(ch, L.px); T(ch, lx, L.title + e.y, L.px, WHITE, e.a, 'left'); }); api.debug = dbg; void x;
     if (first) { hit('start', V.W / 2, V.H / 2, V.W, V.H, null, { down: 1 }); return; }
     hit('start', V.W / 2, L.lo / 2, V.W, L.lo, null, { down: 1 });
-    // the best score of this mode, rolling when the mode changes
-    const e = at(1.5), num = (m, a, dx) => { const s = String(bestOf(m)); if (!bestOf(m)) { T('No score yet', V.W / 2 + dx, L.best + e.y, z(15), k, a * e.a); return; } const p1 = z(15), p2 = size(s, 32 * u(), V.W - L.m * 2 - wide('Best', p1) - 14), g = 11 * u(), cs = String(S.coins), cg = 22 * u(), cw = S.coins ? cg + 20 * u() + wide(cs, p1) : 0, tw = wide('Best', p1) + g + wide(s, p2) + cw, l = V.W / 2 - tw / 2 + dx; if (cw && Math.abs(dx) < 1) purse(l + tw - wide(cs, p1) - 11 * u(), L.best + e.y + p2 * 0.36 - p1 * 0.36, S.coins, p1, k, a * e.a); T('Best', l, L.best + e.y + p2 * 0.36 - p1 * 0.36, p1, k, a * e.a, 'left'); T(s, l + wide('Best', p1) + g, L.best + e.y, p2, k, a * e.a, 'left'); };
+    // the best score of this mode, rolling when the mode changes, and what you have to spend
+    const e = at(1.5), base = L.best + 9 * u(), pc = z(17), cw = S.coins ? wide(String(S.coins), pc) + pc * 1.6 + 16 * u() : 0, big = b => size(String(b), 40 * u(), V.W - L.m * 2 - cw), top = bestOf(S.mode) ? big(bestOf(S.mode)) : pc; if (S.coins) pursed(V.W - L.m, base + e.y + (top - pc) * 0.36, S.coins, pc, k, e.a);
+    const num = (m, a, dx) => { const b = bestOf(m), s = String(b), x = L.m + 2 + dx; if (!b) { T('No score yet', x, base + e.y, size('No score yet', z(17), V.W - L.m * 2 - cw), k, a * e.a, 'left'); return; } const p2 = big(b); T('Best', x, base + e.y - p2 * 0.36 - 17 * u(), z(14), k, a * e.a, 'left'); T(s, x - p2 * 0.03, base + e.y, p2, k, a * e.a, 'left'); };
     const q = ease(bestA.t / 0.28); if (bestA.m && q < 1) num(bestA.m, 1 - q * 1.6, -bestA.d * q * 60); num(S.mode, q, bestA.d * (1 - q) * 60);
-    [['pals', 'Friends'], ['orbs', 'Orbs'], ['scores', 'Scores'], ['settings', 'Settings']].forEach(([id, s], i) => { const cw = (V.W - L.m * 2 + 20) / 4, x = L.m - 10 + cw * (i + 0.5), e = at(3 + i * 0.6), y = L.icons + e.y; X.save(); X.globalAlpha *= e.a; held(id, x, y, () => { icon(id, x, y - 11 * u(), 11.5 * u(), k, c); T(s, x, y + 19 * u(), z(13), k); if (id === 'orbs' && S.fresh || id === 'pals' && canGet()) { X.fillStyle = WHITE; disc(x + 17 * u(), y - 21 * u(), 5 * u() * (calm ? 1 : 1 + 0.15 * Math.sin(V.t * 4))); } }); X.restore(); hit(id, x, L.icons, cw, 58 * u(), () => { tap(); go(id); }); });
+    palsTile(L); orbsTile(L); const bw = (L.w2 - L.gap) / 2; ['scores', 'settings'].forEach((id, i) => tile(id, L.x2 + i * (bw + L.gap), L.ty + L.th - L.bh, bw, L.bh, L.bh / 2, INK, 4.2 + i * 0.4, (x, y) => icon(id, x + bw / 2, y + L.bh / 2, 10.5 * u(), WHITE)));
   }
 
   // ---------- play: a pause button, and lessons without words ----------
