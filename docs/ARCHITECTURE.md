@@ -15,10 +15,10 @@ One-finger Android arcade game, plain JavaScript on one 2D canvas, no libraries,
 Flat colour fields (COLS), INK for danger, WHITE for you. Font "Unb" (Unbounded 700) for all text. No gradients, glows, drop shadows or neon in the base world. Motion is springy, short and purposeful; nothing cuts. A phone is about 412 x 892 points; everything must also work at 320 x 568 and 480 x 1040. Respect V.top (camera cutout) and V.bottom. Touch targets at least 48.
 
 ## Files, joined in this order into ONE block scope (so top-level names are shared: do not declare names that other files use)
-`core.js` (read it first), `logo.js` (`logoMark`), `game.js`, `sound.js`, `universes.js`, `pals.js`, `screens.js`, `main.js`.
+`core.js` (read it first), `logo.js` (`logoMark`), `game.js`, `sound.js`, `universes.js`, `pals.js`, `demo.js`, `screens.js`, `main.js`.
 Each file may declare at top level only the names given below. Everything else goes inside those objects or functions.
 
-### game.js -> `clamp`, `PALS`, `PKEYS`, `LESSONS`, `ORBS`, `KEYS`, `LEVELS`, `MODES`, `Drift` (no drawing, no DOM, also runs in Node)
+### game.js -> `clamp`, `PALS`, `PKEYS`, `GONE`, `QUESTS`, `LESSONS`, `ORBS`, `KEYS`, `LEVELS`, `MODES`, `Drift` (no drawing, no DOM, also runs in Node)
 `ORBS[key] = { name, say, d: seconds (0 = instant), need: orbs taken in life before it unlocks, safe?: 1 }`, keys in unlock order: slow, gold, blast, giant, ice, reverse, shield, space, mirror, ribbon, storm, tiny, hole, beat, beam.
 `MODES = { easy: { name, say }, medium: {...}, hard: {...} }`.
 `new Drift(W, H, { mode, pool, first, level, teach })`. `pool`: unlocked keys. `first`: key to offer first. `level(key)` 0..3. `teach`: true on the very first run (extra gentle start).
@@ -39,6 +39,11 @@ fx names: `near(n)`, `star(mult)`, `through`, `warn`, `boom`, `fan`, `wave(n)`, 
 ### pals.js -> `Pal`
 `Pal.draw(key, x, y, r, { t, edge, shade, lx, ly, bite })`, `Pal.bg(key)`. `shade` draws a flat dark shape for a friend you do not have.
 
+### demo.js -> `Demo`
+`Demo.play('orb'|'pal', key, { y0, y1 }, dt)` steps a scripted scene on the real `Drift` (option `demo: true`) and gives `{ g, t, end }` to draw. `Demo.stop()`.
+
+Since 1.3 in `Drift`: options `knows(key)`, `demo`; fields `pw`, `act`, `hide`, `path`, `echo`, `tongue`, `loop`, `did`; events `trick{pal,x,y,R}` and `bounce{x,y}`. `mate`, `help` and `guard` are gone from the rules; `Uni.mate` now draws what a trick leaves on the ground.
+
 ### screens.js -> `UI`
 Draws and handles every screen except the field of play: `home`, `play` (only the pause button and first-run teaching), `pause`, `settings`, `scores`, `orbs`, `over`. `UI.draw(dt)`, `UI.down(x, y) -> true if it used the touch`, `UI.move(x, y)`, `UI.up(x, y)`, `UI.go(screen)`, `UI.screen`, `UI.back() -> true if handled` (Android back button).
 It calls main through `Game`: `Game.start(x, y)`, `Game.pause()`, `Game.resume()`, `Game.restart()`, `Game.quit()` (to home), `Game.share()`, `Game.canShare()`, `Game.col()` (current base colour), `Game.g` (current Drift), `Game.result = { score, time, mode, best, isBest, rank (1..10 or 0), news (key unlocked or null), goal: { k, v, of, left, level: bool } | null, orbs }`.
@@ -51,4 +56,4 @@ The page calls Android through `window.Native`: `buzz(kind)` (tick, chain, soft,
 For tests: `window.__d` holds Game, UI, S, V, Snd, Uni. Setting `window.__shots = 1` before load stops the frame loop, so you can step it by hand.
 
 ## What is saved
-One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (total ever taken), use (times each orb was taken), fresh (a new orb not yet offered), mode, music, sound, buzz, scores (top 10 per mode, `{ s: score, d: date }`), taught, school (practice done), coins, pals (friends owned), pal (the one with you). Every field is checked on load, so a damaged save cannot stop the game. Best scores from older versions (`drift.uni`, `drift.me`, `drift.best`) are brought over.
+One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (total ever taken), use (times each orb was taken), fresh (a new orb not yet offered), mode, music, sound, buzz, scores (top 10 per mode, `{ s: score, d: date }`), taught, school (practice done), coins, pals (friends owned), pal (who you play as, null is the dot), met (how often a trick was explained), quest `{ i, v, past }`. Every field is checked on load, so a damaged save cannot stop the game. Best scores from older versions (`drift.uni`, `drift.me`, `drift.best`) are brought over.

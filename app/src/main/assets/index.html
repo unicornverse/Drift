@@ -36,13 +36,13 @@ function star(x, y, r, rot = 0) { X.save(); X.translate(x, y); X.rotate(rot); X.
 
 const store = { get(k, d) { try { const v = localStorage.getItem('drift.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('drift.' + k, JSON.stringify(v)); } catch (e) {} } };
 /* Everything that is kept between visits. */
-const S = Object.assign({ runs: 0, orbs: 0, use: {}, fresh: null, coins: 0, pals: [], pal: null, mode: 'medium', music: true, sound: true, buzz: true, scores: { easy: [], medium: [], hard: [] }, taught: false }, (() => {
+const S = Object.assign({ runs: 0, orbs: 0, use: {}, fresh: null, coins: 0, pals: [], pal: null, met: {}, quest: null, mode: 'medium', music: true, sound: true, buzz: true, scores: { easy: [], medium: [], hard: [] }, taught: false }, (() => {
   const v = store.get('full', null); if (v) return v; const u = store.get('uni', null) || {}, best = Math.max(store.get('best', 0), (store.get('me', {}) || {}).best || 0, u.best || 0); // bring the best score and orbs from older versions
   return best || u.orbs ? { runs: u.runs || 1, orbs: u.orbs || 0, use: u.use || {}, scores: { easy: [], medium: best ? [{ s: best, d: 0 }] : [], hard: [] }, taught: true } : {}; })());
 { // a damaged save must never stop the game: every field goes back to something sensible
   const num = v => Number.isFinite(v) && v >= 0 ? v : 0, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}; S.runs = num(S.runs); S.orbs = num(S.orbs); if (!['easy', 'medium', 'hard'].includes(S.mode)) S.mode = 'medium';
   const u = obj(S.use), sc = obj(S.scores); S.use = {}; for (const k in u) if (num(u[k])) S.use[k] = u[k]; S.scores = {}; for (const m of ['easy', 'medium', 'hard']) S.scores[m] = (Array.isArray(sc[m]) ? sc[m] : []).filter(e => e && num(e.s)).map(e => ({ s: e.s, d: num(e.d) })).sort((a, b) => b.s - a.s).slice(0, 10);
-  for (const k of ['music', 'sound', 'buzz']) S[k] = S[k] !== false; S.taught = !!S.taught; S.school = S.school === undefined ? S.taught : !!S.school; S.coins = Math.floor(num(S.coins)); S.pals = Array.isArray(S.pals) ? S.pals : []; if (typeof S.fresh !== 'string') S.fresh = null;
+  for (const k of ['music', 'sound', 'buzz']) S[k] = S[k] !== false; S.taught = !!S.taught; S.school = S.school === undefined ? S.taught : !!S.school; S.coins = Math.floor(num(S.coins)); S.pals = Array.isArray(S.pals) ? S.pals : []; S.met = obj(S.met); S.quest = obj(S.quest); if (typeof S.fresh !== 'string') S.fresh = null;
 }
 const keep = () => store.set('full', S), bestOf = m => (S.scores[m][0] || { s: 0 }).s;
 const buzz = k => { if (!S.buzz) return; try { if (window.Native) Native.buzz(k); else if (navigator.vibrate) navigator.vibrate({ tick: 7, chain: 14, soft: 22, big: [20, 30, 20, 30, 70], hit: [45, 30, 80] }[k]); } catch (e) {} };
@@ -62,46 +62,47 @@ function logoMark(x, y, r, c1, c2, o = X) {
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* d: seconds (0 = instant). need: orbs taken in your life before it joins the game. safe: danger cannot hurt you while it lasts. */
 const ORBS = {
-  slow: { name: 'Slow', say: 'Time bends for you', d: 6.5, need: 0 },
-  gold: { name: 'Gold', say: 'Everything is a coin. Eat it!', d: 6, need: 0, safe: 1 },
-  blast: { name: 'Blast', say: 'All gone', d: 0, need: 0 },
-  giant: { name: 'Giant', say: 'Crush everything', d: 6, need: 4, safe: 1 },
-  ice: { name: 'Ice', say: 'Break one, break them all', d: 6, need: 9, safe: 1 },
-  reverse: { name: 'Reverse', say: 'Now they run from you', d: 6.5, need: 14, safe: 1 },
-  shield: { name: 'Shield', say: 'Takes one hit for you', d: 0, need: 19 },
-  space: { name: 'Space', say: 'Danger bends away', d: 7, need: 25, safe: 1 },
-  mirror: { name: 'Mirror', say: 'Your twin destroys danger', d: 8, need: 37 },
-  ribbon: { name: 'Ribbon', say: 'Your trail cuts', d: 8, need: 50 },
-  storm: { name: 'Storm', say: 'Lightning strikes danger', d: 7, need: 64 },
-  tiny: { name: 'Tiny', say: 'Too small to hit', d: 8, need: 80 },
-  hole: { name: 'Hole', say: 'It swallows danger', d: 8, need: 98 },
-  beat: { name: 'Beat', say: 'Every beat hits danger', d: 8.4, need: 118 },
-  beam: { name: 'Beam', say: 'Your light burns danger', d: 8, need: 140 },
+  slow: { name: 'Slow', say: 'Everything is slow. Breathe', d: 6.5, need: 0 },
+  gold: { name: 'Gold', say: 'Run into everything. Eat it', d: 6, need: 0, safe: 1 },
+  blast: { name: 'Blast', say: 'Clears the whole screen', d: 0, need: 0 },
+  giant: { name: 'Giant', say: 'You are huge. Run them over', d: 6, need: 4, safe: 1 },
+  ice: { name: 'Ice', say: 'Touch one. The break spreads', d: 6, need: 9, safe: 1 },
+  reverse: { name: 'Reverse', say: 'Now chase them', d: 6.5, need: 15, safe: 1 },
+  shield: { name: 'Shield', say: 'One hit is free', d: 0, need: 21 },
+  space: { name: 'Space', say: 'Nothing can touch you', d: 7, need: 28, safe: 1 },
+  mirror: { name: 'Mirror', say: 'Steer your twin into danger', d: 8, need: 36 },
+  ribbon: { name: 'Ribbon', say: 'Draw your trail across danger', d: 8, need: 44 },
+  storm: { name: 'Storm', say: 'Stay near. Lightning strikes', d: 7, need: 53 },
+  tiny: { name: 'Tiny', say: 'Slip past. Close counts double', d: 8, need: 62 },
+  hole: { name: 'Hole', say: 'Lead danger into the hole', d: 8, need: 72 },
+  beat: { name: 'Beat', say: 'Get close. Every beat hits', d: 8.4, need: 83 },
+  beam: { name: 'Beam', say: 'Let the light sweep over them', d: 8, need: 95 },
 };
-/* Friends: unlocked with coins, one flies with you. Each helps in one small, clear way. cost: coins. */
+/* Characters: you play as one of them. Each has one trick, worked only by how you drag. cost: coins. Nobody (null) is the plain dot. */
 const PALS = {
-  tug: { name: 'Tug', say: 'Pulls coins to you', cost: 40 },
-  zip: { name: 'Zip', say: 'Start at x3', cost: 80 },
-  nib: { name: 'Nib', say: 'Eats darts that come close', cost: 120 },
-  chip: { name: 'Chip', say: 'Chews walls wider', cost: 160 },
-  lull: { name: 'Lull', say: 'Universes last longer', cost: 200 },
-  nut: { name: 'Nut', say: 'Twice as many coin rows', cost: 250 },
-  trey: { name: 'Trey', say: 'Three orbs to choose from', cost: 300 },
-  bub: { name: 'Bub', say: 'Close calls give coins', cost: 370 },
-  tank: { name: 'Tank', say: 'Start with a shield', cost: 450 },
-  wisp: { name: 'Wisp', say: 'Safe longer after a universe', cost: 520 },
-  puff: { name: 'Puff', say: 'Big coins blast danger away', cost: 600 },
-  hoot: { name: 'Hoot', say: 'Slows time when danger is near', cost: 700 },
-  penny: { name: 'Penny', say: 'Coins count double', cost: 800 },
-  dawn: { name: 'Dawn', say: 'Orbs right at the start', cost: 1000 },
-  mix: { name: 'Mix', say: 'Every third orb is double', cost: 1350 },
-  kit: { name: 'Kit', say: 'A new shield every 40 seconds', cost: 1800 },
+  zip: { name: 'Zip', say: 'Swipe fast to leap over danger', cost: 60 },
+  nib: { name: 'Nib', say: 'Go close to danger, then bite', cost: 150 },
+  tank: { name: 'Tank', say: 'Hold still to hide in your shell', cost: 300 },
+  lull: { name: 'Lull', say: 'Danger melts in your trail', cost: 500 },
+  puff: { name: 'Puff', say: 'Fill up on coins, then burst', cost: 750 },
+  mix: { name: 'Mix', say: 'Move at danger, your tongue grabs it', cost: 1050 },
+  wisp: { name: 'Wisp', say: 'Your ghost follows and strikes', cost: 1400 },
+  kit: { name: 'Kit', say: 'Draw a circle around danger', cost: 1800 },
 };
+/* The friends of 1.1 and 1.2 that are gone, and what they cost: whoever has one gets the coins back. */
+const GONE = { tug: 40, chip: 160, nut: 250, trey: 300, bub: 370, hoot: 700, penny: 800, dawn: 1000 };
+/* One goal at a time. s: what is counted (see Game.count), max: the best of one run instead of a sum, need: the orb or 'pal' it asks for. */
+const QUESTS = [
+  { say: 'Take 6 orbs', s: 'orb', of: 6, pay: 25 }, { say: 'Go close to danger 20 times', s: 'near', of: 20, pay: 25 }, { say: 'Take 3 full rows of coins', s: 'row', of: 3, pay: 30 }, { say: 'Stay alive for 60 seconds', s: 'time', of: 60, max: 1, pay: 30 },
+  { say: 'Eat 20 in Gold', s: 'gold', of: 20, pay: 25 }, { say: 'Reach x9', s: 'mult', of: 9, max: 1, pay: 35 }, { say: 'Go through 12 walls', s: 'through', of: 12, pay: 30 }, { say: 'Use your trick 8 times', s: 'trick', of: 8, need: 'pal', pay: 35 },
+  { say: 'Crush 25 as a giant', s: 'giant', of: 25, need: 'giant', pay: 30 }, { say: 'Break 30 in Ice', s: 'ice', of: 30, need: 'ice', pay: 30 }, { say: 'Catch 10 in Reverse', s: 'reverse', of: 10, need: 'reverse', pay: 35 }, { say: 'Let your twin hit 8', s: 'mirror', of: 8, need: 'mirror', pay: 35 },
+  { say: 'Cut 10 with your ribbon', s: 'ribbon', of: 10, need: 'ribbon', pay: 40 }, { say: 'Feed the hole 15 times', s: 'hole', of: 15, need: 'hole', pay: 35 }, { say: 'Take 5 orbs in one run', s: 'orb', of: 5, max: 1, pay: 40 }, { say: 'Stay alive for 100 seconds', s: 'time', of: 100, max: 1, pay: 60 },
+];
 const PKEYS = Object.keys(PALS);
 /* Numbers of the five orbs that fight for you. BEAT: seconds between two rings, two beats of the music (116 a minute). */
 const BEAT = 120 / 116, POWER = { bolt: 0.35, reach: 150, chain: 0.4, pull: 210, mouth: 34, ring: 120, burst: 0.3, turn: 6.283185307 / 2.2, wide: 0.227, long: 330 };
 /* The practice: what is asked, and how many times. */
-const LESSONS = [{ say: 'Drag to move', sub: 'Go to the ring', of: 3 }, { say: 'Dodge black', sub: 'One hit ends a run', of: 4 }, { say: 'Grab coins', sub: 'They unlock friends', of: 3 }, { say: 'Take an orb', sub: 'It changes everything', of: 1 }];
+const LESSONS = [{ say: 'Drag to move', sub: 'Go to the ring', of: 3 }, { say: 'Dodge black', sub: 'One hit ends a run', of: 4 }, { say: 'Grab coins', sub: 'They unlock characters', of: 3 }, { say: 'Take an orb', sub: 'It changes everything', of: 1 }];
 const KEYS = Object.keys(ORBS), LEVELS = [8, 25, 60];
 /* heat: where the danger starts, what each of the first 8 waves adds, and each one after. 0 is gentle, 1 is lively, 3 is fierce. gap: added to wall gaps. warn: added to blast warnings. solo: waves before the first mix. */
 const MODES = {
@@ -110,15 +111,16 @@ const MODES = {
   hard: { name: 'Hard', say: 'Fast from the first second', heat: [2.6, 1.3, 0.4], gap: 0, warn: 0, solo: 2 },
 };
 class Drift {
-  constructor(W, H, { mode = 'medium', pool = ['slow', 'gold', 'blast'], first = null, level = () => 0, teach = false, pal = null, lesson = false } = {}) {
+  constructor(W, H, { mode = 'medium', pool = ['slow', 'gold', 'blast'], first = null, level = () => 0, teach = false, pal = null, lesson = false, demo = false, knows = () => true } = {}) {
     Object.assign(this, { W, H, mode, pool, first, level, teach, p: { x: W / 2, y: H * 0.65 }, r: 9, t: 0, score: 0, mult: 1, darts: [], walls: [], booms: [], stars: [], orbs: [], trail: [], twin: null, on: {}, full: {}, shield: 0, grace: 0, near: 0, taken: 0, used: {}, over: false, by: null, ev: [] });
     this.M = MODES[mode] || MODES.medium; this.size = clamp(Math.pow(W * H / (412 * 892), 0.25), 0.8, 1.06); // small screens get slower, fewer darts
     this.wave = { n: 0, kind: 'calm', t: 0, breath: true, T: teach ? 0.4 : 0.8 }; // T: how long this wave or breath lasts
     const mixed = a => Math.random() < 0.5 ? a : a.slice().reverse();
     this.plan = ['rain', 'sides', ...mixed(['walls', 'blasts']), ...mixed(['cross', 'swim']), ...mixed(['fan', 'ring'])]; // every kind comes alone first
     this.seen = []; this.past = []; this.kinds = []; this.next = {}; this.ate = 0; this.eatT = 0; this.cracks = []; this.feedT = 0; this.offerT = 0; this.giftT = 0; this.quiet = 0; this.icy = 0; this.starT = teach ? 3 : 1.5; this.won = 0; this.last = null;
-    this.pal = pal; this.mate = { x: W / 2, y: H * 0.65 + 40 }; this.nibT = 3; this.coins = 0; this.rowT = 0; this.rowN = 0; if (pal === 'tank') this.shield = 1; if (pal === 'dawn') this.offerT = 1.2;
-    this.kitT = 40; this.nutty = 0; this.hootT = -9; if (pal === 'zip') this.mult = 3;
+    this.did = {}; this.pal = pal; this.demo = demo; this.knows = knows; this.coins = 0; this.rowT = 0; this.rowN = 0;
+    /* pw: how full the trick is, 0..1. act: seconds it still works. hide: in the shell. path: where you have been. */
+    this.pw = { nib: 0, puff: 0 }[pal] === 0 ? 0 : 1; this.act = 0; this.hide = false; this.still = 0; this.path = []; this.echo = null; this.v = 0; this.dir = 0; this.tongue = null; this.loop = null;
     this.les = lesson ? { n: -1, got: 0, of: 0, t: 0, done: 0.01, next: 0, spot: null, oops: 0 } : null;
   }
   rnd(a, b) { return a + Math.random() * (b - a); }
@@ -127,8 +129,8 @@ class Drift {
   get safe() { for (const k in this.on) if (ORBS[k].safe) return true; return false; }
   move(dx, dy) { if (this.over) return; const p = this.p; p.x = clamp(p.x + dx, 10, this.W - 10); p.y = clamp(p.y + dy, 60, this.H - 10); if (this.twin) { this.twin.x = this.W - p.x; this.twin.y = p.y; } }
 
-  /* Coins: kept for ever, they unlock friends. */
-  coin(n) { this.coins += n * (this.pal === 'penny' ? 2 : 1); }
+  /* Coins: kept for ever, they unlock characters. */
+  coin(n) { this.coins += n; if (this.pal === 'puff' && this.pw < 1) this.pw = Math.min(1, this.pw + n / 9); }
   /* A row of small coins along a curve: one sweep of the finger takes them all. */
   row() {
     const { W, H, p } = this, n = 6, id = ++this.rowN, side = p.x < W / 2 ? 1 : -1, y = clamp(p.y + this.rnd(-160, 160), 170, H - 130), bend = this.rnd(-70, 70), gap = Math.min(40, W * 0.09), x = W / 2 + side * W * 0.04;
@@ -166,7 +168,6 @@ class Drift {
     this.wallV = clamp(150 + 50 * this.heat, 125, 260) * this.size; if (this.teach && n === 1) { this.next.rain = 3.2; const s = Math.random() < 0.5 ? -1 : 1; this.dart(this.p.x + s * 30, -10, Math.PI / 2, 230, 7, { miss: s }); }
     if (n >= 4 && n % 3 === 1) this.giftT = this.rnd(3, 4); // a single extra orb in the middle of some waves, so that two universes can meet
     if (n >= 2) this.rowT = this.rnd(1.5, 5); // a row of coins somewhere in the wave
-    this.nutty = this.pal === 'nut' && n >= 2 ? 1 : 0; // Nut: and one more after it
     this.ev.push({ k: 'wave', n, kind });
   }
   startBreath() { this.wave = { n: this.wave.n, kind: this.wave.kind, t: 0, breath: true, T: this.rnd(2.8, 3.5) }; this.offerT = this.teach && this.wave.n === 1 ? 0.05 : 0.35; this.ev.push({ k: 'breath' }); }
@@ -192,7 +193,7 @@ class Drift {
       for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, d = Math.abs(((a - gap) % Math.PI + Math.PI * 1.5) % Math.PI - Math.PI / 2); if (d > wide) this.dart(cx + Math.cos(a) * R, cy + Math.sin(a) * R, a + Math.PI, v * 1.05, 6.5); } this.ev.push({ k: 'fan', ring: 1 }); return clamp(3.4 - h * 0.9, 1.7, 3.8); }
     if (kind === 'walls') {
       const gw = clamp(142 - 32 * h, 88, 150) + M.gap, a = gw / 2 + 10, y = -14, reach = gw / 2 - 16 + (p.y - y) / this.wallV * 130; let x = this.gapX == null ? this.rnd(a, W - a) : this.gapX; x = clamp(clamp(x, p.x - reach, p.x + reach), a, W - a); // you can always get there, even from the top
-      this.walls.push({ y, gap: x, gw, v: this.wallV, chew: this.pal === 'chip' ? 48 : 0 }); this.gapX = clamp(x + this.rnd(-1, 1) * W * 0.62, a, W - a); return Math.max(clamp(2.3 - 0.75 * h, 1.15, 2.7), Math.abs(this.gapX - x) / 230 + 0.7); }
+      this.walls.push({ y, gap: x, gw, v: this.wallV }); this.gapX = clamp(x + this.rnd(-1, 1) * W * 0.62, a, W - a); return Math.max(clamp(2.3 - 0.75 * h, 1.15, 2.7), Math.abs(this.gapX - x) / 230 + 0.7); }
     if (kind === 'blasts') { const wide = Math.random() < 0.65 ? 50 : 150, x = clamp(p.x + this.rnd(-wide, wide), 40, W - 40), y = clamp(p.y + this.rnd(-wide, wide), 100, H - 40); this.booms.push({ x, y, t: 0, T: clamp(1.25 - h * 0.1, 1.1, 1.3) + M.warn, R: this.rnd(58, 78 + 10 * clamp(h, 0, 2)) * Math.sqrt(this.size), done: false, at: this.t }); this.ev.push({ k: 'warn', x, y }); return clamp(1.15 - 0.45 * h, 0.42, 1.5); }
     return 1;
   }
@@ -212,23 +213,17 @@ class Drift {
   /* Shows a pair to choose from, or a single gift. */
   offer(gift = false) {
     const { W, H, p } = this, has = this.pool.filter(k => !(this.on[k] > 0) && !(k === 'shield' && this.shield) && !(gift && !ORBS[k].d)), pick = () => { const some = has.length > 1 && has.includes(this.last) ? has.filter(k => k !== this.last) : has, k = this.one(some); if (k) has.splice(has.indexOf(k), 1); return k; };
-    let a; if (this.first && has.includes(this.first)) { a = this.first; has.splice(has.indexOf(a), 1); this.first = null; } else a = pick(); const b = gift ? null : pick(), c = !gift && this.pal === 'trey' ? pick() : null; if (!a) return;
+    let a; if (this.first && has.includes(this.first)) { a = this.first; has.splice(has.indexOf(a), 1); this.first = null; } else a = pick(); const b = gift ? null : pick(); if (!a) return;
     let y = this.rnd(H * 0.25, H * 0.75); if (Math.abs(y - p.y) < 120) y = p.y > H / 2 ? p.y - 170 : p.y + 170; y = clamp(y, 130, H - 90); for (let i = 0; i < 12 && this.booms.some(b => !b.done && Math.abs(b.y - y) < 130); i++) y = this.rnd(130, H - 90); const flip = Math.random() < 0.5; if (gift && Math.abs(y - p.y) < 90 && (p.x < W / 2) === flip) y = p.y > H / 2 ? 130 : H - 90;
-    this.orbs = []; (c ? [a, c, b] : [a, b]).forEach((k, i) => { if (k) this.orbs.push({ k, x: W * (c && i === 1 ? 0.5 : (i === 0) === flip ? (c ? 0.19 : 0.26) : (c ? 0.81 : 0.74)), y, t: 0, life: 5.5 }); });
+    this.orbs = []; [a, b].forEach((k, i) => { if (k) this.orbs.push({ k, x: W * ((i === 0) === flip ? 0.26 : 0.74), y, t: 0, life: 5.5, kind: !this.knows(k) }); });
     this.stars = this.stars.filter(s => this.clear(s)); this.ev.push({ k: 'offer' });
   }
   clear(s) { return this.orbs.every(o => Math.hypot(s.x - o.x, s.y - o.y) > 95); }
-  /* Mix: the third, sixth... orb also starts another universe you own. */
-  extra(k) { if (this.pal !== 'mix' || (this.taken + 1) % 3) return null; const some = this.pool.filter(q => q !== k && ORBS[q].d && !(this.on[q] > 0)); return some.length ? this.one(some) : null; }
-  helped() { this.ev.push({ k: 'help', x: this.mate.x, y: this.mate.y }); }
   take(o) {
-    const also = o.free ? null : this.extra(o.k); this.enter(o, also); if (also) this.enter({ k: also, x: o.x, y: o.y, free: 1 }); if (also) this.last = o.k;
-  }
-  enter(o, also) {
-    const k = o.k, O = ORBS[k], { on, full, p, W } = this, lv = this.level(k) || 0, both = O.d > 0 && Object.keys(on).length > 0; this.orbs = []; this.last = k; if (!o.free) { this.taken++; this.used[k] = (this.used[k] || 0) + 1; this.add(25); }
-    if (O.d) { on[k] = full[k] = O.d + 0.7 * lv + (this.pal === 'lull' ? 1.5 : 0); if (both) for (const q in on) { on[q] = Math.max(on[q], 3.5); full[q] = Math.max(full[q], on[q]); } }
+    const k = o.k, O = ORBS[k], { on, full, p, W } = this, lv = this.level(k) || 0, both = O.d > 0 && Object.keys(on).length > 0; this.orbs = []; this.last = k; this.taken++; this.used[k] = (this.used[k] || 0) + 1; this.add(25);
+    if (O.d) { on[k] = full[k] = O.d + 0.7 * lv; if (both) for (const q in on) { on[q] = Math.max(on[q], 3.5); full[q] = Math.max(full[q], on[q]); } }
     if (this.wave.breath) { this.wave.T = Math.min(this.wave.T, this.wave.t + 0.6); } // you chose: here comes the next wave
-    if (!o.free) this.ev.push({ k: 'orb', orb: k, x: o.x, y: o.y, both, also });
+    this.ev.push({ k: 'orb', orb: k, x: o.x, y: o.y, both }); if (o.kind) this.grace = Math.max(this.grace, 2); // kind: your very first time in this universe
     if (k === 'blast') { for (const d of this.darts) this.kill(d, 'blast', 8); for (const w of this.walls) this.kill(w, 'blast', 5); for (const b of this.booms) if (!b.done) this.kill(b, 'blast', 15); this.darts = []; this.walls = []; this.booms = []; this.cracks = []; this.quiet = 1.8 + 0.4 * lv; if (this.wave.breath) this.wave.T = this.wave.t + this.quiet; }
     if (k === 'shield') this.shield = 1;
     if (k === 'ribbon') this.trail = [];
@@ -239,13 +234,12 @@ class Drift {
     if (k === 'beat') { this.beatT = 0.4; this.beatN = 0; this.pulse = null; }
     if (k === 'beam') this.ray = -Math.PI / 2;
     if (k === 'ice') { // more glide in and freeze along a winding line, close enough together for one break to run through all of it
-      let x = this.rnd(60, W - 60), y = this.rnd(120, this.H - 80), h = this.rnd(0, 6.28); this.icy = 0.9;
+      const side = p.x < W / 2 ? 1 : -1; let x = clamp(p.x + side * 85, 40, W - 40), y = clamp(p.y - 30, 120, this.H - 80), h = side > 0 ? -0.5 : 3.6; this.icy = 0.9; // the first one waits right beside you
       for (let i = clamp(28 - this.darts.length, 14, 22); i > 0; i--) { const [ex, ey] = this.edge(i % 4, 0), D = Math.hypot(x - ex, y - ey); this.dart(ex, ey, Math.atan2(y - ey, x - ex), 170 * this.size, this.rnd(6, 8), { drift: 0.9, dv: D / 0.9, ice: 1 });
         for (let j = 0; j < 9; j++) { h += this.rnd(-0.6, 0.6) + (j ? 1 : 0); const nx = x + Math.cos(h) * 64, ny = y + Math.sin(h) * 64; if (nx > 25 && nx < W - 25 && ny > 85 && ny < this.H - 35) { x = nx; y = ny; break; } } } }
   }
   endOrb(k) {
     const { on, p } = this; delete on[k]; delete this.full[k]; if (!this.safe) this.grace = Math.max(this.grace, ORBS[k].safe ? 0.8 : 0.6);
-    if (this.pal === 'wisp' && !this.safe) { this.grace = Math.max(this.grace, 2.2); this.ev.push({ k: 'help', x: p.x, y: p.y }); }
     const away = d => { d.a = Math.atan2(d.y - p.y, d.x - p.x); d.vx = Math.cos(d.a) * d.s; d.vy = Math.sin(d.a) * d.s; }; // what you did not catch leaves
     if (k === 'reverse') this.darts.forEach(away); if (k === 'ice') { this.darts.forEach(d => { if (d.ice) away(d); }); for (const b of this.booms) if (!b.done) b.t = 0; }
     if (k === 'mirror') this.twin = null; this.ev.push({ k: 'orbEnd', orb: k });
@@ -276,45 +270,55 @@ class Drift {
       for (const w of walls) if (!w.gone) { const dy = w.y - p.y, s = Math.sin(this.ray); if (dy * s > 0 && Math.abs(dy / s) < L * 0.7) { const x = p.x + Math.cos(this.ray) * dy / s; if (x > 0 && x < W && bar(w, x)) this.kill(w, 'beam', 6); } } }
   }
   /* One thing destroyed. Pops within 1.2 s of each other are a chain, worth a little more each time. */
-  pop(x, y, n, how) { this.ate = this.eatT > 0 ? this.ate + 1 : 1; this.eatT = 1.2; this.add(n + Math.min(20, this.ate - 1)); if (how === 'gold') this.coin(1); this.ev.push({ k: 'pop', x, y, n: this.ate, how }); if (this.on.ice > 0) this.cracks.push({ x, y, t: 0.11 }); }
+  pop(x, y, n, how) { this.ate = this.eatT > 0 ? this.ate + 1 : 1; this.eatT = 1.2; this.did[how] = (this.did[how] || 0) + 1; this.add(n + Math.min(20, this.ate - 1)); if (how === 'gold') this.coin(1); this.ev.push({ k: 'pop', x, y, n: this.ate, how }); if (this.on.ice > 0) this.cracks.push({ x, y, t: 0.11 }); }
   /* Destroys a dart, a blast or a whole wall (five pieces). */
   kill(o, how, n = 10) { if (o.gone) return; o.gone = true; if (o.gw) for (let i = 0; i < 5; i++) this.pop(this.W * (0.1 + 0.2 * i), o.y, n, how); else this.pop(o.x, o.y, n, how); }
 
-  /* What your friend does. It trails behind you. */
-  help(dt) {
-    const { p, mate: m, pal } = this; if (!pal) return; const dx = p.x - m.x, dy = p.y - m.y, D = Math.hypot(dx, dy) || 1, k = 1 - Math.exp(-dt * 7); if (D > 34) { m.x += dx * (1 - 34 / D) * k; m.y += dy * (1 - 34 / D) * k; }
-    if (pal === 'tug') for (const s of this.stars) { const x = p.x - s.x, y = p.y - s.y, d = Math.hypot(x, y) || 1; if (s.t > 0.2 && d < 150) { const v = (1 - d / 190) * 460 * dt; s.x += x / d * Math.min(v, d); s.y += y / d * Math.min(v, d); } }
-    if (pal === 'nib') { this.nibT -= dt; if (this.nibT <= 0 && !this.safe) { let b = null, near = 105; for (const d of this.darts) { const e = Math.hypot(d.x - p.x, d.y - p.y); if (d.in && !d.gone && e < near && (d.x - p.x) * d.vx + (d.y - p.y) * d.vy < 0) { near = e; b = d; } } if (b) { m.x = b.x; m.y = b.y; this.nibT = 7; this.kill(b, 'pal', 5); this.ev.push({ k: 'help', x: b.x, y: b.y }); } } }
-    if (pal === 'zip' && !this.zipped && this.t > 0.7) { this.zipped = 1; this.helped(); this.ev.push({ k: 'help', x: p.x, y: p.y, num: 'x3' }); }
-    if (pal === 'hoot' && this.hootT < -5 && !this.safe && !(this.on.slow > 0) && this.darts.some(d => { const x = p.x - d.x, y = p.y - d.y, e = Math.hypot(x, y); return d.in && e < 95 && (x * d.vx + y * d.vy) / (e * d.s || 1) > 0.9; })) { this.hootT = 1; this.ev.push({ k: 'help', x: p.x, y: p.y, R: 120 }); }
-    if (pal === 'kit') { if (this.shield) this.kitT = 40; else if ((this.kitT -= dt) <= 0) { this.kitT = 40; this.shield = 1; this.ev.push({ k: 'guard', x: p.x, y: p.y }); } }
+  /* ---- the trick of your character. Never a button: it reads how you move ---- */
+  trick(dt, d_) {
+    const { p, pal, W } = this; if (!pal) return; const T = this.t, P = this.path, l = P[P.length - 1]; this.act = Math.max(0, this.act - dt);
+    if (!l || T - l.t > 0.016) P.push({ x: p.x, y: p.y, t: T }); while (P.length && T - P[0].t > (pal === 'kit' ? 2.3 : 1.9)) P.shift();
+    let q = P[0] || p; for (let i = P.length - 1; i >= 0; i--) if (T - P[i].t > 0.09) { q = P[i]; break; } const mx = p.x - q.x, my = p.y - q.y, far = Math.hypot(mx, my); this.v = q.t < T ? far / (T - q.t) : 0; if (far > 4) this.dir = Math.atan2(my, mx);
+    const say = (k, x, y, more) => this.ev.push({ k: 'trick', pal, x, y, ...more }), seen = o => !o.gone && !o.done, fill = s => { this.pw = Math.min(1, this.pw + dt / s); };
+    if (pal === 'zip') { if (this.act <= 0) fill(2.6); if (this.pw >= 1 && this.v > 620 && far > 50) { this.pw = 0; this.act = 0.38; say('leap', p.x, p.y); } }
+    if (pal === 'tank') { this.still = far < 5 ? this.still + dt : 0; if (!this.hide) { fill(3.2); if (this.still > 0.22 && this.pw > 0.45 && !this.safe) { this.hide = true; say('hide', p.x, p.y); } } else { this.pw = Math.max(0, this.pw - dt / 1.5); if (far > 9 || this.pw <= 0) { this.hide = false; this.grace = Math.max(this.grace, 0.12); } } }
+    if (pal === 'lull') for (const d of this.darts) if (d.in && !d.gone && !this.safe) { let on = false; for (let i = 0; i < P.length - 7; i += 2) if (Math.hypot(P[i].x - p.x, P[i].y - p.y) > 42 && Math.abs(P[i].x - d.x) < 17 && Math.abs(P[i].y - d.y) < 17) { on = true; break; }
+      if (on && !d.stuck) say('stick', d.x, d.y); if (on || d.stuck) { d.stuck = (d.stuck || 0) + dt; d.x -= d.vx * d_ * 0.8; d.y -= d.vy * d_ * 0.8; if (d.stuck > 0.4) this.kill(d, 'pal', 3); } } // what melts cannot hurt you
+    if (pal === 'puff' && this.pw >= 1) { this.pw = 0; this.act = 0.4; this.burst(p.x, p.y, 175); this.grace = Math.max(this.grace, 0.5); say('burst', p.x, p.y, { R: 175 }); }
+    if (pal === 'mix') { fill(1.9); if (this.tongue && (this.tongue.t += dt) > 0.26) this.tongue = null;
+      if (this.pw >= 1 && this.v > 45 && !this.safe) { let b = null, D = 140; for (const o of [...this.darts, ...this.booms]) if (seen(o) && (o.in || o.R)) { const dx = o.x - p.x, dy = o.y - p.y, e = Math.hypot(dx, dy), a = Math.atan2(dy, dx) - this.dir; if (e < D && Math.cos(a) > 0.72) { D = e; b = o; } } if (b) { this.pw = 0; this.tongue = { x: b.x, y: b.y, t: 0 }; this.kill(b, 'pal', 15); say('tongue', b.x, b.y); } } }
+    if (pal === 'wisp') { let e = null; for (const o of P) if (T - o.t > 1) e = o; else break; this.echo = e && { x: e.x, y: e.y }; if (e) { for (const d of this.darts) if (d.in && !d.gone && !this.safe && Math.hypot(d.x - e.x, d.y - e.y) < d.r + 15) { this.kill(d, 'pal', 10); say('echo', d.x, d.y); } for (const b of this.booms) if (seen(b) && T - b.at > 0.25 && Math.hypot(b.x - e.x, b.y - e.y) < b.R * 0.4) { this.kill(b, 'pal', 15); say('echo', b.x, b.y); } } }
+    if (pal === 'kit') { fill(1); if (this.loop && (this.loop.t += dt) > 0.45) this.loop = null;
+      if (this.pw >= 1) for (let i = P.length - 14; i >= 0 && T - P[i].t < 2.2; i--) if (Math.hypot(P[i].x - p.x, P[i].y - p.y) < 24) { const Q = P.slice(i); let A = 0; Q.forEach((a, j) => { const b = Q[(j + 1) % Q.length]; A += a.x * b.y - b.x * a.y; }); if (Math.abs(A) / 2 < 2600) continue;
+        const cx = Q.reduce((a, b) => a + b.x, 0) / Q.length, cy = Q.reduce((a, b) => a + b.y, 0) / Q.length; for (let a = 0; a < Q.length; a++) { const x = Q[a].x - cx, y = Q[a].y - cy, l = Math.hypot(x, y) || 1, z = 1 + 42 / l; Q[a] = { x: cx + x * z, y: cy + y * z }; } // the catch is a little wider than what you drew
+        const inside = o => { let c = false; for (let a = 0, b = Q.length - 1; a < Q.length; b = a++) if ((Q[a].y > o.y) !== (Q[b].y > o.y) && o.x < (Q[b].x - Q[a].x) * (o.y - Q[a].y) / (Q[b].y - Q[a].y) + Q[a].x) c = !c; return c; };
+        const got = [...this.darts.filter(d => d.in), ...this.booms].filter(o => seen(o) && inside(o)); for (const o of got) this.kill(o, 'pal', 15); for (const c of this.stars) if (inside(c)) { c.x = p.x; c.y = p.y; } this.pw = 0; this.loop = { Q, t: 0 }; this.grace = Math.max(this.grace, 0.5); if (got.length) say('loop', p.x, p.y, { R: 60 }); this.path = []; break; } }
   }
+  burst(x, y, R) { for (const d of this.darts) if (Math.hypot(d.x - x, d.y - y) < R) this.kill(d, 'pal', 8); for (const b of this.booms) if (!b.done && Math.hypot(b.x - x, b.y - y) < R) this.kill(b, 'pal', 15); for (const w of this.walls) if (Math.abs(w.y - y) < R * 0.7) this.kill(w, 'pal', 5); }
 
   /* ---- one moment ---- */
   step(dt) {
     if (this.over || !(dt > 0)) return; if (dt > 0.034) { const n = Math.ceil(Math.min(dt, 0.25) / 0.034); dt = Math.min(dt, 0.25) / n; for (let i = 0; i < n; i++) this.step(dt); return; }
     const { W, H, p, on } = this; this.t += dt; const T = this.t; this.add(dt * 10); this.grace = Math.max(0, this.grace - dt); this.eatT -= dt; if (this.eatT <= 0) this.ate = 0;
-    this.hootT -= dt; // Hoot: above 0 all danger is slow, below -5 it can happen again
     for (const k in on) { on[k] -= dt; if (on[k] <= 0) this.endOrb(k); }
-    const safe = this.safe, ice = on.ice > 0, gold = on.gold > 0, giant = on.giant > 0, space = on.space > 0, rev = on.reverse > 0, d_ = ice ? 0 : dt * (on.slow > 0 ? 0.38 : 1) * (1 - 0.6 * clamp(this.hootT * 4, 0, 1)), reach = giant ? 30 : rev ? 20 : 14, twin = this.twin;
+    const safe = this.safe, ice = on.ice > 0, gold = on.gold > 0, giant = on.giant > 0, space = on.space > 0, rev = on.reverse > 0, d_ = ice ? 0 : dt * (on.slow > 0 ? 0.38 : 1), reach = giant ? 30 : rev ? 20 : 14, twin = this.twin;
     const eaters = ['gold', 'giant', 'ice', 'reverse'].filter(k => on[k] > 0), how = eaters.includes(this.last) ? this.last : eaters[0], worth = how === 'gold' ? 15 : how === 'reverse' ? 20 : 10;
-    if (this.les) this.school(dt); else this.flow(dt, d_); this.feed(dt); this.help(dt);
+    if (this.les) this.school(dt); else if (!this.demo) this.flow(dt, d_); if (!this.demo) this.feed(dt); this.trick(dt, d_);
     if (this.rowT > 0 && !this.les) { this.rowT -= dt; if (this.rowT <= 0) this.row(); }
-    if (this.nutty && this.rowT <= 0 && !this.les) { if (this.nutty === 1) { this.nutty = 2; this.nutT = 2.4; } else if ((this.nutT -= dt) <= 0) { this.nutty = 0; this.row(); this.helped(); } }
-    this.starT -= dt; if (!this.les && this.starT <= 0 && this.stars.filter(s => !s.small).length < 2) { const s = { x: this.rnd(30, W - 30), y: this.rnd(110, H - 40), t: 0 }; if (this.clear(s) && this.stars.every(q => Math.hypot(q.x - s.x, q.y - s.y) > 80)) { this.starT = this.rnd(2, 4); this.stars.push(s); } else this.starT = 0.3; }
+    this.starT -= dt; if (!this.les && !this.demo && this.starT <= 0 && this.stars.filter(s => !s.small).length < 2) { const s = { x: this.rnd(30, W - 30), y: this.rnd(110, H - 40), t: 0 }; if (this.clear(s) && this.stars.every(q => Math.hypot(q.x - s.x, q.y - s.y) > 80)) { this.starT = this.rnd(2, 4); this.stars.push(s); } else this.starT = 0.3; }
     if (this.offerT > 0) { this.offerT -= dt; if (this.offerT <= 0) this.offer(); }
     if (this.giftT > 0) { this.giftT -= dt; if (this.giftT <= 0 && !this.orbs.length && !this.wave.breath) this.offer(true); }
     for (const o of this.orbs) o.t += dt; const o = this.orbs.find(o => o.t > 0.15 && Math.hypot(o.x - p.x, o.y - p.y) < 38); if (o) { this.take(o); return; } if (this.orbs.length && this.orbs[0].t > this.orbs[0].life) this.orbs = [];
     if (on.ribbon > 0) { const l = this.trail[this.trail.length - 1]; if (!l || Math.hypot(l.x - p.x, l.y - p.y) > 3) this.trail.push({ x: p.x, y: p.y, t: T }); while (this.trail.length && T - this.trail[0].t > 1.5) this.trail.shift(); } else if (this.trail.length) this.trail.splice(0, 6);
-    const cut = on.ribbon > 0 ? this.trail.slice(0, -5) : []; let by = null; const hit = o => { if (this.grace <= 0 && !safe) by = by || o; };
-    if (ice) { this.icy -= dt; if (this.icy < 0 && on.ice > 0.8 && !this.darts.length && !this.walls.length) on.ice = 0.8; } // all broken: no waiting
+    const cut = on.ribbon > 0 ? this.trail.slice(0, -5) : []; let by = null; const hit = o => { if (this.grace > 0 || safe || this.hide || (this.pal === 'zip' && this.act > 0)) return; if (this.pal === 'nib' && this.pw >= 1) { this.pw = 0; this.act = 0.35; this.grace = 0.45; this.kill(o, 'pal', 20); this.ev.push({ k: 'trick', pal: 'nib', x: p.x, y: p.y }); return; } by = by || o; };
+    if (ice) { this.icy -= dt; if (this.icy < 0 && on.ice > 0.8 && !this.demo && !this.darts.length && !this.walls.length) on.ice = 0.8; } // all broken: no waiting
     /* ice: a break runs on to what is near */
     if (this.cracks.length) { const now = []; this.cracks = this.cracks.filter(c => (c.t -= dt) > 0 || (now.push(c), false)); for (const c of now) { for (const d of this.darts) if (Math.hypot(d.x - c.x, d.y - c.y) < 80) this.kill(d, 'ice'); for (const b of this.booms) if (!b.done && Math.hypot(b.x - c.x, b.y - c.y) < 80) this.kill(b, 'ice'); for (const w of this.walls) if (Math.abs(w.y - c.y) < 60) this.kill(w, 'ice', 6); } }
 
     this.powers(dt, d_); const near0 = this.near;
     for (const d of this.darts) {
       if (d.gone) continue; let dx = d.x - p.x, dy = d.y - p.y, D = Math.hypot(dx, dy) || 1;
-      if (!d.in && d.x > -10 && d.x < W + 10 && d.y > -10 && d.y < H + 10) { d.in = true; if (D < Math.max(120, d.s * 0.6) && !safe && !d.miss) { d.gone = true; continue; } } // never appears right beside you: it is dropped before it can be seen
+      if (!d.in && d.x > -10 && d.x < W + 10 && d.y > -10 && d.y < H + 10) { d.in = true; if (D < Math.max(120, d.s * 0.6) && !safe && !d.miss && !this.demo) { d.gone = true; continue; } } // never appears right beside you: it is dropped before it can be seen
       if (d.miss && d.y < p.y + 10) d.x += clamp(p.x + d.miss * 27 - d.x, -400 * dt, 400 * dt); // the first dart of the very first run
       if (space) { d.swim = null; if (D < 140) { const f = (1 - D / 140) * 2600 * dt; d.vx += dx / D * f; d.vy += dy / D * f; const v = Math.hypot(d.vx, d.vy), m = Math.max(d.s * 1.6, 260); if (v > m) { d.vx *= m / v; d.vy *= m / v; } d.a = Math.atan2(d.vy, d.vx); if (D < 32 && !ice) { d.x = p.x + dx / D * 32; d.y = p.y + dy / D * 32; } } }
       if (rev && d.in) { // it flees, turns back at the edges, and tires
@@ -327,18 +331,18 @@ class Drift {
       if (how) { if (D < d.r + reach) { this.kill(d, how, worth); if (rev && this.won < 3) { this.won += 0.3; on.reverse += 0.3; this.full.reverse = Math.max(this.full.reverse, on.reverse); } continue; } }
       if (twin && Math.hypot(d.x - twin.x, d.y - twin.y) < d.r + 15) { this.kill(d, 'mirror', 12); continue; }
       if (cut.some(q => Math.abs(q.x - d.x) < 20 && Math.hypot(q.x - d.x, q.y - d.y) < d.r + 11)) { this.kill(d, 'ribbon'); continue; }
-      if (D < d.r + this.r - 3) { if (!d.miss) hit(d); } else if (!d.near && D < d.r + (space ? 50 : this.r + 16)) { d.near = true; if (!safe || space) { this.near++; this.add(5); this.ev.push({ k: 'near', x: d.x, y: d.y, a: Math.atan2(d.y - p.y, d.x - p.x) }); if (this.pal === 'bub') { this.coin(2); this.ev.push({ k: 'help', x: d.x, y: d.y, num: '+2' }); } } }
+      if (this.hide && D < d.r + 21) { const a = Math.atan2(d.y - p.y, d.x - p.x); d.a = a; d.vx = Math.cos(a) * d.s; d.vy = Math.sin(a) * d.s; d.swim = null; d.near = true; if (!d.off) { d.off = 1; this.add(5); this.ev.push({ k: 'bounce', x: d.x, y: d.y }); } continue; }
+      if (D < d.r + this.r - 3) { if (!d.miss && !d.stuck) hit(d); } else if (!d.near && D < d.r + (space ? 50 : this.r + 16)) { d.near = true; if (!safe || space) { this.near++; this.add(5); this.ev.push({ k: 'near', x: d.x, y: d.y, a: Math.atan2(d.y - p.y, d.x - p.x) }); if (this.pal === 'nib') this.pw = Math.min(1, this.pw + 0.17); } }
     }
     if (on.tiny > 0) this.add(5 * (this.near - near0)); // close passes count double
     this.darts = this.darts.filter(d => !d.gone && !(d.x < -40 && d.vx <= 0 || d.x > W + 40 && d.vx >= 0 || d.y < -40 && d.vy <= 0 || d.y > H + 40 && d.vy >= 0));
 
     for (const w of this.walls) {
       if (space && Math.abs(w.y - p.y) < 200) { w.gap += (clamp(p.x, 80, W - 80) - w.gap) * Math.min(1, dt * 9); w.gw += (Math.max(w.gw, 180) - w.gw) * Math.min(1, dt * 6); } if (rev && !ice) { w.gw += W * 2.4 * d_; if (w.gw > W * 2) w.gone = true; }
-      if (w.chew > 0 && w.y > 84) { if (w.chew === 48) for (const q of [-1, 1]) this.ev.push({ k: 'help', x: w.gap + q * w.gw / 2, y: w.y }); const c = Math.min(w.chew, 150 * dt); w.chew -= c; w.gw += c; } // Chip takes a bite out of both sides
       w.y += w.v * d_; const near = Math.abs(w.y - p.y), shut = x => Math.abs(x - w.gap) > w.gw / 2 - this.r + 3;
       if (how && !rev || giant) { if (near < 13 + (giant ? 16 : 3) && shut(p.x)) this.kill(w, how, 6); } if (twin && !w.gone && near < 24 && shut(twin.x)) this.kill(w, 'mirror', 6);
       if (cut.length && !w.gone && cut.some(q => Math.abs(q.y - w.y) < 8 && shut(q.x))) this.kill(w, 'ribbon', 6); if (w.gone) continue;
-      if (near < 13 && shut(p.x)) hit(w); if (!w.done && w.y > p.y + 13) { w.done = true; this.add(10); this.ev.push({ k: 'through' }); }
+      if (this.hide && near < 24 && shut(p.x)) { this.kill(w, 'pal', 5); continue; } if (near < 13 && shut(p.x)) hit(w); if (!w.done && w.y > p.y + 13) { w.done = true; this.add(10); this.ev.push({ k: 'through' }); }
     }
     this.walls = this.walls.filter(w => !w.gone && w.y < H + 20);
 
@@ -353,16 +357,15 @@ class Drift {
     this.booms = this.booms.filter(b => !b.gone && b.t < b.T + 0.3);
 
     for (const s of this.stars) { s.t += dt; if (Math.hypot(s.x - p.x, s.y - p.y) < 26 + (giant ? 14 : 0)) { s.got = true; if (s.small) { this.coin(1); this.add(2); const left = this.stars.filter(q => q.row === s.row && !q.got).length, full = !left && !this['lost' + s.row]; if (full) this.coin(4); this.ev.push({ k: 'coin', x: s.x, y: s.y, n: 6 - left, full }); continue; }
-      this.coin(3); this.mult = Math.min(9, this.mult + 1); this.add(5); this.ev.push({ k: 'star', x: s.x, y: s.y, n: this.mult }); if (this.les && this.les.n === 2) this.win();
-      if (this.pal === 'puff') { this.ev.push({ k: 'help', x: s.x, y: s.y, R: 150 }); for (const d of this.darts) if (Math.hypot(d.x - s.x, d.y - s.y) < 150) this.kill(d, 'pal', 5); for (const b of this.booms) if (!b.done && Math.hypot(b.x - s.x, b.y - s.y) < 150) this.kill(b, 'pal', 5); this.darts = this.darts.filter(d => !d.gone); this.booms = this.booms.filter(b => !b.gone); } } }
+      this.coin(3); this.mult = Math.min(9, this.mult + 1); this.add(5); this.ev.push({ k: 'star', x: s.x, y: s.y, n: this.mult }); if (this.les && this.les.n === 2) this.win(); } }
     this.stars = this.stars.filter(s => { if (s.got) return false; if (s.t < 6 || s.stay) return true; if (s.small) this['lost' + s.row] = 1; return false; });
-    if (!by) return;
+    if (!by) return; if (this.demo) { this.grace = 1; if (!this.shield) return; }
     if (this.les) { this.grace = 1; this.les.oops = 1.6; this.darts = []; this.ev.push({ k: 'oops', x: p.x, y: p.y }); return; } // in the practice you only learn
     if (this.shield) { const lv = this.level('shield') || 0, R = 130 + 15 * lv; this.shield = 0; this.grace = 1.1 + 0.2 * lv; this.ev.push({ k: 'saved', x: p.x, y: p.y }); for (const d of this.darts) if (Math.hypot(d.x - p.x, d.y - p.y) < R) this.kill(d, 'shield', 5); for (const w of this.walls) if (Math.abs(w.y - p.y) < 70) this.kill(w, 'shield', 5); for (const b of this.booms) if (!b.done && Math.hypot(b.x - p.x, b.y - p.y) < R) this.kill(b, 'shield', 5); for (const k of ['darts', 'walls', 'booms']) this[k] = this[k].filter(o => !o.gone); }
     else { this.over = true; this.by = by; this.score = Math.floor(this.score); this.ev.push({ k: 'over', x: p.x, y: p.y }); }
   }
 }
-if (typeof module !== 'undefined') module.exports = { POWER, clamp, Drift, ORBS, KEYS, LEVELS, MODES, PALS, PKEYS, LESSONS };
+if (typeof module !== 'undefined') module.exports = { POWER, clamp, Drift, ORBS, KEYS, LEVELS, MODES, PALS, PKEYS, GONE, QUESTS, LESSONS };
 
 
 /* All music and effects. Instruments are drawn once into small buffers (in slices, from the first frames on), so a note costs two nodes.
@@ -705,7 +708,7 @@ const Uni = (() => {
   let P = [], waves = [], rings = [], cracks = [], ticks = [], trail = [], snap = [], fern = null, flip = null, line = 0, thump = 9, dieT = 9;
   let past = new WeakMap(), dive = 0; // dive: when you went under water (-1: just now)
   let small = 0, boltAt = 9, gulpAt = 9, lamp = 0;
-  function reset() { G = null; T = 0; lt = -1; small = lamp = vx = vy = zoom = zv = bump = gulp = walked = twinT = line = 0; shieldT = thump = dieT = 9; bite = 0; P = []; waves = []; rings = []; cracks = []; ticks = []; trail = []; snap = []; orbNow = []; fern = flip = null; dive = 0; past = new WeakMap(); if (V.W) { bergArt(); paperArt(); planet(); } }
+  function reset() { G = null; T = 0; lt = -1; small = lamp = vx = vy = zoom = zv = bump = gulp = walked = twinT = line = 0; shieldT = thump = dieT = 9; P = []; waves = []; rings = []; cracks = []; ticks = []; trail = []; snap = []; orbNow = []; fern = flip = null; dive = 0; past = new WeakMap(); if (V.W) { bergArt(); paperArt(); planet(); } }
 
   // ---------- expensive art is painted once ----------
   let size = ''; const box = {};
@@ -785,8 +788,8 @@ const Uni = (() => {
     case 'near': ticks.push({ a: e.a, t: 0 }); bump = min(1, bump + 0.4); break;
     case 'star': bump = 1; wave(e.x, e.y, L.you, 74, 7, 0.45); spray(9, e.x, e.y, 300, { k: 'coin', l: 0.6, r: 6, c: L.you, fr: 2, sp: 14, gy: key === 'slow' ? -90 : 500 }); break;
     case 'coin': bump = min(1, bump + 0.35); wave(e.x, e.y, '#ffd75a', 26, 4, 0.25); if (e.full) add({ k: 'num', s: '+5', x: p.x, y: p.y - 26, vx: 0, vy: -46, l: 0.8, r: 19, c: L.ink }); break;
-    case 'guard': bite = 1; shieldT = 0; wave(g.mate.x, g.mate.y, WHITE, 44, 5, 0.35); wave(e.x, e.y, L.you, 120, 12, 0.5); break; // Kit brings a new shield
-    case 'help': if (e.num) add({ k: 'num', s: e.num, x: p.x, y: p.y - 26, vx: 0, vy: -46, l: 0.8, r: 19, c: L.ink }); bite = 1; wave(e.x, e.y, WHITE, e.R || 44, e.R ? 12 : 5, 0.35); break;
+    case 'trick': { const k = e.pal; if (e.R) wave(e.x, e.y, WHITE, e.R || 60, e.R > 100 ? 18 : 8, 0.45); else wave(e.x, e.y, WHITE, k === 'zip' ? 54 : 36, 5, 0.32); bump = 1; break; }
+    case 'bounce': wave(e.x, e.y, WHITE, 26, 4, 0.22); break;
     case 'good': bump = 1; wave(e.x, e.y, WHITE, 70, 7, 0.45); break;
     case 'learned': wave(e.x, e.y, WHITE, V.W * 0.8, 12, 0.6); break;
     case 'oops': wave(e.x, e.y, INK, 90, 10, 0.5); spray(10, e.x, e.y, 300, { k: 'dot', l: 0.5, r: 6, c: WHITE, fr: 3 }); break;
@@ -996,9 +999,9 @@ const Uni = (() => {
     // twin: the same dot on the other side, tied to you by light
     if (g.twin) { const q = g.twin, k = ease(twinT), x = lerp(p.x, q.x, k), y = lerp(p.y, q.y, k); strip(0.26, R * 1.4, C, 1.5, 'u', 'v'); X.strokeStyle = WHITE; X.lineCap = 'round'; X.globalAlpha = 0.55 + 0.45 * line; X.lineWidth = 1.6 + line * 4; X.beginPath(); X.moveTo(p.x, p.y); X.lineTo(x, y); X.stroke(); X.globalAlpha = 1; X.fillStyle = WHITE; for (const o of [0, 0.5]) { const u = (t * 0.7 + o) % 1; disc(lerp(p.x, x, u), lerp(p.y, y, u), 2.6); } X.fillStyle = C; disc(x, y, R); X.fillStyle = L.bg; disc(x, y, R * 0.56); X.fillStyle = C; disc(x, y, R * 0.26); }
     // dot
-    X.globalAlpha = blink; if (big > 0.25) giant(p.x, p.y, R, C, t, g); else { if (g.on.ribbon > 0) { X.fillStyle = 'rgba(80,50,30,.18)'; disc(p.x + 2, p.y + 6, R + 5); X.fillStyle = WHITE; disc(p.x, p.y, R + 5); } if (key === 'ice') { X.fillStyle = WHITE; disc(p.x, p.y, R + 4); } X.fillStyle = C; const sp = hypot(vx, vy), q = min(0.16, sp / 6000); X.beginPath(); X.ellipse(p.x, p.y, R * (1 + q), R * (1 - q), atan2(vy, vx), 0, TAU); X.fill(); } X.globalAlpha = 1;
+    let wide = 0; X.globalAlpha = blink; if (g.pal) { if (key === 'giant' && big > 0.25) { X.fillStyle = '#e79500'; X.beginPath(); X.ellipse(p.x, p.y + R * 0.62, R, R * 0.6, 0, 0, TAU); X.fill(); } wide = hero(g, p.x, p.y, big > 0.25 ? R * 0.8 : R, t, blink < 1 ? 1.6 : 1); } else if (big > 0.25) giant(p.x, p.y, R, C, t, g); else { if (g.on.ribbon > 0) { X.fillStyle = 'rgba(80,50,30,.18)'; disc(p.x + 2, p.y + 6, R + 5); X.fillStyle = WHITE; disc(p.x, p.y, R + 5); } if (key === 'ice') { X.fillStyle = WHITE; disc(p.x, p.y, R + 4); } X.fillStyle = C; const sp = hypot(vx, vy), q = min(0.16, sp / 6000); X.beginPath(); X.ellipse(p.x, p.y, R * (1 + q), R * (1 - q), atan2(vy, vx), 0, TAU); X.fill(); } X.globalAlpha = 1;
     // shield: three plates
-    let out = R + 5; if (g.shield) { const k = spring(clamp(shieldT * 2.6, 0, 1)), q = out + 5 + (1 - k) * 60 + sin(t * 4) * 0.8; X.fillStyle = C; X.globalAlpha = 0.16 * clamp(k, 0, 1); disc(p.x, p.y, q); X.globalAlpha = clamp(k, 0, 1); X.strokeStyle = C; X.lineCap = 'round'; for (let i = 0; i < 3; i++) { const a = t * 1.5 + i * TAU / 3; ring(p.x, p.y, q, 4.5, a - 0.78, a + 0.78); } X.globalAlpha = 1; out = R + 14; }
+    let out = max(R + 5, wide + 7); out += charge(g, out, C, t); if (g.shield) { const k = spring(clamp(shieldT * 2.6, 0, 1)), q = out + 5 + (1 - k) * 60 + sin(t * 4) * 0.8; X.fillStyle = C; X.globalAlpha = 0.16 * clamp(k, 0, 1); disc(p.x, p.y, q); X.globalAlpha = clamp(k, 0, 1); X.strokeStyle = C; X.lineCap = 'round'; for (let i = 0; i < 3; i++) { const a = t * 1.5 + i * TAU / 3; ring(p.x, p.y, q, 4.5, a - 0.78, a + 0.78); } X.globalAlpha = 1; out += 9; }
     if (g.mult > 1) { X.fillStyle = C; for (let i = 1; i < g.mult; i++) { const a = -t * 2.4 + i / (g.mult - 1) * TAU; disc(p.x + cos(a) * (out + 6), p.y + sin(a) * (out + 6), 2.7); } out += 9; }
     // time left
     X.lineCap = 'round'; let i = 0; for (const k in g.on) { const left = g.on[k]; if (!(left > 0)) continue; const f = clamp(left / ((g.full && g.full[k]) || (ORBS[k] && ORBS[k].d) || 5), 0, 1), q = out + 9 + i++ * 8; X.strokeStyle = C; const end = left < 1.2 && floor(left * 5) % 2 === 0; X.globalAlpha = end ? 0.9 : 0.20; ring(p.x, p.y, q, end ? 7 : 4); if (!end) { X.globalAlpha = 1; ring(p.x, p.y, q, 4, UP, UP + TAU * f); } } X.globalAlpha = 1;
@@ -1055,21 +1058,29 @@ const Uni = (() => {
   /** Coins you collect. Big ones wait inside a ring that runs out, small ones come in rows. */
   function stars(g, key, t) { const c = look(key).you, rim = key === 'giant' ? '#5a22d8' : key === 'ribbon' ? '#e2306f' : key === 'reverse' ? INK : key === 'tiny' || key === 'hole' ? c : WHITE; X.lineCap = 'round'; for (const s of g.stars) { const k = spring(s.t * 4) * (s.stay ? 1 : clamp((6 - s.t) * 2, 0, 1)); if (k <= 0) continue; if (s.small) { chip(s.x, s.y + sin(t * 5 + s.x * 0.03) * 2, 8 * k, sin(t * 3 + s.x * 0.02) * 0.7, rim); continue; } chip(s.x, s.y, 15 * k * (1 + 0.06 * sin(s.t * 6)), sin(s.t * 2.6) * 0.6, rim); if (s.stay) continue; X.strokeStyle = c; X.globalAlpha = 0.6; ring(s.x, s.y, 26 * k, 2.5, UP, UP + TAU * clamp(1 - s.t / 6, 0, 1)); X.globalAlpha = 1; }
     if (g.les && g.les.spot) { const s = g.les.spot, k = spring(s.t * 3); X.strokeStyle = WHITE; X.setLineDash([9, 8]); X.lineDashOffset = -t * 22; ring(s.x, s.y, (30 + 2.5 * sin(t * 5)) * k, 4); X.setLineDash([]); X.globalAlpha = 0.25; X.fillStyle = WHITE; disc(s.x, s.y, 22 * k); X.globalAlpha = 1; } }
-  /** The friend that flies with you. Under danger, so it never hides any. */
-  let bite = 0; function mate(g, t, dt) { if (!g.pal || g.over) return; bite = max(0, bite - dt * 2.4); const m = g.mate, dx = g.p.x - m.x, dy = g.p.y - m.y, d = hypot(dx, dy) || 1, k = min(1, g.t * 3); Pal.draw(g.pal, m.x, m.y + sin(t * 3.4) * 3, 11.5 * spring(k) * (1 + bite * 0.5), { t, lx: dx / d, ly: dy / d, bite }); }
+  /** What the trick of your character leaves on the ground: a melting trail, a thread, a ghost of you. Under danger, so it never hides any. */
+  function mate(g, t) { const k = g.pal, p = g.p, P = g.path; if (!k || g.over) return; const c = Pal.ink(k); X.lineCap = X.lineJoin = 'round';
+    if (k === 'lull' && P.length > 3) { for (const [w, col, a] of [[27, WHITE, 0.9], [20, '#7fe3d6', 1]]) { X.globalAlpha = a; X.fillStyle = col; X.beginPath(); for (let i = 0; i < P.length; i += 1) { const z = min(1, (P[i].t - (g.t - 1.9)) / 0.5), r = w / 2 * clamp(z, 0, 1); X.moveTo(P[i].x + r, P[i].y); X.arc(P[i].x, P[i].y, r, 0, TAU); } X.fill(); } X.globalAlpha = 1; }
+    if (k === 'kit') { const Q = P.filter(q => g.t - q.t < 2.2); if (Q.length > 2) for (const [w, col] of [[7, WHITE], [3.6, '#ff5c8a']]) { X.strokeStyle = col; X.lineWidth = w; X.beginPath(); Q.forEach((q, i) => X[i ? 'lineTo' : 'moveTo'](q.x, q.y)); X.stroke(); } if (g.loop) { const z = g.loop.t / 0.45; X.beginPath(); g.loop.Q.forEach((q, i) => X[i ? 'lineTo' : 'moveTo'](q.x, q.y)); X.closePath(); X.globalAlpha = 0.55 * (1 - z); X.fillStyle = WHITE; X.fill(); X.globalAlpha = 1 - z; X.strokeStyle = '#ff5c8a'; X.lineWidth = 6; X.stroke(); X.globalAlpha = 1; } }
+    if (k === 'wisp' && g.echo) { X.globalAlpha = 0.6; Pal.draw('wisp', g.echo.x, g.echo.y, 15, { t: t + 2, lx: sin(t), edge: 0.2 }); X.globalAlpha = 1; }
+    if (g.tongue) { const q = g.tongue, z = sin(clamp(q.t / 0.26, 0, 1) * PI), x = lerp(p.x, q.x, z), y = lerp(p.y, q.y, z); for (const [w, col] of [[10, WHITE], [5.5, '#ff4d7d']]) { X.strokeStyle = X.fillStyle = col; X.lineWidth = w; X.beginPath(); X.moveTo(p.x, p.y); X.lineTo(x, y); X.stroke(); disc(x, y, w * 0.85); } } void c; }
+  /** You, as a character. R: the size the dot would have. Returns how much room it takes. */
+  let faceX = 1; function hero(g, x, y, R, t, a) { const k = g.pal, up = k === 'zip' && g.act > 0 ? sin(g.act / 0.38 * PI) : 0, r = R * (k === 'puff' ? 1.15 + 0.6 * g.pw + (g.act > 0 ? 0.5 : 0) : 1.5) * (1 + up * 0.55), sp = hypot(vx, vy); if (abs(vx) > 60) faceX = vx > 0 ? 1 : -1; if (up) { X.fillStyle = 'rgba(12,12,16,.28)'; X.beginPath(); X.ellipse(x, y + 6 + up * 16, r * 0.8, r * 0.34, 0, 0, TAU); X.fill(); }
+    X.save(); X.translate(x, y - up * 12); if (faceX < 0 && (k === 'zip' || k === 'lull' || k === 'mix')) X.scale(-1, 1); X.globalAlpha = Math.min(1, X.globalAlpha * a); Pal.draw(k, 0, 0, r, { t, edge: 0.2, lx: clamp(vx / 260, -1, 1) * (faceX < 0 && (k === 'zip' || k === 'lull' || k === 'mix') ? -1 : 1), ly: clamp(vy / 260, -1, 1), bite: k === 'nib' ? (g.act > 0 ? 1 : g.pw) : 0, hide: g.hide }); X.restore(); void sp; return r; }
+  /** How full the trick is: a ring that closes, and beats softly once it is ready. */
+  function charge(g, q, C, t) { if (g.pal === 'lull' || g.pal === 'wisp' || !g.pal) return 0; const full = g.pw >= 1; X.lineCap = 'round'; X.strokeStyle = C; X.globalAlpha = 0.22; ring(g.p.x, g.p.y, q, 3.5); X.globalAlpha = 1; if (g.pw > 0.02) ring(g.p.x, g.p.y, q + (full ? sin(t * 7) * 0.9 : 0), full ? 4.5 : 3.5, UP, UP + TAU * g.pw); return 8; }
 
   return { look, back, under, danger, you, over, fx, sign, orb, reset, coin, chip, mate };
 })();
 
 
-/* The friends: sixteen small creatures. The shape of each one tells what it does. Flat colour, a white edge like a sticker, so they are never taken for danger. */
+/* The characters you can play as: eight small creatures and the plain dot. The shape of each one tells what it does. Flat colour, a white edge like a sticker, so they are never taken for danger. */
 const Pal = (() => {
   const { sin, cos, PI, abs, min } = Math;
-  const INKS = { tug: ['#e8352e', '#4a66ff'], nib: ['#7a3df0', '#c3f03f'], lull: ['#17a2a2', '#ffc7d4'], trey: ['#22a35a', '#ffd23e'], tank: ['#5e7d2c', '#ffb37a'], puff: ['#ff8a1f', '#1b4fa8'], penny: ['#ff7fa6', '#27256b'], dawn: ['#2c6bff', '#ffb01f'] }; // the creature, the colour behind it on its own page
-  Object.assign(INKS, { zip: ['#25b8ee', '#d81e4a'], nut: ['#ea6a22', '#0e5f4c'], chip: ['#97561f', '#8fdcff'], hoot: ['#7a2f6b', '#ff9a76'], wisp: ['#5fe0b8', '#5a2bd0'], bub: ['#ee3f34', '#7ce8d6'], mix: ['#2fc862', '#123a47'], kit: ['#ffc42e', '#c81866'] });
-  const SIDE = { chip: -0.17, kit: 0.2, nut: 0.08 }; // tails are long: this puts the whole picture in the middle
+  const INKS = { dot: ['#ffffff', '#f4452a'], zip: ['#25b8ee', '#d81e4a'], nib: ['#7a3df0', '#c3f03f'], tank: ['#5e7d2c', '#ffb37a'], lull: ['#17a2a2', '#ffc7d4'], puff: ['#ff8a1f', '#2f6fe0'], mix: ['#2fc862', '#2f86b8'], wisp: ['#5fe0b8', '#7a4cf0'], kit: ['#ffc42e', '#d6246f'] }; // the creature, the colour behind it on its own page
+  const SIDE = { kit: 0.2 }; // its tail is long: this puts the whole picture in the middle
   const SKIN = ['#2fd06a', '#d9e23c', '#ff7a3c', '#f2589e', '#38b6ff']; // the colours the chameleon goes through
-  /** o: t time, edge width of the white edge (in r), shade one flat colour for a creature you do not have yet, lx, ly where it looks (-1..1), bite 0..1 */
+  /** o: t time, edge width of the white edge (in r), shade one flat colour for a creature you do not have yet, lx, ly where it looks (-1..1), bite 0..1, hide: Tank is in its shell */
   function draw(k, x, y, r, o = {}) {
     const t = o.t || 0, lx = (o.lx || 0) * 0.09, ly = (o.ly || 0) * 0.07, blink = !o.shade && (t * 0.37 + k.length * 0.21 + k.charCodeAt(0) * 0.13) % 1 < 0.035, br = sin(t * 4 + k.charCodeAt(0)) * 0.025, edge = o.edge === undefined ? 0.2 : o.edge;
     let pass = 0; const C = INKS[k][0], c = v => o.shade || v;
@@ -1080,9 +1091,7 @@ const Pal = (() => {
     const smile = (a, b, s, color = INK) => { if (pass === 0 || o.shade) return; X.strokeStyle = color; X.lineWidth = s * 0.42; X.beginPath(); X.arc(a, b - s * 0.4, s, 0.45, PI - 0.45); X.stroke(); };
     X.save(); X.translate(x, y); X.scale(r * (1 + br), r * (1 - br)); X.lineCap = X.lineJoin = 'round'; X.translate(SIDE[k] || 0, 0);
     for (pass = edge > 0 && !o.shade ? 0 : 1; pass < 2; pass++) switch (k) {
-      case 'tug': { // a magnet, feet up in the air to catch coins
-        f(C, () => { X.moveTo(-0.92, -0.45); X.lineTo(-0.92, 0.02); X.arc(0, 0.02, 0.92, PI, 0, true); X.lineTo(0.92, -0.45); X.lineTo(0.42, -0.45); X.lineTo(0.42, -0.08); X.arc(0, -0.08, 0.42, 0, PI); X.lineTo(-0.42, -0.45); X.closePath(); });
-        for (const q of [-1, 1]) f('#e9eaf2', () => X.roundRect(q * 0.67 - 0.25, -0.92, 0.5, 0.5, 0.08)); eyes(0, 0.52, 0.27, 0.2); if (pass && !o.shade) { X.strokeStyle = C; X.lineWidth = 0.09; for (const q of [-1, 1]) { const s = (t * 1.2 + (q > 0 ? 0.5 : 0)) % 1; X.globalAlpha = 1 - s; X.beginPath(); X.arc(q * 0.67, -1.02 - s * 0.35, 0.16, PI + 0.4, -0.4); X.stroke(); X.globalAlpha = 1; } } break; }
+      case 'dot': f(C, () => el(0, 0, 0.86, 0.86)); break;
       case 'nib': { // nearly all mouth
         const m = 0.34 + 0.12 * sin(t * 3) + 0.17 * (o.bite || 0); f(C, () => el(0, 0, 0.98, 0.94)); f(C, () => { X.moveTo(-0.72, -0.55); X.lineTo(-0.62, -1.12); X.lineTo(-0.2, -0.85); X.closePath(); X.moveTo(0.72, -0.55); X.lineTo(0.62, -1.12); X.lineTo(0.2, -0.85); X.closePath(); });
         if (pass && !o.shade) { X.save(); X.beginPath(); X.ellipse(0, 0.32, 0.68, m, 0, 0, TAU); X.fillStyle = '#2a0b5c'; X.fill(); X.clip(); X.fillStyle = '#ff6d8a'; X.beginPath(); X.ellipse(0, 0.3 + m, 0.4, m * 0.75, 0, 0, TAU); X.fill(); X.fillStyle = WHITE; X.beginPath(); for (let i = -2; i <= 2; i++) { X.moveTo(i * 0.27 - 0.14, 0.24 - m); X.lineTo(i * 0.27 + 0.14, 0.24 - m); X.lineTo(i * 0.27, 0.5 - m + 0.06); X.closePath(); } X.fill(); X.restore(); } eyes(0, -0.42, 0.33, 0.22); break; }
@@ -1090,45 +1099,19 @@ const Pal = (() => {
         f(C, () => { X.moveTo(-1.12, 0.86); X.quadraticCurveTo(-0.9, 0.42, -0.3, 0.42); X.lineTo(0.34, 0.42); X.quadraticCurveTo(0.42, -0.1, 0.78, -0.12); X.quadraticCurveTo(1.2, -0.08, 1.16, 0.4); X.quadraticCurveTo(1.12, 0.86, 0.7, 0.86); X.closePath(); });
         for (const q of [0.62, 1.0]) { l(C, 0.12, () => { X.moveTo(q, 0); X.lineTo(q + (q - 0.8) * 0.4, -0.42); }); f(WHITE, () => el(q + (q - 0.8) * 0.4, -0.48, 0.19, 0.19)); if (pass && !o.shade) { X.fillStyle = INK; X.beginPath(); X.arc(q + (q - 0.8) * 0.4 + lx * 0.7, -0.48 + ly, blink ? 0.03 : 0.1, 0, TAU); X.fill(); } }
         f('#ff8d5c', () => el(-0.28, -0.12, 0.74, 0.74)); if (pass && !o.shade) { X.strokeStyle = '#b8401f'; X.lineWidth = 0.13; X.beginPath(); for (let i = 0; i <= 44; i++) { const a = i / 44 * PI * 3.6 + 0.6, q = 0.05 + i / 44 * 0.5; X.lineTo(-0.28 + cos(a) * q, -0.12 + sin(a) * q); } X.stroke(); X.strokeStyle = INK; X.lineWidth = 0.08; X.beginPath(); X.arc(0.86, 0.34, 0.15, 0.3, PI - 0.6); X.stroke(); } break; }
-      case 'trey': { // three leaves
-        l('#137a40', 0.16, () => { X.moveTo(0, 0.4); X.quadraticCurveTo(0.05, 0.85, 0.34, 1.08); });
-        for (const a of [-PI / 2, PI * 0.12, PI * 0.88]) f(a < -1 ? C : '#2fbd6c', () => { const w = sin(t * 2.4 + a) * 0.03, ax = cos(a + w), ay = sin(a + w), p = (u, v) => [ax * u - ay * v, ay * u + ax * v]; X.moveTo(0, 0); let A = p(0.35, -0.72), B = p(1.12, -0.72), D = p(0.92, 0); X.bezierCurveTo(...A, ...B, ...D); A = p(1.12, 0.72); B = p(0.35, 0.72); X.bezierCurveTo(...A, ...B, 0, 0); });
-        f(C, () => el(0, 0.02, 0.52, 0.5)); eyes(0, -0.06, 0.22, 0.17); smile(0, 0.24, 0.15, '#0b4f29'); break; }
       case 'tank': { // the shell is the shield
-        for (const q of [-1, 1]) f('#9bc04a', () => el(q * 0.62, 0.72, 0.25, 0.2)); f('#9bc04a', () => el(0, -0.72, 0.44, 0.4)); f(C, () => { X.moveTo(0, -0.5); X.quadraticCurveTo(0.5, -0.5, 0.92, -0.34); X.quadraticCurveTo(1.0, 0.55, 0, 1.0); X.quadraticCurveTo(-1.0, 0.55, -0.92, -0.34); X.quadraticCurveTo(-0.5, -0.5, 0, -0.5); });
-        if (pass && !o.shade) { X.strokeStyle = '#3c5417'; X.lineWidth = 0.1; X.beginPath(); for (let i = 0; i <= 6; i++) X.lineTo(cos(i * PI / 3) * 0.36, 0.16 + sin(i * PI / 3) * 0.34); X.moveTo(-0.36, 0.16); X.lineTo(-0.82, 0.1); X.moveTo(0.36, 0.16); X.lineTo(0.82, 0.1); X.moveTo(-0.18, 0.46); X.lineTo(-0.3, 0.76); X.moveTo(0.18, 0.46); X.lineTo(0.3, 0.76); X.moveTo(-0.18, -0.13); X.lineTo(-0.28, -0.4); X.moveTo(0.18, -0.13); X.lineTo(0.28, -0.4); X.stroke(); } eyes(0, -0.8, 0.18, 0.15); break; }
+        for (const q of [-1, 1]) f('#9bc04a', () => el(q * 0.62, 0.72, 0.25, 0.2)); if (!o.hide) f('#9bc04a', () => el(0, -0.72, 0.44, 0.4)); f(C, () => { X.moveTo(0, -0.5); X.quadraticCurveTo(0.5, -0.5, 0.92, -0.34); X.quadraticCurveTo(1.0, 0.55, 0, 1.0); X.quadraticCurveTo(-1.0, 0.55, -0.92, -0.34); X.quadraticCurveTo(-0.5, -0.5, 0, -0.5); });
+        if (pass && !o.shade) { X.strokeStyle = '#3c5417'; X.lineWidth = 0.1; X.beginPath(); for (let i = 0; i <= 6; i++) X.lineTo(cos(i * PI / 3) * 0.36, 0.16 + sin(i * PI / 3) * 0.34); X.moveTo(-0.36, 0.16); X.lineTo(-0.82, 0.1); X.moveTo(0.36, 0.16); X.lineTo(0.82, 0.1); X.moveTo(-0.18, 0.46); X.lineTo(-0.3, 0.76); X.moveTo(0.18, 0.46); X.lineTo(0.3, 0.76); X.moveTo(-0.18, -0.13); X.lineTo(-0.28, -0.4); X.moveTo(0.18, -0.13); X.lineTo(0.28, -0.4); X.stroke(); } if (!o.hide) eyes(0, -0.8, 0.18, 0.15); break; }
       case 'puff': { // a round fish full of air
         const z = 0.05 * sin(t * 2.6); for (const q of [-1, 1]) f('#ffd23e', () => { X.moveTo(q * 0.7, 0.1); X.quadraticCurveTo(q * 1.2, -0.5, q * 1.52, -0.3); X.quadraticCurveTo(q * 1.36, 0, q * 1.56, 0.42); X.quadraticCurveTo(q * 1.2, 0.6, q * 0.7, 0.3); X.closePath(); }); f('#d9610a', () => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.13, q = 1.16 + z; X.moveTo(cos(a - 0.17) * 0.8, sin(a - 0.17) * 0.8); X.lineTo(cos(a) * q, sin(a) * q); X.lineTo(cos(a + 0.17) * 0.8, sin(a + 0.17) * 0.8); X.closePath(); } }); f(C, () => el(0, 0, 0.86, 0.86));
         if (pass && !o.shade) { X.save(); X.beginPath(); X.arc(0, 0, 0.86, 0, TAU); X.clip(); X.fillStyle = '#ffe3b8'; X.beginPath(); X.ellipse(0, 0.74, 0.78, 0.5, 0, 0, TAU); X.fill(); X.restore(); X.fillStyle = '#e8483a'; X.beginPath(); X.ellipse(0, 0.3, 0.24, 0.17, 0, 0, TAU); X.fill(); X.fillStyle = '#7a1c12'; X.beginPath(); X.ellipse(0, 0.3, 0.12, 0.07, 0, 0, TAU); X.fill(); } eyes(0, -0.16, 0.42, 0.24); break; }
-      case 'penny': { // a pig with a slot in its head
-        for (const q of [-1, 1]) f('#ee5a88', () => { X.moveTo(q * 0.36, -0.66); X.lineTo(q * 0.86, -1.02); X.lineTo(q * 0.86, -0.3); X.closePath(); }); for (const q of [-1, 1]) f('#ee5a88', () => X.roundRect(q * 0.48 - 0.17, 0.6, 0.34, 0.42, 0.1)); f(C, () => el(0, 0.04, 0.98, 0.82));
-        if (pass && !o.shade) { X.fillStyle = '#a8214f'; X.beginPath(); X.roundRect(-0.24, -0.66, 0.48, 0.12, 0.06); X.fill(); X.fillStyle = '#ffc0d3'; X.beginPath(); X.ellipse(lx * 0.6, 0.24, 0.36, 0.26, 0, 0, TAU); X.fill(); X.fillStyle = '#a8214f'; for (const q of [-1, 1]) { X.beginPath(); X.ellipse(q * 0.13 + lx * 0.6, 0.24, 0.06, 0.1, 0, 0, TAU); X.fill(); } } eyes(0, -0.18, 0.44, 0.18); break; }
-      case 'dawn': { // the bird that is up first
-        const w = sin(t * 9) * 0.22; f('#ff4b3a', () => { el(-0.24, -0.92, 0.18, 0.22); el(0.02, -1.02, 0.18, 0.24); el(0.27, -0.92, 0.16, 0.2); }); for (const q of [-1, 1]) f('#1a49c4', () => { X.moveTo(q * 0.62, -0.1); X.quadraticCurveTo(q * 1.3, -0.35 + w, q * 1.24, 0.2 + w); X.quadraticCurveTo(q * 1.05, 0.52, q * 0.6, 0.45); X.closePath(); }); f(C, () => el(0, 0.06, 0.8, 0.88));
-        if (pass && !o.shade) { X.fillStyle = '#bcd2ff'; X.beginPath(); X.ellipse(0, 0.56, 0.44, 0.34, 0, 0, TAU); X.fill(); } f('#ffb01f', () => { X.moveTo(-0.2 + lx, 0.02); X.lineTo(0.2 + lx, 0.02); X.lineTo(lx, 0.36); X.closePath(); }); eyes(0, -0.26, 0.29, 0.21); break; }
       case 'zip': { // a rabbit in full leap, already on its way
         const g = sin(t * 5) * 0.12, ear = sin(t * 5 + 1) * 0.06; f('#8fe0fb', () => el(-0.96, 0.02, 0.25, 0.25)); f('#1590c4', () => { el(-0.78, 0.58 + g * 0.4, 0.5, 0.17, -0.55 + g); el(0.58, 0.46, 0.46, 0.15, -0.22 - g); });
         f('#1590c4', () => el(0.14, -0.86, 0.66, 0.17, 0.78 + ear)); f(C, () => { el(-0.2, 0.2, 0.8, 0.5, -0.18); el(-0.1, -0.62, 0.7, 0.19, 0.42 + ear); el(0.58, -0.14, 0.5, 0.46); });
         if (pass && !o.shade) { X.fillStyle = '#ffd0dc'; X.beginPath(); X.ellipse(-0.2, -0.665, 0.42, 0.075, 0.42 + ear, 0, TAU); X.fill(); X.fillStyle = '#ff5c8a'; X.beginPath(); X.ellipse(1.0, -0.04, 0.09, 0.07, 0, 0, TAU); X.fill(); } eyes(0.66, -0.2, 0.21, 0.18); break; }
-      case 'nut': { // the tail is bigger than the squirrel
-        const w = sin(t * 2.2) * 0.05; f('#ff9a4a', () => { X.moveTo(0.1, 0.96); X.bezierCurveTo(-1.0, 1.1, -1.4, 0.3, -1.22 + w, -0.45); X.bezierCurveTo(-1.08 + w, -1.2, -0.2 + w, -1.35, -0.06 + w, -0.82); X.bezierCurveTo(0.02 + w, -0.5, -0.36 + w, -0.36, -0.48 + w, -0.56); X.bezierCurveTo(-0.62, -0.2, -0.3, 0.1, 0.1, 0.2); X.closePath(); });
-        f(C, () => { X.moveTo(0.26, -0.5); X.lineTo(0.2, -1.08); X.lineTo(0.66, -0.66); X.closePath(); el(0.28, 0.42, 0.46, 0.56); el(0.54, -0.3, 0.54, 0.43); el(0.46, 0.92, 0.46, 0.14); }); if (pass && !o.shade) { X.fillStyle = '#ffe3c0'; X.beginPath(); X.ellipse(0.42, 0.45, 0.26, 0.36, 0, 0, TAU); X.fill(); X.fillStyle = INK; X.beginPath(); X.ellipse(1.04, -0.2, 0.09, 0.075, 0, 0, TAU); X.fill(); }
-        f('#ffc928', () => { X.moveTo(0.64, 0.36); X.lineTo(1.16, 0.36); X.quadraticCurveTo(1.16, 0.72, 0.9, 0.86); X.quadraticCurveTo(0.64, 0.72, 0.64, 0.36); X.closePath(); }); f('#8a4a12', () => { X.moveTo(0.58, 0.4); X.quadraticCurveTo(0.6, 0.14, 0.9, 0.14); X.quadraticCurveTo(1.2, 0.14, 1.22, 0.4); X.closePath(); }); l('#c44f10', 0.16, () => { X.moveTo(0.34, 0.3); X.quadraticCurveTo(0.44, 0.62, 0.74, 0.58); }); eyes(0.58, -0.36, 0.21, 0.19); break; }
-      case 'chip': { // two big teeth and a flat tail
-        const j = 0.06 * abs(sin(t * 5)) * (sin(t * 0.9) > 0 ? 1 : 0) + 0.12 * (o.bite || 0); f('#5d3110', () => el(0.98, 0.12 + sin(t * 2.5) * 0.04, 0.34, 0.68, 0.42)); if (pass && !o.shade) { X.strokeStyle = '#97561f'; X.lineWidth = 0.07; X.beginPath(); for (const [a, b, d, e] of [[0.86, -0.3, 1.3, 0.0], [0.78, -0.02, 1.2, 0.3], [0.72, 0.26, 1.06, 0.52]]) { X.moveTo(a, b); X.lineTo(d, e); } X.stroke(); }
-        f(C, () => { for (const q of [-1, 1]) el(q * 0.52, -0.82, 0.2, 0.2); el(0, -0.36, 0.7, 0.56); el(0, 0.38, 0.78, 0.6); }); f('#5d3110', () => { for (const q of [-1, 1]) el(q * 0.42, 0.93, 0.3, 0.13); });
-        if (pass && !o.shade) { X.fillStyle = '#d99a58'; X.beginPath(); X.ellipse(0, 0.62, 0.46, 0.32, 0, 0, TAU); X.fill(); X.fillStyle = WHITE; X.beginPath(); X.roundRect(-0.27, 0.0 + j, 0.255, 0.5, 0.06); X.roundRect(0.015, 0.0 + j, 0.255, 0.5, 0.06); X.fill(); X.fillStyle = '#e9b57c'; X.beginPath(); for (const q of [-1, 1]) X.ellipse(q * 0.2, -0.03, 0.28, 0.22, 0, 0, TAU); X.fill(); X.fillStyle = '#2d1505'; X.beginPath(); X.ellipse(0, -0.2, 0.17, 0.11, 0, 0, TAU); X.fill(); } eyes(0, -0.48, 0.3, 0.18); break; }
-      case 'hoot': { // an owl with all the time in the world
-        l('#a8481f', 0.2, () => { X.moveTo(-1.08, 0.9); X.quadraticCurveTo(0, 0.8, 1.08, 0.92); }); f(C, () => { X.moveTo(-0.88, -1.06); X.quadraticCurveTo(-0.5, -0.7, 0, -0.72); X.quadraticCurveTo(0.5, -0.7, 0.88, -1.06); X.bezierCurveTo(1.02, -0.4, 1.0, 0.85, 0, 0.86); X.bezierCurveTo(-1.0, 0.85, -1.02, -0.4, -0.88, -1.06); X.closePath(); });
-        if (pass && !o.shade) { X.fillStyle = '#e9b3c9'; X.beginPath(); X.ellipse(0, 0.48, 0.42, 0.32, 0, 0, TAU); X.fill(); X.strokeStyle = C; X.lineWidth = 0.07; X.beginPath(); for (const [a, b] of [[-0.18, 0.4], [0.18, 0.4], [0, 0.56]]) { X.moveTo(a + 0.1, b); X.arc(a, b, 0.1, 0, PI); } X.stroke(); } f('#ffb52e', () => { for (const q of [-1, 1]) { el(q * 0.26 - 0.09, 0.84, 0.09, 0.12); el(q * 0.26 + 0.09, 0.84, 0.09, 0.12); } });
-        if (pass && !o.shade) { const lid = 0.34 + 0.24 * sin(t * 0.9); for (const q of [-1, 1]) { X.save(); X.fillStyle = '#ffcf4d'; X.beginPath(); X.arc(q * 0.4, -0.22, 0.44, 0, TAU); X.fill(); X.fillStyle = WHITE; X.beginPath(); X.arc(q * 0.4, -0.22, 0.35, 0, TAU); X.fill(); X.clip(); X.fillStyle = INK; X.beginPath(); X.arc(q * 0.39 + lx, -0.16 + ly, 0.2, 0, TAU); X.fill(); X.fillStyle = '#b765a4'; X.fillRect(q * 0.39 - 0.4, -0.6, 0.8, blink ? 0.7 : lid * 0.56); X.restore(); } X.fillStyle = '#ff7a2b'; X.beginPath(); X.moveTo(-0.13, -0.1); X.lineTo(0.13, -0.1); X.lineTo(0, 0.18); X.closePath(); X.fill(); } break; }
       case 'wisp': { // somebody under a sheet, arms up. Coloured and tall, never like the white ones that run from you
         const w = sin(t * 2.4) * 0.07, h = i => 0.94 + sin(t * 3 + i * 1.7) * 0.06; f(C, () => { X.moveTo(-0.92, h(0)); X.quadraticCurveTo(-0.6, 0.4, -0.7, 0.14); X.quadraticCurveTo(-1.16, 0.0, -1.2, -0.42 + w); X.quadraticCurveTo(-1.14, -0.7 + w, -0.9, -0.52 + w); X.quadraticCurveTo(-0.74, -0.36, -0.54, -0.46); X.bezierCurveTo(-0.52, -1.36, 0.52, -1.36, 0.54, -0.46); X.quadraticCurveTo(0.74, -0.36, 0.9, -0.52 - w); X.quadraticCurveTo(1.14, -0.7 - w, 1.2, -0.42 - w); X.quadraticCurveTo(1.16, 0.0, 0.7, 0.14); X.quadraticCurveTo(0.6, 0.4, 0.92, h(3)); X.quadraticCurveTo(0.66, 1.16, 0.32, h(2) - 0.14); X.quadraticCurveTo(0, 1.24, -0.32, h(1) - 0.14); X.quadraticCurveTo(-0.66, 1.16, -0.92, h(0)); X.closePath(); });
         if (pass && !o.shade) { X.strokeStyle = '#2bb089'; X.lineWidth = 0.08; X.beginPath(); X.moveTo(-0.3, 0.3); X.quadraticCurveTo(-0.24, 0.5, -0.32, 0.7); X.moveTo(0.3, 0.3); X.quadraticCurveTo(0.24, 0.5, 0.32, 0.7); X.stroke(); X.fillStyle = '#ff8fa8'; X.beginPath(); for (const q of [-1, 1]) X.ellipse(q * 0.36, -0.24, 0.11, 0.08, 0, 0, TAU); X.fill(); } eyes(0, -0.55, 0.21, 0.19); smile(0, -0.12, 0.15, '#0b5a44'); break; }
-      case 'bub': { // an octopus: nothing gets past without paying
-        const w = i => sin(t * 2.6 + i) * 0.07; for (const q of [-1, 1]) { l('#b9211d', 0.25, () => { X.moveTo(q * 0.2, 0.3); X.quadraticCurveTo(q * 0.12, 0.8, q * 0.32 + w(q), 1.0); }); l(C, 0.27, () => { X.moveTo(q * 0.42, 0.2); X.bezierCurveTo(q * 0.5, 0.8, q * 0.95, 1.05, q * 1.02, 0.62 + w(q + 2)); }); }
-        l(C, 0.26, () => { X.moveTo(-0.55, 0.1); X.bezierCurveTo(-0.9, 0.4, -1.3, 0.2, -1.14, -0.2 + w(5)); }); l(C, 0.26, () => { X.moveTo(0.55, 0.1); X.bezierCurveTo(0.95, 0.35, 1.3, 0.0, 1.08, -0.42 + w(4)); }); f('#ffc928', () => el(1.04, -0.68 + w(4), 0.26, 0.26)); if (pass && !o.shade) { X.fillStyle = '#ffe98f'; X.beginPath(); X.arc(1.04, -0.68 + w(4), 0.14, 0, TAU); X.fill(); }
-        f(C, () => { X.moveTo(-0.6, 0.36); X.bezierCurveTo(-0.6, 0.1, -0.84, -0.1, -0.84, -0.44); X.bezierCurveTo(-0.84, -1.42, 0.84, -1.42, 0.84, -0.44); X.bezierCurveTo(0.84, -0.1, 0.6, 0.1, 0.6, 0.36); X.quadraticCurveTo(0, 0.6, -0.6, 0.36); X.closePath(); }); if (pass && !o.shade) { X.fillStyle = '#ff8a76'; X.beginPath(); for (const [a, b, q] of [[-0.42, -0.84, 0.13], [-0.16, -0.98, 0.08]]) { X.moveTo(a + q, b); X.arc(a, b, q, 0, TAU); } X.fill(); } eyes(0, -0.2, 0.31, 0.23); smile(0, 0.2, 0.13, '#6b0d0b'); break; }
       case 'mix': { // never one colour for long
         const n = SKIN.length, u = o.shade ? 0 : t * 0.16, i = Math.floor(u) % n, z = u % 1, q = min(1, z * 1.6), A = o.shade ? C : mix(SKIN[i], SKIN[(i + 1) % n], q), B = o.shade ? C : mix(SKIN[(i + 2) % n], SKIN[(i + 3) % n], q);
         for (let j = 0; j < 3; j++) l(A, 0.25 - j * 0.045, () => { for (let v = 0; v <= 21; v++) { const h = (j * 20 + v) / 60, a = -0.75 + h * PI * 2.9, e = 0.6 - h * 0.47; X.lineTo(-0.86 + cos(a) * e, 0.36 + sin(a) * e); } });
@@ -1142,7 +1125,63 @@ const Pal = (() => {
     }
     X.restore();
   }
-  return { draw, bg: k => INKS[k][1] };
+  return { draw, ink: k => INKS[k][0], bg: k => INKS[k][1] };
+})();
+
+
+/* Small live scenes that show what an orb or a character does. They run on the real rules (Drift) with a finger that follows a path, so they can never show something the game does not do.
+   Places are in stage units: 0, 0 is the middle of the stage and 1 is almost its edge. path: [second, x, y]. at: [second, what happens]. */
+const Demo = (() => {
+  const TOP = Math.PI / 2, rain = (n, from, gap, v = 300) => Array.from({ length: n }, (_, i) => [from + i * gap, s => s.dart((hash(i * 3 + 1) - 0.5) * 1.8, -1.25, TOP + (hash(i + 9) - 0.5) * 0.3, v)]), drift = (list, v = 16) => [[0, s => list.forEach(([x, y], i) => s.dart(x, y, hash(i + 4) * 6.28, v))]];
+  const all = (n, r, v) => [[0, s => { for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.3; s.dart(Math.cos(a) * r, Math.sin(a) * r, a + Math.PI, v); } }]], on = k => [[0, s => { s.g.on[k] = s.g.full[k] = 99; s.g.last = k; s.g.boltT = 0.5; if (k === 'mirror') s.g.twin = { x: s.g.W - s.g.p.x, y: s.g.p.y }; }]];
+  const orb = k => [[0, s => s.g.orbs.push({ k, ...s.at(0, -0.15), t: 0.3, life: 1e9 })]];
+  const O = {
+    slow: { path: [[0, 0, 0.45], [1.1, -0.45, 0.3], [2.3, 0.35, 0.4], [3.5, -0.2, 0.55], [4.8, 0, 0.45]], at: [...on('slow'), ...rain(12, 0, 0.32, 420)] },
+    gold: { path: [[0, 0, 0.7], [0.7, -0.6, 0.35], [1.4, -0.3, -0.3], [2.1, 0.35, -0.55], [2.9, 0.65, 0.1], [3.8, 0.1, 0.4], [4.8, 0, 0.7]], at: [...on('gold'), ...drift([[-0.6, 0.3], [-0.5, 0], [-0.25, -0.35], [0.1, -0.5], [0.4, -0.6], [0.62, -0.2], [0.65, 0.15], [0.3, 0.35], [-0.05, 0.1]])] },
+    blast: { path: [[0, 0, 0.6], [0.9, 0, 0.55], [1.5, 0, -0.15], [4.2, 0, 0]], at: [...orb('blast'), ...all(12, 0.95, 30)] },
+    giant: { path: [[0, 0, 0.6], [0.8, -0.5, 0.2], [1.5, 0.1, -0.4], [2.2, 0.5, 0], [3.2, -0.2, 0.3], [4.6, 0, 0.6]], at: [...on('giant'), ...drift([[-0.5, 0.15], [-0.2, -0.25], [0.15, -0.45], [0.55, 0], [0.3, 0.25], [-0.25, 0.3]]), [1.7, s => s.wall(-1, 0.1, 0.5, 190)]] },
+    ice: { path: [[0, -0.5, 0.75], [1.1, -0.45, 0.7], [1.6, -0.62, 0.2], [2.2, -0.5, 0.5], [4.4, -0.45, 0.6]], at: [...on('ice'), [0, s => [[-0.62, 0.18], [-0.42, -0.08], [-0.12, -0.2], [0.18, -0.08], [0.42, 0.14], [0.66, -0.06], [0.7, -0.4], [0.46, -0.62], [0.12, -0.6]].forEach(([x, y], i) => s.dart(x, y, 1 + i * 0.7, 0.01))]] },
+    reverse: { chase: 1, path: [[0, -0.6, 0.6], [4.6, -0.6, 0.6]], at: [...on('reverse'), ...drift([[-0.1, 0.35], [0.4, 0.2], [0.35, 0.65], [-0.45, 0.05]], 60)] },
+    shield: { path: [[0, 0, 0.6], [0.8, 0, 0.5], [1.4, 0, -0.15], [4.6, 0, -0.1]], at: [...orb('shield'), [1.7, s => { s.g.grace = 0; s.dart(0, -1.25, TOP, 230); s.dart(-0.45, -1.2, TOP - 0.4, 200); s.dart(0.5, -1.25, TOP + 0.4, 200); }]] },
+    space: { path: [[0, 0, 0.1], [1.5, -0.12, 0], [3, 0.12, 0.1], [4.8, 0, 0.1]], at: [...on('space'), ...Array.from({ length: 10 }, (_, i) => [i * 0.36, s => { const a = i * 2.4; s.dart(Math.cos(a) * 1.15, Math.sin(a) * 1.15, a + Math.PI, 250); }])] },
+    mirror: { path: [[0, -0.5, 0.7], [0.7, -0.5, 0.65], [2.2, -0.5, -0.6], [3, -0.3, -0.5], [4.4, -0.5, 0.7]], at: [...on('mirror'), ...drift([[0.5, 0.35], [0.5, 0.05], [0.5, -0.25], [0.48, -0.52]], 4)] },
+    ribbon: { path: [[0, -0.75, 0.3], [0.9, -0.75, 0.25], [1.5, 0.75, 0.05], [2.4, 0.6, 0.6], [4.4, -0.75, 0.3]], at: [...on('ribbon'), [0.5, s => [-0.45, -0.15, 0.15, 0.45].forEach((x, i) => s.dart(x, -0.95 - (i % 2) * 0.12, TOP, 135))]] },
+    storm: { path: [[0, 0, 0.6], [1.4, -0.35, 0.1], [2.8, 0.35, -0.1], [4.8, 0, 0.6]], at: [...on('storm'), ...drift([[-0.6, -0.3], [-0.1, -0.4], [0.35, -0.5], [0.7, 0], [0.4, 0.4], [-0.6, 0.35], [0, 0.05]], 14)] },
+    tiny: { path: [[0, 0, 0.6], [1, 0.16, 0.5], [2.2, 0.12, 0.35], [4.8, 0, 0.6]], at: [...on('tiny'), [0, s => s.wall(-1, 0.14, 0.3, 135)], [1.6, s => { s.dart(-0.03, -1.2, TOP, 260); s.dart(0.3, -1.3, TOP, 260); }]] },
+    hole: { path: [[0, 0, 0.75], [1.6, -0.35, 0.72], [3.2, 0.35, 0.72], [4.8, 0, 0.75]], at: [...on('hole'), [0, s => { s.g.hole = { ...s.at(0, -0.1), t: 1, ate: 9 }; }], ...Array.from({ length: 10 }, (_, i) => [i * 0.34, s => s.dart((hash(i) - 0.5) * 1.6, -1.2, TOP + (0.5 - hash(i)) * 0.5, 270)])] },
+    beat: { path: [[0, 0, 0.6], [1.3, -0.3, 0], [2.6, 0.3, -0.1], [3.8, 0.1, 0.3], [4.8, 0, 0.6]], at: [...on('beat'), [0, s => { s.g.beatT = 0.5; s.g.beatN = 0; }], ...drift([[-0.75, 0], [-0.4, -0.45], [0.1, -0.35], [0.6, -0.45], [0.75, 0.1], [0.45, 0.35], [-0.3, 0.35]], 10)] },
+    beam: { path: [[0, 0, 0.15], [2.4, -0.1, 0.05], [4.8, 0, 0.15]], at: [...on('beam'), [0, s => { s.g.ray = -1.5; }], ...all(11, 1.05, 34)] },
+  };
+  const C = {
+    dot: { path: [[0, 0, 0.5], [0.9, -0.4, 0.4], [1.8, 0.3, 0.3], [2.8, -0.25, 0.5], [4, 0.3, 0.45], [4.8, 0, 0.5]], at: rain(9, 0, 0.4, 260) },
+    zip: { path: [[0, 0, 0.6], [1.15, 0, 0.65], [1.33, 0, -0.65], [2.9, -0.1, -0.6], [4.6, 0, -0.5]], at: [[0, s => [-0.8, -0.48, -0.16, 0.16, 0.48, 0.8].forEach((x, i) => s.dart(x, -1 - (i % 2) * 0.1, TOP, 125))]] },
+    nib: { path: [[0, 0, 0.3], [4.8, 0, 0.3]], at: [[0, s => { s.g.pw = 0.35; }], ...[0.17, -0.16, 0.16, -0.17].map((x, i) => [i * 0.42, s => s.dart(x, -1.2, TOP, 330)]), [2.1, s => s.dart(0, -1.2, TOP, 330)]] },
+    tank: { path: [[0, -0.6, 0.5], [0.9, 0, 0.1], [2.5, 0, 0.1], [3.4, 0.5, 0.5], [4.6, 0.3, 0.6]], at: [[0.5, s => { for (const [x, a] of [[-0.6, -0.5], [-0.2, -0.17], [0.2, 0.17], [0.6, 0.5]]) s.dart(x, -1, TOP + a, 200); }]] },
+    lull: { path: [[0, -0.8, 0.1], [0.4, -0.8, 0.1], [1.6, 0.7, 0], [2.4, 0.6, 0.55], [4.6, -0.8, 0.6]], at: [[0.55, s => [-0.4, -0.05, 0.3].forEach((x, i) => s.dart(x, -1 - i * 0.14, TOP, 230))]] },
+    puff: { path: [[0, -0.8, 0.3], [0.5, -0.75, 0.3], [2, 0.3, 0.1], [4.4, 0.2, 0.1]], at: [[0, s => { s.g.pw = 0.3; for (let i = 0; i < 6; i++) s.g.stars.push({ ...s.at(-0.5 + i * 0.15, 0.27 - i * 0.03), t: 0.3, small: 1, row: 1 }); }], [0.6, s => { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; s.dart(0.2 + Math.cos(a) * 1.1, 0.1 + Math.sin(a) * 0.95, a + Math.PI, 60); } }]] },
+    mix: { path: [[0, 0, 0.6], [0.8, -0.35, 0.2], [2.5, 0.3, 0.05], [3, 0.3, 0.1], [3.7, 0.18, -0.12], [4.8, 0.1, 0.3]], at: [...drift([[-0.6, -0.25], [0.8, -0.05]], 5), [1.6, s => s.dart(0.1, -0.7, TOP, 70)]] },
+    wisp: { path: [[0, -0.7, 0], [0.5, -0.65, 0], [1.4, 0, -0.35], [2.3, 0.7, 0.1], [3.6, 0.2, 0.6], [4.8, -0.7, 0.4]], at: [[1.2, s => s.dart(-0.33, -1.1, TOP, 199)], [1.6, s => s.dart(0, -1.1, TOP, 162)], [2.1, s => s.dart(0.45, -1.1, TOP, 212)]] },
+    kit: { path: [[0, 0, 0.7], [0.8, 0.02, 0.55], ...Array.from({ length: 24 }, (_, i) => { const a = Math.PI / 2 - (i + 1) / 23 * TAU * 1.03; return [0.8 + (i + 1) * 0.058, Math.cos(a) * 0.55, Math.sin(a) * 0.55]; }), [2.9, 0, 0.6], [4.6, 0, 0.7]], at: drift([[-0.1, 0.1], [0.12, -0.12], [0.18, 0.15], [-0.12, -0.18]], 7) },
+  };
+  const LEN = { blast: 2.8, storm: 2.7, beat: 3.2, puff: 2.9, nib: 3.3, zip: 2.6, shield: 3.6, ice: 3.2, mirror: 3.2, gold: 3.7, kit: 3.2, tank: 3.8, reverse: 3.8 }, LOOP = 4.9, ZOOM = 1.35; let id = '', S = null;
+  function make(kind, k, W, H, box) {
+    const D = (kind === 'orb' ? O : C)[k], cx = W / 2, cy = (box.y0 + box.y1) / 2, u = Math.min(W * 0.42, (box.y1 - box.y0) * 0.47) / ZOOM, g = new Drift(W, H, { demo: true, pool: KEYS, pal: kind === 'orb' || k === 'dot' ? null : k });
+    const s = { g, t: 0, i: 0, D, k, list: D.at.slice().sort((a, b) => a[0] - b[0]), at: (x, y) => ({ x: cx + x * u, y: cy + y * u }), dart(x, y, a, v) { const q = s.at(x, y); g.dart(q.x, q.y, a, v * u / 173, 7.5, { in: true }); }, wall(y, gap, gw, v) { g.walls.push({ y: cy + y * u, gap: cx + gap * u, gw: gw * u, v: v * u / 173 }); } };
+    Object.assign(g.p, s.at(D.path[0][1], D.path[0][2])); return s;
+  }
+  const where = (P, t) => { let i = 0; while (i < P.length - 2 && t > P[i + 1][0]) i++; const a = P[i], b = P[i + 1], k = clamp((t - a[0]) / (b[0] - a[0]), 0, 1), e = P.length > 9 ? k : k * k * (3 - 2 * k); return [lerp(a[1], b[1], e), lerp(a[2], b[2], e)]; };
+  return {
+    has: (kind, k) => !!(kind === 'orb' ? O : C)[k],
+    /** One moment of the scene. box: { y0, y1 }, the part of the screen it may use. Gives back the state to draw. */
+    play(kind, k, box, dt) {
+      const now = kind + k + '|' + V.W + '|' + V.H + '|' + Math.round(box.y0) + '|' + Math.round(box.y1); if (now !== id || !S || S.t > (LEN[k] || LOOP)) { id = now; Uni.reset(); S = make(kind, k, V.W, V.H, box); }
+      for (let left = Math.min(dt, 0.05); left > 0; left -= 0.009) { const d = Math.min(left, 0.009); S.t += d; while (S.i < S.list.length && S.list[S.i][0] <= S.t) S.list[S.i++][1](S); const g = S.g, near = S.D.chase && S.t > 0.5 && g.darts.reduce((a, b) => !a || Math.hypot(b.x - g.p.x, b.y - g.p.y) < Math.hypot(a.x - g.p.x, a.y - g.p.y) ? b : a, null), [x, y] = where(S.D.path, S.t); let q = S.D.chase ? { ...g.p } : S.at(x, y); if (near) { const h = Math.hypot(near.x - g.p.x, near.y - g.p.y) || 1, v = Math.min(h, 225 * d); q = { x: g.p.x + (near.x - g.p.x) / h * v, y: Math.max(g.p.y + (near.y - g.p.y) / h * v, box.y0 + 70) }; } g.move(q.x - g.p.x, q.y - g.p.y); g.step(d); }
+      const g = S.g; g.score = 0; g.mult = 1; const end = (box.y0 + box.y1) / 2 + (box.y1 - box.y0) / 2 / ZOOM; for (const d of g.darts) { if (d.y > end - 45) d.r = Math.min(d.r, 7.5 * clamp((end - d.y) / 45, 0, 1)); } g.darts = g.darts.filter(d => d.r > 0.4); g.walls = g.walls.filter(w => w.y < end); // nothing falls into the words below
+      for (const e of g.ev.splice(0)) Uni.fx(e, g, kind === 'orb' && ORBS[k].d ? k : null); S.end = LEN[k] || LOOP; return S;
+    },
+    ZOOM,
+    stop() { id = ''; S = null; },
+  };
 })();
 
 /* Every screen except the field of play. One idea holds them together: the white dot. It starts a run, it leads back, it resumes. */
@@ -1232,37 +1271,52 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     X.restore(); 
   }
   /** Title and the way back. */
-  function header(s, c) { const e = at(0), x = M() + backR() * 2 + 16 * u(), max = V.W - x - M(); T(s, x + (inn ? (1 - e.k) * -22 : 0), head(), size(s, 30 * u(), max), c, e.a, 'left'); hit('back', M() + backR(), head(), backR() * 2 + 12, backR() * 2 + 12, () => api.back()); }
+  function header(s, c, keepOff = 0) { const e = at(0), x = M() + backR() * 2 + 16 * u(), max = V.W - x - M() - keepOff; T(s, x + (inn ? (1 - e.k) * -22 : 0), head(), size(s, 30 * u(), max), c, e.a, 'left'); hit('back', M() + backR(), head(), backR() * 2 + 12, backR() * 2 + 12, () => api.back()); }
   function pill(id, x, y, w, h, s, ic, fill, ink, e, act) { X.save(); X.globalAlpha *= e.a; held(id, x, y + e.y, () => { X.fillStyle = fill; pillPath(x, y + e.y, w, h); X.fill(); const px = size(s, z(15), w - 62 * u()), g = 11 * u(), tw = wide(s, px), l = x - (tw + g * 2 + 11 * u()) / 2; icon(ic, l + g, y + e.y, g * 0.86, ink, fill); T(s, l + g * 2 + 11 * u(), y + e.y, px, ink, 1, 'left'); }); X.restore(); hit(id, x, y, w, h, act); }
 
   // ---------- coins and friends ----------
+  const CAST = ['dot', ...PKEYS], who = k => k === 'dot' ? { name: 'Dot', say: 'No trick. Just you', cost: 0 } : PALS[k], owns = k => k === 'dot' || S.pals.includes(k), me = () => S.pal || 'dot', pbg = k => k === 'dot' ? col() : Pal.bg(k);
   const canGet = () => PKEYS.some(k => !S.pals.includes(k) && PALS[k].cost <= S.coins);
   /** A coin and a number to the right of it. */
   function purse(x, y, n, px, c, a = 1) { if (a <= 0.004) return; X.save(); X.globalAlpha *= Math.min(1, a); Uni.chip(x, y, px * 0.52, 0.25); X.restore(); T(String(n), x + px * 0.95, y, px, c, a, 'left'); }
   function pursed(right, y, n, px, c, a) { purse(right - wide(String(n), px) - px * 0.95, y, n, px, c, a); }
-  /* Sixteen tiles, edge to edge like a poster: colour is yours, dark is waiting, a gold shape is one you can have now. */
-  function pcells() { const top = head() + backR() + 14 * u(), c = V.W > V.H * 0.95 ? 8 : 4, rows = Math.ceil(PKEYS.length / c), pw = V.W / c, ph = (V.H - V.bottom - top) / rows, r = Math.min(pw * 0.33, ph * 0.28, 80); return PKEYS.map((k, i) => ({ k, col: i % c, row: Math.floor(i / c), last: Math.floor(i / c) === rows - 1, x: pw * (i % c + 0.5), y: top + ph * (Math.floor(i / c) + 0.5), r, ph, pw })); }
+  /* Nine tiles, edge to edge like a poster: colour is yours, dark is waiting, a gold shape is one you can have now. */
+  function pcells() { const top = head() + backR() + 14 * u(), c = V.W > V.H * 0.95 ? 9 : 3, rows = Math.ceil(CAST.length / c), pw = V.W / c, ph = (V.H - V.bottom - top) / rows, r = Math.min(pw * 0.33, ph * 0.27, 90); return CAST.map((k, i) => ({ k, col: i % c, row: Math.floor(i / c), last: Math.floor(i / c) === rows - 1, x: pw * (i % c + 0.5), y: top + ph * (Math.floor(i / c) + 0.5), r, ph, pw })); }
   function pals() {
-    header('Friends', WHITE); { const e = at(0.6); pursed(V.W - M(), head(), S.coins, z(17), WHITE, e.a); }
+    header('Characters', WHITE, wide(String(S.coins), z(17)) + 44 * u()); { const e = at(0.6); pursed(V.W - M(), head(), S.coins, z(17), WHITE, e.a); }
     pcells().forEach((q, i) => {
-      const e = at(1 + (q.row + q.col) * 0.6, 40), P = PALS[q.k], mine = S.pals.includes(q.k), can = !mine && P.cost <= S.coins, here = S.pal === q.k, id = 'p' + i, px = z(14), ly = Math.min(q.y + q.ph / 2 - px * 1.2, q.y + q.r * 1.3 + px * 0.9), cy = q.y - px * 0.8, x0 = Math.round(q.x - q.pw / 2), y0 = Math.round(q.y - q.ph / 2), w = Math.round(q.x + q.pw / 2) - x0, h = Math.round(q.y + q.ph / 2) - y0, bg = Pal.bg(q.k);
-      X.save(); X.globalAlpha *= e.a; X.fillStyle = mine ? bg : (q.row + q.col) % 2 ? '#1c1c23' : '#15151a'; X.fillRect(x0, y0 + e.y, w, h + (q.last ? V.bottom + 40 : 0)); if (here) { X.strokeStyle = WHITE; X.lineWidth = 5; X.strokeRect(x0 + 2.5, y0 + 2.5 + e.y, w - 5, h - 5); }
-      const hop = can && !calm ? -Math.abs(Math.sin(V.t * 3 + i)) * 4 * u() : 0; held(id, q.x, cy, () => Pal.draw(q.k, q.x, cy + e.y + hop, q.r * (q.k === 'puff' ? 0.86 : 1) * (inn ? 0.6 + 0.4 * e.k : e.k), mine ? { t: V.t + i, edge: 0.12 } : { shade: can ? '#ffc928' : '#4d4d5a', edge: 0, t: 0.8 }));
+      const e = at(1 + (q.row + q.col) * 0.6, 40), P = who(q.k), mine = owns(q.k), can = !mine && P.cost <= S.coins, here = me() === q.k, id = 'p' + i, px = z(15), ly = Math.min(q.y + q.ph / 2 - px * 1.3, q.y + q.r * 1.3 + px), cy = q.y - px * 0.9, x0 = Math.round(q.x - q.pw / 2), y0 = Math.round(q.y - q.ph / 2), w = Math.round(q.x + q.pw / 2) - x0, h = Math.round(q.y + q.ph / 2) - y0, bg = pbg(q.k);
+      X.save(); X.globalAlpha *= e.a; X.fillStyle = mine ? bg : (q.row + q.col) % 2 ? '#1c1c23' : '#15151a'; X.fillRect(x0, y0 + e.y, w, h + (q.last ? V.bottom + 40 : 0)); if (here) { X.strokeStyle = WHITE; X.lineWidth = 6; X.strokeRect(x0 + 3, y0 + 3 + e.y, w - 6, h - 6); }
+      const hop = can && !calm ? -Math.abs(Math.sin(V.t * 3 + i)) * 4 * u() : 0; held(id, q.x, cy, () => Pal.draw(q.k, q.x, cy + e.y + hop, q.r * (q.k === 'puff' ? 0.86 : q.k === 'dot' ? 0.7 : 1) * (inn ? 0.6 + 0.4 * e.k : e.k), mine ? { t: V.t + i, edge: q.k === 'dot' ? 0 : 0.12 } : { shade: can ? '#ffc928' : '#4d4d5a', edge: 0, t: 0.8 }));
       if (mine) T(P.name, q.x, ly + e.y, px, on(bg)); else purse(q.x - (px * 0.95 + wide(String(P.cost), px)) / 2 + px * 0.2, ly + e.y, P.cost, px, WHITE, can ? 1 : 0.75);
       X.restore(); hit(id, q.x, q.y, q.pw, q.ph, () => { tap(); pick = q.k; pickT = 0; gotT = 9; go('pal'); }); });
   }
-  /** One friend: who it is, what it does, and one button. */
+  /** The scene that shows how something works: the real game, played by a painted finger. */
+  function scene(kind, k, y0, y1, key, bg, dt, a) {
+    const D = Demo.play(kind, k, { y0, y1 }, dt), g = D.g, L = Uni.look(key), end = clamp((D.end - D.t) * 5, 0, 1) * clamp(D.t * 5, 0, 1); X.save(); X.translate(V.W / 2, (y0 + y1) / 2); X.scale(Demo.ZOOM, Demo.ZOOM); X.translate(-V.W / 2, -(y0 + y1) / 2); X.globalAlpha *= a; Uni.under(g, key, V.t, dt); for (const o of g.orbs) Uni.orb(o, V.t); Uni.mate(g, V.t, dt); X.globalAlpha = 1; Uni.danger(g, key, V.t, L, null); Uni.you(g, key, V.t, L, { pop: 0, born: 1, dt }); Uni.over(g, key, V.t, dt); X.restore(); X.globalAlpha = 1;
+    const fy = (y0 + y1) / 2 + (g.p.y - (y0 + y1) / 2) * Demo.ZOOM + 42, big = g.on.giant > 0 ? 22 : 0; X.save(); X.globalAlpha = 0.95 * a * end; finger(V.W / 2 + (g.p.x - V.W / 2) * Demo.ZOOM + 10, fy + big, 0.85, WHITE, INK, g.v > 60 ? 1 : 0); X.restore();
+  }
+  /** One character: what it does, shown live, and one button. */
   function pal(dt) {
-    const k = pick; if (!k) return; if (inn) { pickT += dt; gotT += dt; } const W = V.W, m = M(), P = PALS[k], bg = Pal.bg(k), c = on(bg), mine = S.pals.includes(k), left = P.cost - S.coins, bot = floor(), bh = 62 * u(), by = bot - bh / 2, top = head() + backR(), e = at(0.5), v = clamp(pickT / 0.35, 0, 1), sl = calm ? 0 : (1 - spring(v)) * W * 0.3 * (pal.dir || 0);
-    const hi = top + 10, lo = by - bh / 2 - 150 * u(), r = clamp(Math.min(W * 0.24, (lo - hi) * 0.31), 44, 150), y = (hi + lo) / 2, jump = gotT < 0.9 && !calm ? -Math.abs(Math.sin(gotT * 7)) * 40 * (1 - gotT / 0.9) : 0, a = e.a * ease(pickT / 0.2);
-    pursed(W - m, head(), S.coins, z(17), c, e.a); X.save(); X.globalAlpha *= a; X.globalAlpha *= 0.22; X.fillStyle = INK; X.beginPath(); X.ellipse(W / 2 + sl, y + r * 1.28, r * (0.75 + jump * 0.004), r * 0.12, 0, 0, TAU); X.fill(); X.restore(); X.save(); X.globalAlpha *= a; Pal.draw(k, W / 2 + sl, y + e.y + jump + (calm ? 0 : Math.sin(V.t * 2) * 4), r, { t: V.t, edge: 0.1, lx: Math.sin(V.t * 0.9), ly: Math.cos(V.t * 0.7) * 0.6, bite: k === 'nib' ? Math.max(0, Math.sin(V.t * 1.7) - 0.7) * 3 : 0 }); X.restore();
-    if (gotT < 0.9 && !calm) for (let i = 0; i < 18; i++) { const b = i / 18 * TAU + hash(i) * 0.4, q = ease(gotT / 0.9), d = r * (1.1 + q * (0.8 + hash(i + 4))); Uni.chip(W / 2 + Math.cos(b) * d, y + Math.sin(b) * d, 9 * u() * (1 - gotT / 0.9), gotT * 9 + i); }
-    const ny = lo + 38 * u(), np = size(P.name, 56 * u(), W - m * 2); T(P.name, W / 2 + sl * 0.6, ny + e.y, np, c, a); T(P.say, W / 2 + sl * 0.4, ny + 54 * u() + e.y, size(P.say, z(18), W - m * 2), c, a);
-    const e2 = at(1.6), w = W - m * 2, can = !mine && left <= 0, yes = mine || can, here = S.pal === k, s = here ? 'Flying with you' : mine ? 'Take along' : can ? 'Unlock' : left + ' more', px = z(18); X.save(); X.globalAlpha *= e2.a;
-    held('get', W / 2, by, () => { if (here || !yes) { X.strokeStyle = c; X.lineWidth = 3.5; pillPath(W / 2, by + e2.y, w - 3.5, bh - 3.5); if (!yes) { X.save(); X.clip(); X.globalAlpha *= 0.22; X.fillStyle = c; X.fillRect(W / 2 - w / 2, by + e2.y - bh / 2, w * clamp(S.coins / P.cost, 0, 1), bh); X.restore(); pillPath(W / 2, by + e2.y, w - 3.5, bh - 3.5); } X.stroke(); } else { X.fillStyle = INK; pillPath(W / 2, by + e2.y, w, bh); X.fill(); } const ci = yes && !can ? 0 : 1, ink = here || !yes ? c : WHITE, cost = can ? String(P.cost) : '', tw = wide(s, px) + ci * px * 1.6 + (cost ? wide(cost, px) + 12 * u() : 0); let x = W / 2 - tw / 2; if (can || !ci) { T(s, x, by + e2.y, px, ink, 1, 'left'); x += wide(s, px) + 12 * u(); if (can) purse(x + px * 0.6, by + e2.y, cost, px, ink); } else purse(x + px * 0.55, by + e2.y, s, px, ink); }); X.restore();
-    hit('get', W / 2, by, w, bh, () => { if (here) { S.pal = null; keep(); Snd.fx('toggle', false); buzz('tick'); } else if (mine) { S.pal = k; keep(); gotT = 0.3; Snd.fx('toggle', true); buzz('chain'); } else if (can) { S.coins -= P.cost; S.pals.push(k); S.pal = k; keep(); gotT = 0; Snd.fx('unlock'); buzz('big'); } else { Snd.fx('back'); buzz('tick'); } });
-    const turn = d => { const i = PKEYS.indexOf(k); pick = PKEYS[(i + d + PKEYS.length) % PKEYS.length]; pickT = 0; gotT = 9; pal.dir = d; Snd.fx('slide'); buzz('tick'); }; pal.turn = turn;
-    [['prev', -1, m + 12], ['next1', 1, W - m - 12]].forEach(([id, d, x]) => { X.save(); X.globalAlpha *= e2.a; held(id, x, y, () => icon(d < 0 ? 'left' : 'right', x, y, 13 * u(), c)); X.restore(); hit(id, x, y, 56, 72, () => turn(d)); }); hit('back', m + backR(), head(), backR() * 2 + 12, backR() * 2 + 12, () => api.back());
+    const k = pick; if (!k) return; if (inn) { pickT += dt; gotT += dt; } const W = V.W, m = M(), P = who(k), bg = pbg(k), c = on(bg), mine = owns(k), left = P.cost - S.coins, bot = floor(), bh = 60 * u(), by = bot - bh / 2, top = head() + backR(), e = at(0.5), a = e.a * ease(pickT / 0.2), v = clamp(pickT / 0.35, 0, 1), sl = calm ? 0 : (1 - spring(v)) * W * 0.3 * (pal.dir || 0);
+    const sy = by - bh / 2 - 34 * u(), ny = sy - 44 * u(), r = 40 * u(), py = ny - 30 * u() - r, y1 = py - r - 14 * u(), y0 = top + 26 * u(), jump = gotT < 0.9 && !calm ? -Math.abs(Math.sin(gotT * 7)) * 30 * (1 - gotT / 0.9) : 0;
+    if (inn) scene('pal', k, y0, y1, null, bg, dt, a); pursed(W - m, head(), S.coins, z(17), c, e.a);
+    X.save(); X.globalAlpha *= a; Pal.draw(k, W / 2 + sl, py + e.y + jump, r * (k === 'dot' ? 0.75 : 1), { t: V.t, edge: 0.12, lx: Math.sin(V.t * 0.9), ly: Math.cos(V.t * 0.7) * 0.6, bite: k === 'nib' ? Math.max(0, Math.sin(V.t * 1.7) - 0.7) * 3 : 0 }); X.restore();
+    if (gotT < 0.9 && !calm) for (let i = 0; i < 18; i++) { const b = i / 18 * TAU + hash(i) * 0.4, q = ease(gotT / 0.9), d = r * (1.2 + q * (1.4 + hash(i + 4))); Uni.chip(W / 2 + Math.cos(b) * d, py + Math.sin(b) * d, 9 * u() * (1 - gotT / 0.9), gotT * 9 + i); }
+    T(P.name, W / 2 + sl * 0.6, ny + e.y, size(P.name, 40 * u(), W - m * 2), c, a); T(P.say, W / 2 + sl * 0.4, sy + e.y, size(P.say, z(17), W - m * 2), c, a);
+    const e2 = at(1.6), w = W - m * 2, can = !mine && left <= 0, here = me() === k, dark = mine || can, s = here ? 'Play' : mine ? 'Choose' : can ? 'Unlock' : left + ' more', px = z(18), cost = can ? String(P.cost) : ''; X.save(); X.globalAlpha *= e2.a;
+    held('get', W / 2, by, () => { if (!dark) { X.strokeStyle = c; X.lineWidth = 3.5; pillPath(W / 2, by + e2.y, w - 3.5, bh - 3.5); X.save(); X.clip(); X.globalAlpha *= 0.22; X.fillStyle = c; X.fillRect(W / 2 - w / 2, by + e2.y - bh / 2, w * clamp(S.coins / P.cost, 0, 1), bh); X.restore(); pillPath(W / 2, by + e2.y, w - 3.5, bh - 3.5); X.stroke(); } else { X.fillStyle = here ? WHITE : INK; pillPath(W / 2, by + e2.y, w, bh); X.fill(); }
+      const ink = !dark ? c : here ? INK : WHITE, tw = wide(s, px) + (dark ? 0 : px * 1.6) + (cost ? px * 1.6 + wide(cost, px) + 8 * u() : 0); let x = W / 2 - tw / 2; if (dark) { T(s, x, by + e2.y, px, ink, 1, 'left'); if (can) purse(x + wide(s, px) + 12 * u() + px * 0.6, by + e2.y, cost, px, ink); } else purse(x + px * 0.55, by + e2.y, s, px, ink); }); X.restore();
+    hit('get', W / 2, by, w, bh, () => { if (here) { buzz('soft'); Game.start(W / 2, by, { skip: 1 }); if (cur !== 'play') go('play'); } else if (mine) { S.pal = k === 'dot' ? null : k; keep(); gotT = 0.3; Snd.fx('toggle', true); buzz('chain'); } else if (can) { S.coins -= P.cost; S.pals.push(k); S.pal = k; keep(); gotT = 0; Snd.fx('unlock'); buzz('big'); } else { Snd.fx('back'); buzz('tick'); } });
+    const turn = d => { const i = CAST.indexOf(k); pick = CAST[(i + d + CAST.length) % CAST.length]; pickT = 0; gotT = 9; pal.dir = d; Snd.fx('slide'); buzz('tick'); }; pal.turn = turn;
+    [['prev', -1, m + 12], ['next1', 1, W - m - 12]].forEach(([id, d, x]) => { X.save(); X.globalAlpha *= e2.a; held(id, x, py, () => icon(d < 0 ? 'left' : 'right', x, py, 13 * u(), c)); X.restore(); hit(id, x, py, 56, 72, () => turn(d)); }); hit('back', m + backR(), head(), backR() * 2 + 12, backR() * 2 + 12, () => api.back());
+  }
+  /** The first times you are in a universe where you must do something: a dotted way to what you should do. Under all danger. */
+  function guide(g, key, L) {
+    if (g.les || g.over) return; const k = key; if (!['gold', 'giant', 'ice', 'reverse', 'mirror', 'ribbon'].includes(k) || !(g.on[k] > 1) || (S.use[k] || 0) + (g.used[k] || 0) > 3 || (g.did[k] || 0) >= 2) return;
+    const from = k === 'mirror' ? g.twin : g.p; if (!from) return; let b = null, D = 1e9; for (const d of g.darts) if (d.in && !d.gone && !(d.drift > 0)) { const e = Math.hypot(d.x - from.x, d.y - from.y); if (e < D) { D = e; b = d; } } if (!b || D < 30) return; X.save(); X.strokeStyle = L.you || WHITE; X.lineCap = 'round'; X.lineWidth = 4; X.setLineDash([1, 11]); X.lineDashOffset = -V.t * 40;
+    if (k === 'ribbon') { const ax = b.x + Math.cos(b.a) * 62, ay = b.y + Math.sin(b.a) * 62, s = Math.sign((from.x - ax) * -Math.sin(b.a) + (from.y - ay) * Math.cos(b.a)) || 1, ex = ax + Math.sin(b.a) * 80 * s, ey = ay - Math.cos(b.a) * 80 * s; X.beginPath(); X.moveTo(from.x, from.y); X.quadraticCurveTo(ax - Math.sin(b.a) * 30 * s, ay + Math.cos(b.a) * 30 * s, ex, ey); X.stroke(); X.setLineDash([]); ring(ex, ey, 9 + 2 * Math.sin(V.t * 6), 4); }
+    else { X.beginPath(); X.moveTo(from.x, from.y); X.lineTo(b.x, b.y); X.stroke(); X.setLineDash([]); ring(b.x, b.y, b.r + 15 + 2.5 * Math.sin(V.t * 6), 4); } X.restore();
   }
 
   // ---------- the practice: big words on the field, under all danger ----------
@@ -1283,13 +1337,13 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   function flock(L, t, leave) {
     const out = [], q = calm ? 0 : 1; for (let i = 0; i < 5; i++) { if (i === 3 && L.lo - L.hi < L.r * 6) continue; // a short screen has room for four
       const r = (7 + hash(i + 2) * 8) * u(), v = (20 + hash(i + 9) * 16) * u() * q, dir = i % 2 ? -1 : 1, span = V.W + r * 14, s = ((t * v + ((i * 0.38 + 0.12) % 1) * span) % span) - r * 7, tilt = (hash(i + 17) - 0.5) * 0.12, y0 = lerp(L.hi + r * 2.5, L.lo - r * 1.8, i / 4);
-      const at_ = p => { let y = y0 + tilt * (p - V.W / 2); const x = dir > 0 ? p : V.W - p, X0 = L.cx + home0.x, Y0 = L.cy + home0.y, dx = (x - X0) / (L.r * 2.1), dy = y - Y0, need = L.r + r + (S.pal ? L.r * 1.42 : 30 * u()); if (Math.abs(dy) < need) y += (Math.sign(dy || 1) * need - dy) * Math.exp(-dx * dx * 1.6); return { x, y }; }, A = at_(s), B = at_(s + 3);
+      const at_ = p => { let y = y0 + tilt * (p - V.W / 2); const x = dir > 0 ? p : V.W - p, X0 = L.cx + home0.x, Y0 = L.cy + home0.y, dx = (x - X0) / (L.r * 2.1), dy = y - Y0, need = L.r + r + 30 * u(); if (Math.abs(dy) < need) y += (Math.sign(dy || 1) * need - dy) * Math.exp(-dx * dx * 1.6); return { x, y }; }, A = at_(s), B = at_(s + 3);
       out.push({ x: A.x + dir * leave * V.W * 1.2, y: clamp(A.y, L.hi + r, L.lo - r), a: Math.atan2(B.y - A.y, B.x - A.x), r });
     } return out;
   }
   function homeDot() { const L = homeL(), q = calm ? 0 : 1, t = V.t, ax = clamp(V.W * 0.11, 0, 80), ay = Math.max(0, Math.min(24, (L.lo - L.hi) / 2 - L.r * 1.55 - 4)); home0.x = Math.sin(t * 0.9) * ax * q; home0.y = Math.sin(t * 1.7 + 0.6) * ay * q; return { x: L.cx + home0.x, y: L.cy + home0.y, r: L.r * (1 + 0.045 * q * Math.sin(t * 3)), g: 1, c: WHITE }; }
   /** Where a friend sits in its tile: x (of the width), y and size (of the height). Always a little cropped, never the eyes. A new friend without a line here gets a place that suits most. */
-  const POSE = { zip: [0.47, 0.78, 0.33], nut: [0.5, 0.75, 0.34], mix: [0.48, 0.78, 0.34], tug: [0.7, 0.69, 0.34], nib: [0.64, 0.76, 0.41], lull: [0.5, 0.73, 0.375], trey: [0.64, 0.7, 0.42], tank: [0.65, 0.8, 0.43], puff: [0.6, 0.79, 0.42], penny: [0.62, 0.79, 0.42], dawn: [0.64, 0.8, 0.43] }, POSE0 = [0.63, 0.74, 0.4];
+  const POSE = { zip: [0.47, 0.78, 0.33], mix: [0.48, 0.78, 0.34], nib: [0.64, 0.76, 0.41], lull: [0.5, 0.73, 0.375], tank: [0.65, 0.8, 0.43], puff: [0.6, 0.79, 0.42] }, POSE0 = [0.63, 0.74, 0.4];
   const near = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 80; };
   /** A flat block with a picture in it. */
   function tile(id, x, y, w, h, r, bg, n, art) {
@@ -1303,12 +1357,12 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   }
   /** Friends: the one that flies with you, looking around. Nobody yet: two eyes in the dark. */
   function palsTile(L) {
-    const n = S.pals.length, k = S.pals.includes(S.pal) ? S.pal : S.pals[n - 1], own = k ? Pal.bg(k) : col(), bg = !k ? mix(own, INK, 0.42) : near(own, col()) ? mix(own, INK, 0.45) : own, who = k || PKEYS.reduce((a, b) => PALS[b].cost < PALS[a].cost ? b : a), P = POSE[who] || POSE0, t = V.t, p = pr.pals ? pr.pals.v : 0;
+    const n = S.pals.length, k = S.pals.includes(S.pal) ? S.pal : n ? 'dot' : null, own = k && k !== 'dot' ? Pal.bg(k) : col(), bg = !k ? mix(own, INK, 0.42) : near(own, col()) ? mix(own, INK, 0.45) : own, who = k || PKEYS.reduce((a, b) => PALS[b].cost < PALS[a].cost ? b : a), P = POSE[who] || POSE0, t = V.t, p = pr.pals ? pr.pals.v : 0;
     tile('pals', L.m, L.ty, L.w1, L.th, 27 * u(), bg, 3, (x, y) => {
       const X0 = x + L.w1 * P[0], low = 1 - Math.min(1, L.th / (185 * u())), Y0 = y + L.th * (P[1] + low * 0.35), r = L.th * P[2] * (1 - low), glance = Math.sin(t * 0.9) + 0.5 * Math.sin(t * 2.3), lx = clamp(glance * 1.6, -1, 1), ly = lerp(clamp(Math.sin(t * 0.6 + 1) * 1.3, -1, 0.8), -1, clamp(p, 0, 1));
-      if (k) Pal.draw(k, X0, Y0, r * (1 + 0.08 * p), { t, edge: 0.09, lx, ly, bite: p });
-      else { for (let i = 0; i < 2; i++) Pal.draw(who, X0, Y0, r, { shade: INK, edge: 0, t: 0.8 }); const ey = Y0 + r * (who === 'tug' ? 0.5 : -0.1), shut = (t * 0.23) % 1 < 0.03; for (const q of [-1, 1]) { X.fillStyle = WHITE; X.beginPath(); X.ellipse(X0 + q * r * 0.27, ey, r * 0.2, r * (shut ? 0.03 : 0.22), 0, 0, TAU); X.fill(); if (!shut) { X.fillStyle = INK; disc(X0 + r * (q * 0.27 + lx * 0.08), ey + r * ly * 0.08, r * 0.115); } } }
-      tileName(x, y, L.w1, 'Friends', n + ' of ' + PKEYS.length, canGet() ? 'New friend' : '', on(bg));
+      if (k) { Pal.draw(k, X0, Y0, r * (1 + 0.08 * p), { t, edge: 0.09, lx, ly, bite: p }); if (k === 'dot') { X.fillStyle = INK; const shut = (t * 0.23) % 1 < 0.03; for (const q of [-1, 1]) { X.beginPath(); X.ellipse(X0 + r * (q * 0.24 + lx * 0.14), Y0 - r * 0.1 + r * ly * 0.12, r * 0.095, r * (shut ? 0.02 : 0.14), 0, 0, TAU); X.fill(); } } }
+      else { for (let i = 0; i < 2; i++) Pal.draw(who, X0, Y0, r, { shade: INK, edge: 0, t: 0.8 }); const ex = X0 + r * (who === 'zip' ? 0.66 : 0), ey = Y0 + r * (who === 'zip' ? -0.2 : -0.1), shut = (t * 0.23) % 1 < 0.03; for (const q of [-1, 1]) { X.fillStyle = WHITE; X.beginPath(); X.ellipse(ex + q * r * 0.25, ey, r * 0.2, r * (shut ? 0.03 : 0.22), 0, 0, TAU); X.fill(); if (!shut) { X.fillStyle = INK; disc(ex + r * (q * 0.25 + lx * 0.08), ey + r * ly * 0.08, r * 0.115); } } }
+      tileName(x, y, L.w1, 'Characters', (n + 1) + ' of ' + CAST.length, canGet() ? 'New one' : '', on(bg));
     });
   }
   /** Orbs: your newest three as planets. */
@@ -1321,7 +1375,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   }
   function home(dt) {
     const L = homeL(), c = col(), k = on(c), first = !S.runs, w = wide('Drift', L.px); const e0 = at(0);
-    if (cur === 'home' || prev === 'home') { X.save(); X.globalAlpha = inn ? clamp(tt * 4, 0, 1) : cur === 'play' ? 1 : e0.a; for (const d of flock(L, V.t, inn ? 0 : cur === 'play' ? ease(tt / 0.4) : 0)) dart(d.x, d.y, d.a, d.r, INK); X.restore(); if (S.pal && (inn || cur !== 'play')) { const t = V.t * 0.8, D = L.r * 1.95; X.save(); X.globalAlpha *= inn ? clamp(tt * 4 - 0.6, 0, 1) : e0.a; Pal.draw(S.pal, clamp(L.cx + home0.x + Math.cos(t) * D, 34, V.W - 34), L.cy + home0.y + Math.sin(t) * D * 0.94, L.r * 0.36, { t: V.t, edge: 0.16, lx: -Math.cos(t), ly: -Math.sin(t) }); X.restore(); } }
+    if (cur === 'home' || prev === 'home') { X.save(); X.globalAlpha = inn ? clamp(tt * 4, 0, 1) : cur === 'play' ? 1 : e0.a; for (const d of flock(L, V.t, inn ? 0 : cur === 'play' ? ease(tt / 0.4) : 0)) dart(d.x, d.y, d.a, d.r, INK); X.restore(); }
     let x = V.W / 2 - w / 2; if (api.debug && inn) { T('Drift', V.W / 2, L.title, L.px, WHITE, 0.01); } const dbg = api.debug; api.debug = false; [...'Drift'].forEach((ch, i) => { const e = at(i * 0.8, L.px * 0.55), lx = V.W / 2 - w / 2 + wide('Drift'.slice(0, i + 1), L.px) - wide(ch, L.px); T(ch, lx, L.title + e.y, L.px, WHITE, e.a, 'left'); }); api.debug = dbg; void x;
     if (first) { hit('start', V.W / 2, V.H / 2, V.W, V.H, null, { down: 1 }); return; }
     hit('start', V.W / 2, L.lo / 2, V.W, L.lo, null, { down: 1 });
@@ -1380,7 +1434,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     // erase: quiet, and only on the second tap
     if (inn) { erase = Math.max(0, erase - dt); erased = Math.max(0, erased - dt); } const e2 = at(4), ey = floor() - 24, s = erased > 0 ? 'All erased' : erase > 0 ? 'Tap again to erase' : 'Erase scores and progress', px = size(s, z(14), V.W - m * 2 - 40), ask = erase > 0; X.save(); X.globalAlpha *= e2.a;
     held('erase', V.W / 2, ey, () => { if (ask) { const w = wide(s, px) + 44, q = erase / 3.2; X.fillStyle = INK; pillPath(V.W / 2, ey + e2.y, w, 46); X.fill(); X.save(); pillPath(V.W / 2, ey + e2.y, w, 46); X.clip(); X.fillStyle = WHITE; X.fillRect(V.W / 2 - w / 2, ey + e2.y + 19, w * q, 4); X.restore(); } T(s, V.W / 2, ey + e2.y, px, ask ? WHITE : k); }); X.restore();
-    hit('erase', V.W / 2, ey, wide(s, px) + 44, 48, () => { if (erased > 0) return; if (erase > 0) { erase = 0; erased = 2.4; Object.assign(S, { runs: 0, orbs: 0, use: {}, fresh: null, scores: { easy: [], medium: [], hard: [] }, taught: false, school: false, coins: 0, pals: [], pal: null }); keep(); Snd.fx('toggle', false); buzz('soft'); } else { erase = 3.2; tap(); } });
+    hit('erase', V.W / 2, ey, wide(s, px) + 44, 48, () => { if (erased > 0) return; if (erase > 0) { erase = 0; erased = 2.4; Object.assign(S, { runs: 0, orbs: 0, use: {}, fresh: null, scores: { easy: [], medium: [], hard: [] }, taught: false, school: false, coins: 0, pals: [], pal: null, met: {}, quest: {} }); keep(); Snd.fx('toggle', false); buzz('soft'); } else { erase = 3.2; tap(); } });
   }
   function pillFull(id, y, h, s, fill, ink, a) { const w = V.W - M() * 2, x = V.W / 2; X.save(); X.globalAlpha *= a; held(id, x, y, () => { X.fillStyle = fill; pillPath(x, y, w, h); X.fill(); T(s, x - w / 2 + h * 0.5, y, size(s, z(17), w - h * 1.6), ink, 1, 'left'); icon('right', x + w / 2 - h * 0.5, y, 9 * u(), ink); }); X.restore(); }
 
@@ -1416,13 +1470,13 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     const D = det, W = V.W, H = V.H, m = M(); if (inn) D.t += dt; if (D.close) { D.o -= dt / 0.3; if (D.o <= 0) { det = null; return; } } else D.o = Math.min(1, D.o + dt / 0.48); if (inn) hits = [];
     const cell = cells()[KEYS.indexOf(D.k)], ox = D.close ? cell.x : D.x, oy = D.close ? cell.y : D.y, r0 = D.close ? cell.r : D.r, k = D.close ? 1 - ease(1 - D.o) : ease(D.o), far = Math.hypot(Math.max(ox, W - ox), Math.max(oy, H - oy)) + 10, back = key => { const L = look(key); X.fillStyle = L.bg || col(); X.fillRect(0, 0, W, H); X.save(); if (key === 'space') X.scale(1.24, 1.24); Uni.back(key, col(), V.t, ghost()); X.restore(); };
     X.save(); if (D.under && D.o < 1) { back(D.under); } X.beginPath(); X.arc(ox, oy, lerp(r0, far, k), 0, TAU); X.clip(); back(D.k);
-    const L = look(D.k), bg = L.bg || col(), big = L.ink && contrast(L.ink, bg) >= 3 ? L.ink : on(bg) === INK && contrast(WHITE, bg) >= 2.4 ? WHITE : on(bg), sm = L.ink && contrast(L.ink, bg) >= 4.5 ? L.ink : on(bg), O = ORBS[D.k], top = head() + backR(), R = clamp(Math.min(W * 0.27, (H - top) * 0.17), 56, 150), name = Math.min(size(O.name, 200, W - m * 2), H * 0.11), n = uses(D.k), lv = lvl(D.k), sp = clamp(H * 0.045, 18, 56);
-    const block = R * 2 + sp * 1.3 + name * 0.72 + sp * 0.8 + 20 * u() + sp * 1.4 + 62 * u(), y0 = top + (floor() - top - block) * 0.46, sy = y0 + R, ny = sy + R + sp * 1.3 + name * 0.36, qy = ny + name * 0.36 + sp * 0.8 + 8 * u(), py = qy + 10 * u() + sp * 1.2;
+    const L = look(D.k), bg = L.bg || col(), big = L.ink && contrast(L.ink, bg) >= 3 ? L.ink : on(bg) === INK && contrast(WHITE, bg) >= 2.4 ? WHITE : on(bg), sm = L.ink && contrast(L.ink, bg) >= 4.5 ? L.ink : on(bg), O = ORBS[D.k], top = head() + backR(), name = Math.min(size(O.name, 200, W - m * 2), 62 * u()), n = uses(D.k), lv = lvl(D.k), bot = floor(), py = bot - 34 * u(), qy = py - 34 * u(), ny = qy - 26 * u() - name * 0.42, y1 = ny - name * 0.5 - 20 * u(), y0 = top + 20 * u(), sy = ny;
     const s = i => D.close ? { a: clamp(D.o * 2 - 1, 0, 1), k: 1, y: 0 } : (v => ({ a: clamp(v * 2, 0, 1), k: calm ? 1 : spring(v), y: calm ? 0 : (1 - spring(v)) * 24 }))(clamp((D.t - 0.08 - i * 0.045) / 0.3, 0, 1));
-    const tr = calm ? 1 : D.close ? k : spring(clamp(D.t / 0.42, 0, 1)), sx = lerp(D.under ? W / 2 + D.dir * W * 0.7 : cell.x, W / 2, tr), syy = lerp(D.under ? sy : cell.y, sy, tr), sr = lerp(D.under ? R : cell.r, R, tr), bob = calm ? 0 : Math.sin(V.t * 1.8) * 5 * k; held('sign', sx, syy, () => { const q = orbInk(D.k); X.fillStyle = WHITE; disc(sx, syy + bob, (sr + 7) * (D.under ? 1 : k > 0.02 ? 1 : 0)); X.fillStyle = q.bg; disc(sx, syy + bob, sr); Uni.sign(D.k, sx, syy + bob, sr * 0.48, q.c, q.bg); });
+    if (inn && !D.close && k > 0.5) scene('orb', D.k, y0, y1, O.d ? D.k : null, bg, dt, clamp(D.t * 3 - 0.6, 0, 1));
+    if (D.k === 'tiny' || D.k === 'beat') { X.fillStyle = bg; X.globalAlpha = D.close ? 0 : clamp(D.t * 4, 0, 1); X.fillRect(0, y1 + 4 * u(), W, H); X.globalAlpha = 1; } // these grounds are too busy to read on
     let e = s(1); T(O.name, W / 2, ny + e.y, name, big, e.a); e = s(2); T(O.say, W / 2, qy + e.y, size(O.say, z(17), W - m * 2), sm, e.a);
     e = s(3); for (let i = 0; i < 3; i++) { const x = W / 2 + (i - 1) * 30 * u(), y = py + e.y; X.globalAlpha = e.a; X.fillStyle = X.strokeStyle = sm; if (i < lv) disc(x, y, 9 * u() * (D.close ? 1 : spring(clamp((D.t - 0.3 - i * 0.07) * 4, 0, 1)))); else ring(x, y, 7.8 * u(), 2.6); X.globalAlpha = 1; }
-    e = s(3.6); T(n ? (lv ? 'Level ' + lv + ', used ' : 'Used ') + n + (n === 1 ? ' time' : ' times') : 'Not used yet', W / 2, py + 34 * u() + e.y, size('Level 3, used 9999 times', z(15), W - m * 2), sm, e.a);
+    e = s(3.6); T(n ? (lv ? 'Level ' + lv + ', used ' : 'Used ') + n + (n === 1 ? ' time' : ' times') : 'Not used yet', W / 2, py + 30 * u() + e.y, size('Level 3, used 9999 times', z(14), W - m * 2), sm, e.a);
     // to the neighbours
     const A = KEYS.filter(have), i = A.indexOf(D.k), nav = (id, d, x) => { const e = s(2.5), to = A[(i + d + A.length) % A.length]; X.save(); X.globalAlpha = e.a; held(id, x, sy, () => icon(d < 0 ? 'left' : 'right', x, sy, 13 * u(), sm)); X.restore(); if (inn && !D.close) hit(id, x, sy, 56, 72, () => open(to, { x: d < 0 ? 0 : W, y: sy, r: 0 }, d)); }; if (A.length > 1) { nav('prev', -1, m + 12); nav('next1', 1, W - m - 12); }
     X.restore(); if (inn && !D.close) hit('back', m + backR(), head(), backR() * 2 + 12, backR() * 2 + 12, () => api.back());
@@ -1431,11 +1485,10 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
 
   // ---------- the end of a run ----------
   const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'), th = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
-  const goalText = G => { if (G.pal) return G.ready ? ['A new friend', 'Tap to meet'] : [G.left + (G.left === 1 ? ' coin' : ' coins'), 'to a new friend']; const o = G.left === 1 ? ' orb' : ' orbs'; return G.level ? [ORBS[G.k].name + ', ' + G.left + ' more', 'and it gets stronger'] : [G.left + o, 'to a new universe']; };
   function overL() {
-    const R = over.R, m = M(), W = V.W, U = u(), top = head() + backR() + 14 * U, bot = floor(), s = String(R.score); let px = Math.min(size(s, 400, W - m * 2), W * 0.42, V.H * 0.18); const ar = clamp(38 * U, 30, 52), left = bot - top, thing = R.news ? 'news' : R.goal ? 'goal' : null, tr = thing === 'news' ? clamp(Math.min(W * 0.21, V.H * 0.105), 46, 120) : clamp(Math.min(W * 0.125, V.H * 0.066), 36, 74), l1 = thing === 'news' ? 25 * U : 21 * U, h = { score: px * 0.73, sub: 34 * U, thing: thing ? tr * 2 + (thing === 'news' ? 16 : 0) + 34 * U + l1 * 0.72 + 14 * U + 14 * U : 0, again: ar * 2 + 22 * U + 16 * U };
+    const R = over.R, m = M(), W = V.W, U = u(), top = head() + backR() + 14 * U, bot = floor(), s = String(R.score); let px = Math.min(size(s, 400, W - m * 2), W * 0.42, V.H * 0.18); const ar = clamp(38 * U, 30, 52), left = bot - top, thing = R.news ? 'news' : 'goal', rh = 62 * U, tr = thing === 'news' ? clamp(Math.min(W * 0.21, V.H * 0.105), 46, 120) : clamp(Math.min(W * 0.125, V.H * 0.066), 36, 74), l1 = thing === 'news' ? 25 * U : 21 * U, h = { score: px * 0.73, sub: 34 * U, thing: thing === 'goal' ? rh * R.rows.length : thing ? tr * 2 + (thing === 'news' ? 16 : 0) + 34 * U + l1 * 0.72 + 14 * U + 14 * U : 0, again: ar * 2 + 22 * U + 16 * U };
     const rest = left - h.score - h.sub - h.thing - h.again, tight = clamp(64 - rest, 0, px * 0.3); px -= tight; h.score -= tight * 0.73; // on a short screen the score gives way
-    const free = Math.max(0, left - h.score - h.sub - h.thing - h.again), g = free / 5.4; let y = top + g * (thing ? 1 : 2); const o = { px, ar, tr, l1, m, thing, meta: head() }; o.score = y + h.score / 2; y += h.score + g * 0.75; o.sub = y + h.sub / 2; y += h.sub + g * 1.9; o.ty = y + tr + (thing === 'news' ? 8 : 0); o.t1 = o.ty + tr + (thing === 'news' ? 8 : 0) + 34 * U + l1 * 0.36; o.t2 = o.t1 + l1 * 0.36 + 14 * U + 7 * U; o.label = bot - 8 * U; o.ay = o.label - 8 * U - 22 * U - ar; return o;
+    const free = Math.max(0, left - h.score - h.sub - h.thing - h.again), g = free / 5.4; let y = top + g * (thing ? 1 : 2); const o = { px, ar, tr, l1, m, thing, meta: head() }; o.score = y + h.score / 2; y += h.score + g * 0.75; o.sub = y + h.sub / 2; y += h.sub + g * 1.9; o.rh = rh; o.rows = y; o.ty = y + tr + (thing === 'news' ? 8 : 0); o.t1 = o.ty + tr + (thing === 'news' ? 8 : 0) + 34 * U + l1 * 0.36; o.t2 = o.t1 + l1 * 0.36 + 14 * U + 7 * U; o.label = bot - 8 * U; o.ay = o.label - 8 * U - 22 * U - ar; return o;
   }
   function overS(dt) {
     if (inn && Game.result && over.for !== Game.result) over = { for: Game.result, R: Game.result, n: 0, t: 0, tick: 0 }; const R = over.R; if (!R) return; const L = overL(), c = col(), W = V.W, U = u(), dim = '#b9b9c2'; if (inn && tt > wait) over.t += dt; const t = over.t, e0 = at(0), e1 = at(0.6, 40);
@@ -1454,8 +1507,15 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
       if (!over.un && inn) { over.un = 1; Snd.fx('unlock'); buzz('chain'); } const a = inn ? 1 : at(0).a, k = calm ? 1 : spring(clamp(q / 0.45, 0, 1)), r = L.tr, y = L.ty, key = R.news, Q = orbInk(key); X.save(); X.globalAlpha *= a; if (!calm) { X.strokeStyle = WHITE; for (let i = 0; i < 2; i++) { const v = (q * 0.45 + i / 2) % 1; X.save(); X.globalAlpha *= 0.55 * (1 - v) * clamp(q * 2, 0, 1); ring(W / 2, y, r + 8 + v * 20 * U, 3); X.restore(); } }
       X.fillStyle = WHITE; disc(W / 2, y, (r + 7 * U) * k); X.save(); X.beginPath(); X.arc(W / 2, y, Math.max(0, r * k), 0, TAU); X.clip(); X.fillStyle = Q.bg; X.fillRect(0, y - r * 1.2, W, r * 2.4); X.translate(W / 2, y); X.scale(0.55, 0.55); X.translate(-W / 2, -V.H / 2); Uni.back(key, c, V.t, ghost()); X.restore(); if (k > 0.05) Uni.sign(key, W / 2, y, r * 0.5 * k, Q.c, Q.bg); X.restore();
       const f = i => { const v = clamp((q - 0.18 - i * 0.08) / 0.3, 0, 1); return { a: a * clamp(v * 2, 0, 1), y: calm ? 0 : (1 - spring(v)) * 18 }; }, s1 = 'New: ' + ORBS[key].name, s2 = 'Waiting in your next run'; let e = f(0); T(s1, W / 2, L.t1 + e.y, size(s1, L.l1, W - L.m * 2), WHITE, e.a); e = f(1); T(s2, W / 2, L.t2 + e.y, size(s2, z(14), W - L.m * 2), dim, e.a);
-    } else if (L.thing === 'goal' && q > 0) {
-      const G = R.goal, a = (inn ? clamp(q * 4, 0, 1) : at(0).a), r = L.tr, y = L.ty, f = clamp(G.v / G.of, 0, 1) * ease((q - 0.1) / 0.6), [s1, s2] = goalText(G); X.save(); X.globalAlpha *= a; X.lineCap = 'round'; X.strokeStyle = '#33333b'; ring(W / 2, y, r - 5 * U, 9 * U); X.strokeStyle = contrast(c, INK) > 3.4 ? c : mix(c, WHITE, 0.3); if (f > 0.005) ring(W / 2, y, r - 5 * U, 9 * U, -Math.PI / 2, -Math.PI / 2 + TAU * f); if (G.pal) { if (G.ready) { X.fillStyle = Pal.bg(G.pal); disc(W / 2, y, r - 9 * U); } Pal.draw(G.pal, W / 2, y + (G.ready && !calm ? Math.sin(V.t * 4) * 3 : 0), r * 0.44, G.ready ? { t: V.t, edge: 0.14 } : { shade: '#7b7b88', edge: 0, t: 0.8 }); } else if (G.level) Uni.sign(G.k, W / 2, y, r * 0.38, WHITE, INK); else T('?', W / 2, y, r * 0.8, WHITE); X.restore(); const ey = calm || !inn ? 0 : (1 - spring(clamp(q / 0.3, 0, 1))) * 16; T(s1, W / 2, L.t1 + ey, size(s1, L.l1, W - L.m * 2), WHITE, a); T(s2, W / 2, L.t2 + ey, size(s2, z(14), W - L.m * 2), dim, a); if (G.pal && G.ready) hit('meet', W / 2, (y - r + L.t2) / 2 + 4, Math.max(r * 2, 200 * U), L.t2 - y + r + 24, () => { tap(); const k = G.pal; Game.quit(); pick = k; pickT = 0; gotT = 9; go('pal'); }); }
+    } else if (L.thing === 'goal' && q > 0) R.rows.forEach((G, i) => { // three near things, each with its own bar
+      const v = clamp((q - i * 0.09) / 0.3, 0, 1), a = inn ? clamp(v * 2, 0, 1) : at(0).a, y = L.rows + L.rh * (i + 0.5) + (calm || !inn ? 0 : (1 - spring(v)) * 16), r = 21 * U, x0 = L.m + r, tx = L.m + r * 2 + 14 * U, end = G.won ? 'Done' : G.v + '/' + G.of, swp = G.t === 'quest' && !G.won && !over.swapped, tr = W - L.m - (swp ? 40 * U : 0), tw = tr - tx, k = lerp(G.from, G.v, ease((q - 0.25 - i * 0.12) / 0.6)) / G.of, hue = contrast(c, INK) > 3.4 ? c : mix(c, WHITE, 0.3), done = G.won || G.ready; X.save(); X.globalAlpha *= a;
+      if (done && !calm) { X.strokeStyle = '#ffc928'; ring(x0, y, r + 3 + Math.sin(V.t * 5) * 1.2, 3); } X.fillStyle = G.t === 'pal' && G.ready ? Pal.bg(G.k) : '#2a2a31'; disc(x0, y, r);
+      if (G.t === 'orb') T('?', x0, y, r * 1.1, WHITE); else if (G.t === 'pal') Pal.draw(G.k, x0, y, r * 0.62, G.ready ? { t: V.t, edge: 0.14 } : { shade: '#8b8b98', edge: 0, t: 0.8 }); else if (G.won) { X.strokeStyle = '#ffc928'; X.lineWidth = 4 * U; X.lineCap = X.lineJoin = 'round'; X.beginPath(); X.moveTo(x0 - 8 * U, y); X.lineTo(x0 - 2 * U, y + 6 * U); X.lineTo(x0 + 9 * U, y - 6 * U); X.stroke(); } else { X.strokeStyle = WHITE; ring(x0, y, 9 * U, 3 * U); X.fillStyle = WHITE; disc(x0, y, 3.4 * U); }
+      const name = G.t === 'orb' ? 'New universe' : G.t === 'pal' ? (G.ready ? 'Meet ' + PALS[G.k].name : 'New character') : over.swapped && G.t === 'quest' ? over.swapped : G.say, px = z(14), ew = wide(G.won ? '+' + G.pay : end, px) + (G.won ? px * 1.5 : 0); T(name, tx, y - 9 * U, size(name, px, tw - ew - 12), WHITE, 1, 'left'); if (G.won) pursed(tr, y - 9 * U, '+' + G.pay, px, '#ffc928', 1); else if (!(over.swapped && G.t === 'quest')) T(end, tr, y - 9 * U, px, dim, 1, 'right');
+      X.fillStyle = '#33333b'; pillPath(tx + tw / 2, y + 12 * U, tw, 7 * U); X.fill(); const f = over.swapped && G.t === 'quest' ? 0 : clamp(k, 0, 1); if (f > 0.01) { X.fillStyle = done ? '#ffc928' : hue; pillPath(tx + Math.max(7 * U, tw * f) / 2, y + 12 * U, Math.max(7 * U, tw * f), 7 * U); X.fill(); }
+      if (swp) held('swap', W - L.m - 11 * U, y, () => icon('again', W - L.m - 11 * U, y, 10 * U, dim)); X.restore();
+      if (swp) hit('swap', W - L.m - 11 * U, y, 52, L.rh, () => { tap(); Game.swap(); over.swapped = Game.quest().say; }); if (G.t === 'pal') hit('meet', L.m + (W - L.m * 2) / 2, y, W - L.m * 2, L.rh, () => { tap(); const w = G.k; Game.quit(); pick = w; pickT = 0; gotT = 9; go('pal'); });
+    });
     const e4 = at(2); T('Play again', W / 2, L.label + e4.y, z(16), WHITE, e4.a); if (inn) hits.unshift({ id: 'start', x: 0, y: 0, w: V.W, h: V.H, act: null, down: 1 });
   }
   const leave = () => { Snd.fx('back'); buzz('tick'); Game.quit(); if (cur !== 'home') go('home'); };
@@ -1465,7 +1525,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     const B = { x: M() + backR(), y: head(), r: backR(), g: -1, id: 'back' }, g = Game.g;
     if (v === 'home') return { ...homeDot(), i: INK, id: 'start' };
     if (v === 'settings') return { ...B, c: WHITE, i: INK }; if (v === 'scores') return { ...B, c: INK, i: WHITE };
-    if (v === 'orbs' || v === 'pals') return { ...B, c: WHITE, i: INK }; if (v === 'pal') { const c = on(Pal.bg(pick)); return { ...B, c, i: other(c) }; }
+    if (v === 'orbs' || v === 'pals') return { ...B, c: WHITE, i: INK }; if (v === 'pal') { const c = on(pbg(pick)); return { ...B, c, i: other(c) }; }
     if (v === 'pause') { const L = pauseL(); return { x: V.W / 2, y: L.y, r: L.r * (calm ? 1 : 1 + 0.02 * Math.sin(V.t * 3)), g: 1, c: WHITE, i: INK, id: 'resume' }; }
     if (v === 'over') { if (!over.R) return null; const L = overL(); return { x: V.W / 2, y: L.ay, r: L.ar * (calm ? 1 : 1 + 0.045 * Math.sin(V.t * 4)), g: 1, c: WHITE, i: INK, id: 'start' }; }
     if ((v === 'play' || v === 'count') && g) return { x: g.p.x, y: g.p.y, r: 10.5, g: 0, c: field().you, i: INK, gone: 1 };
@@ -1479,12 +1539,12 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   }
 
   // ---------- going from one screen to the next ----------
-  const VIEW = { home, play, pause, count: counting, settings, scores, orbs, pals, pal, over: overS }, same = v => v === 'home' || v === 'settings', paint = (v, a = 1) => { if (v === 'play' || v === 'count') return; X.globalAlpha = a * (v === 'pause' ? 0.9 : 1); X.fillStyle = v === 'scores' ? WHITE : v === 'orbs' || v === 'pals' || v === 'over' ? INK : v === 'pal' ? Pal.bg(pick) : col(); X.fillRect(0, 0, V.W, V.H); X.globalAlpha = 1; };
+  const VIEW = { home, play, pause, count: counting, settings, scores, orbs, pals, pal, over: overS }, same = v => v === 'home' || v === 'settings', paint = (v, a = 1) => { if (v === 'play' || v === 'count') return; X.globalAlpha = a * (v === 'pause' ? 0.9 : 1); X.fillStyle = v === 'scores' ? WHITE : v === 'orbs' || v === 'pals' || v === 'over' ? INK : v === 'pal' ? pbg(pick) : col(); X.fillRect(0, 0, V.W, V.H); X.globalAlpha = 1; };
   const reach = (x, y) => Math.hypot(Math.max(x, V.W - x), Math.max(y, V.H - y)) + 10;
   function go(v) {
     if (v === 'pause' && cur === 'count') { /* the count was interrupted */ } else if (v === cur && started) return; if (!VIEW[v]) return; Object.assign(was, { x: dot.x, y: dot.y, r: dot.r, c: seen.c, g: seen.g, i: seen.i });
     if (cur === 'play' && Game.g) Object.assign(was, { x: Game.g.p.x, y: Game.g.p.y, r: 10.5, c: field().you, g: 0, i: INK }); const y = prev && tt < 0.4 && swAt(cur) && sw0 != null ? sw0 : swAt(cur) ? swAt(cur).y : null; sw0 = started && y != null && swAt(v) ? y : null;
-    colWas = colNow; prev = started ? cur : null; cur = v; tt = 0; from = { ...last }; hits = []; press = null; count = 0; erase = 0; if (v !== 'orbs') det = null; if (prev === 'home' && v === 'play') Object.assign(was, { x: dot.x, y: dot.y }); if (v === 'home') bestA = { m: null, d: 1, t: 9 };
+    colWas = colNow; prev = started ? cur : null; cur = v; tt = 0; from = { ...last }; hits = []; press = null; count = 0; erase = 0; if (v !== 'orbs') det = null; Demo.stop(); if (prev === 'home' && v === 'play') Object.assign(was, { x: dot.x, y: dot.y }); if (v === 'home') bestA = { m: null, d: 1, t: 9 };
     wait = prev === 'play' && v === 'over' ? 0.5 : prev && same(prev) && same(v) ? 0.09 : 0.03; hint = 0; if (v === 'over') over = {}; for (const id in knobs) knobs[id] = { v: S[id] ? 1 : 0, s: 0 };
   }
   function draw(dt) {
@@ -1526,11 +1586,13 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   document.addEventListener('visibilitychange', () => { press = null; if (document.hidden && cur === 'count') go('pause'); });
   const read = { screen: () => cur === 'count' ? 'pause' : cur, view: () => cur, counting: () => cur === 'count', hits: () => hits };
   for (const k in read) Object.defineProperty(api, k, { get: read[k] });
-  return Object.assign(api, { draw, down, move, up, back, go, lesson });
+  return Object.assign(api, { draw, down, move, up, back, go, lesson, guide });
 })();
 
 
-S.pals = S.pals.filter((k, i, a) => PKEYS.includes(k) && a.indexOf(k) === i); if (!S.pals.includes(S.pal)) S.pal = null; // here, because the list of friends is not known yet in core.js
+{ // here, because the lists are not known yet in core.js. Friends of 1.1 and 1.2 that are gone give their coins back, once
+  const back = [...new Set(S.pals)].filter(k => GONE[k]); for (const k of back) S.coins += GONE[k]; S.pals = [...new Set(S.pals)].filter(k => PKEYS.includes(k)); if (!S.pals.includes(S.pal)) S.pal = null; if (back.length) keep();
+}
 /* The heart: joins rules (Drift), looks (Uni), sound (Snd) and screens (UI). */
 const Game = {
   g: null, base: 0, result: null, running: false, uni: null, wash: [], word: null, shake: 0, slow: 0, pop: 0, born: 1, punch: 0, endT: 0, ink: null, lit: 0, beat: false, chain: 0, justStarted: false,
@@ -1540,12 +1602,21 @@ const Game = {
   flood(x, y, to, d = 0.7) { this.wash.push({ x, y, t: 0, d, to, col: COLS[this.base] }); if (this.wash.length > 4) this.settle(this.wash.shift()); },
   settle(w) { this.uni = w.to; this.shown = w.col; },
 
+  // ---------- one goal at a time ----------
+  fits(q) { return !q.need || (q.need === 'pal' ? !!S.pal && S.pal !== 'lull' && S.pal !== 'wisp' : S.orbs >= ORBS[q.need].need); },
+  quest() { const q = S.quest; if (!Number.isInteger(q.i) || !QUESTS[q.i] || !this.fits(QUESTS[q.i])) { S.quest = { i: this.another(-1), v: 0 }; } if (!Number.isFinite(S.quest.v)) S.quest.v = 0; return QUESTS[S.quest.i]; },
+  another(not) { const past = Array.isArray(S.quest.past) ? S.quest.past : [], ok = QUESTS.map((q, i) => i).filter(i => i !== not && this.fits(QUESTS[i])), fresh = ok.filter(i => !past.includes(i)), a = fresh.length ? fresh : ok; return a[0] !== undefined && S.runs < 3 ? a[0] : a[Math.floor(Math.random() * a.length)]; },
+  swap() { const i = this.another(S.quest.i), past = [...(S.quest.past || []), S.quest.i].slice(-6); S.quest = { i, v: 0, past }; keep(); },
+  /** What happened, counted for the goals. */
+  count(e) { const s = this.stat; if (e.k === 'pop') s[e.how] = (s[e.how] || 0) + 1; else if (e.k === 'coin') { if (e.full) s.row = (s.row || 0) + 1; } else if (e.k === 'star') s.mult = Math.max(s.mult || 0, e.n); else if (['near', 'through', 'orb', 'trick'].includes(e.k)) s[e.k] = (s[e.k] || 0) + 1; },
+
   /** o.lesson: the practice. o.at: go on from here, right after it. */
   start(x = V.W / 2, y = V.H * 0.6, o = {}) {
     const lesson = o.lesson || (!S.school && !o.at && !o.skip), first = S.fresh, from = UI.dot && UI.screen === 'home' ? { ...UI.dot } : null; Uni.reset();
-    this.g = new Drift(V.W, V.H, { mode: S.mode, pool: this.pool(), first, level: k => this.level(k), teach: !S.taught, pal: lesson ? null : S.pal, lesson }); if (o.at) { this.g.p = { ...o.at }; this.g.mate = { ...o.at }; this.g.coins = o.coins || 0; } if (from) { this.g.p.x = clamp(from.x, 20, V.W - 20); this.g.p.y = clamp(from.y, 70, V.H - 40); }
+    this.g = new Drift(V.W, V.H, { mode: S.mode, pool: this.pool(), first, level: k => this.level(k), teach: !S.taught, pal: lesson ? null : S.pal, lesson, knows: k => (S.use[k] || 0) > 0 }); this.stat = {}; if (o.at) { this.g.p = { ...o.at }; this.g.coins = o.coins || 0; } if (from) { this.g.p.x = clamp(from.x, 20, V.W - 20); this.g.p.y = clamp(from.y, 70, V.H - 40); }
     this.shown = this.ink ? INK : COLS[this.base]; this.uni = null; this.wash = []; if (!from) { this.base = (this.base + 1) % COLS.length; this.flood(x, y, null, 0.55); }
     Object.assign(this, { running: true, word: null, shake: 0, slow: 0, pop: 0, born: from || o.at ? 1 : 0, punch: 0, ink: null, beat: false, best0: bestOf(S.mode), justStarted: true }); Snd.fx('start'); UI.go('play');
+    if (!lesson && !o.at && S.pal && (S.met[S.pal] || 0) < 3) { S.met[S.pal] = (S.met[S.pal] || 0) + 1; this.say(PALS[S.pal].name, PALS[S.pal].say); this.word.long = 1; }
   },
   skip() { S.school = true; keep(); this.start(this.g.p.x, this.g.p.y, { at: this.g.p }); },
   bank() { if (this.g && !this.g.over && !this.g.les && this.g.t > 1) this.finish(); }, // leaving a run early keeps its score and orbs
@@ -1555,19 +1626,22 @@ const Game = {
   quit() { this.bank(); this.running = false; drag = null; this.g = null; this.ink = null; this.uni = null; this.wash = []; this.word = null; this.shown = COLS[this.base]; Uni.reset(); UI.go('home'); },
 
   finish() {
-    const g = this.g, list = S.scores[S.mode], best = bestOf(S.mode), had = this.pool(), score = Math.floor(g.score); S.runs++; S.taught = true; const purse = S.coins; S.coins += g.coins; S.orbs += g.taken; for (const k in g.used) S.use[k] = (S.use[k] || 0) + g.used[k];
+    const g = this.g, list = S.scores[S.mode], best = bestOf(S.mode), had = this.pool(), score = Math.floor(g.score); S.runs++; S.taught = true; const purse = S.coins, Q = this.quest(), had0 = S.quest.v, got = Q.s === 'time' ? Math.floor(g.t) : this.stat[Q.s] || 0, now = Q.max ? Math.max(had0, got) : had0 + got, won = now >= Q.of; S.coins += g.coins + (won ? Q.pay : 0); S.quest.v = Math.min(now, Q.of); S.orbs += g.taken; for (const k in g.used) S.use[k] = (S.use[k] || 0) + g.used[k];
     const e = { s: score, d: Date.now() }; let rank = 0; if (score > 0) { list.push(e); list.sort((a, b) => b.s - a.s); rank = list.indexOf(e) + 1; list.length = Math.min(list.length, 10); if (rank > 10) rank = 0; }
     const pool = this.pool(), news = pool.length > had.length ? pool[pool.length - 1] : null; if (news) S.fresh = news; keep();
     const nx = KEYS.find(k => ORBS[k].need > S.orbs); let goal = null; if (nx) { const from = Math.max(...KEYS.filter(k => ORBS[k].need <= S.orbs).map(k => ORBS[k].need)); goal = { k: nx, v: S.orbs - from, of: ORBS[nx].need - from, left: ORBS[nx].need - S.orbs, level: false }; }
     else { const c = KEYS.filter(k => ORBS[k].d && this.level(k) < LEVELS.length).map(k => { const of = LEVELS[this.level(k)], v = S.use[k] || 0; return { k, v, of, left: of - v, level: true }; }).sort((a, b) => b.v / b.of - a.v / a.of); goal = c[0] || null; }
     const cheap = PKEYS.filter(k => !S.pals.includes(k)).sort((a, b) => PALS[a].cost - PALS[b].cost)[0]; // the nearest goal: an orb or a friend. A friend you can just now pay for comes first
     if (cheap) { const of = PALS[cheap].cost, v = S.coins, ready = v >= of; if (!goal || (ready ? purse < of : v / of > goal.v / goal.of)) goal = { pal: cheap, v: Math.min(v, of), of, left: Math.max(0, of - v), ready }; }
-    this.result = { score, time: g.t, mode: S.mode, best: Math.max(best, score), isBest: score > best && score > 0, rank, news, goal, orbs: g.taken, coins: g.coins };
+    this.result = { score, time: g.t, mode: S.mode, best: Math.max(best, score), isBest: score > best && score > 0, rank, news, goal, orbs: g.taken, coins: g.coins, rows: null };
+    // three near things: the next universe, the next character, one goal
+    const rows = this.result.rows = []; if (nx) rows.push({ t: 'orb', k: nx, v: S.orbs, of: ORBS[nx].need, from: S.orbs - g.taken }); if (cheap) rows.push({ t: 'pal', k: cheap, v: Math.min(S.coins, PALS[cheap].cost), of: PALS[cheap].cost, from: Math.min(purse, PALS[cheap].cost), ready: S.coins >= PALS[cheap].cost });
+    rows.push({ t: 'quest', say: Q.say, v: S.quest.v, of: Q.of, from: Q.max ? 0 : had0, pay: Q.pay, won }); if (won) this.swap(); keep();
   },
   say(s, sub) { this.word = { s, sub, t: 0 }; },
 
   events() {
-    const g = this.g, list = g.ev.splice(0); for (const e of list) { const key = this.now(); Uni.fx(e, g, key); switch (e.k) {
+    const g = this.g, list = g.ev.splice(0); for (const e of list) { const key = this.now(); Uni.fx(e, g, key); this.count(e); switch (e.k) {
       case 'near': this.pop = Math.min(1, this.pop + 0.35); Snd.fx('near', g.near); buzz('tick'); break;
       case 'star': this.pop = 1; Snd.fx('star', e.n); buzz('chain'); if (!key) { this.base = (this.base + 1) % COLS.length; this.flood(e.x, e.y, null); } break;
       case 'coin': this.pop = Math.min(1, this.pop + 0.2); Snd.fx('pop', { how: 'gold', n: e.n }); buzz(e.full ? 'chain' : 'tick'); if (e.full) Snd.fx('star', 7); break;
@@ -1579,9 +1653,9 @@ const Game = {
       case 'warn': Snd.fx('warn'); break;
       case 'boom': this.shake = Math.max(this.shake, 0.45); Snd.fx('boom'); buzz('soft'); break;
       case 'fan': Snd.fx('fan'); break; case 'wave': Snd.fx('wave', e.n); break; case 'offer': if (S.fresh && S.fresh !== g.first) { S.fresh = null; keep(); } Snd.fx('offer'); break;
-      case 'guard': this.pop = 1; this.say('Shield', ''); Snd.fx('orb', 'shield'); buzz('big'); break;
-      case 'orb': { const k = e.orb, n = (S.use[k] || 0) + (g.used[k] || 0); this.pop = 1; this.punch = 1; this.slow = 0.14; this.say(ORBS[k].name, n <= 3 ? ORBS[k].say : e.both ? 'Both at once' : ''); Snd.fx('orb', k); if (e.both) Snd.fx('both'); buzz('big'); if (k === 'blast') this.shake = 1; if (ORBS[k].d) this.flood(e.x, e.y, k, k === 'ice' ? 0.95 : 0.7);
-        if (e.also) { this.say(ORBS[k].name + ' + ' + ORBS[e.also].name, 'Two in one'); Uni.fx({ ...e, orb: e.also }, g, key); Uni.fx({ k: 'help', x: g.mate.x, y: g.mate.y, R: 90 }, g, key); if (!ORBS[k].d) this.flood(e.x, e.y, e.also); if (!e.both) Snd.fx('both'); } break; }
+      case 'orb': { const k = e.orb, n = (S.use[k] || 0) + (g.used[k] || 0); this.pop = 1; this.punch = 1; this.slow = 0.14; this.say(ORBS[k].name, n <= 4 ? ORBS[k].say : e.both ? 'Both at once' : ''); Snd.fx('orb', k); if (e.both) Snd.fx('both'); buzz('big'); if (k === 'blast') this.shake = 1; if (ORBS[k].d) this.flood(e.x, e.y, k, k === 'ice' ? 0.95 : 0.7); break; }
+      case 'trick': this.pop = 1; Snd.fx({ zip: 'fan', nib: 'saved', tank: 'tap', puff: 'boom', mix: 'fan', kit: 'both' }[e.pal] || 'near', 3); buzz(e.pal === 'lull' || e.pal === 'wisp' ? 'tick' : 'chain'); if (e.pal === 'puff') this.shake = 0.6; break;
+      case 'bounce': Snd.fx('warn'); buzz('tick'); break;
       case 'bolt': Snd.fx('bolt'); break;
       case 'beat': Snd.fx('beat', e.n); buzz('tick'); break;
       case 'orbEnd': { const left = Object.keys(g.on).filter(k => g.on[k] > 0); Snd.fx('orbEnd', e.orb); buzz('soft'); if (key === e.orb || !left.length) this.flood(g.p.x, g.p.y, left.length ? left[left.length - 1] : null, 0.6); break; }
@@ -1610,7 +1684,7 @@ const Game = {
     if (g && UI.screen !== 'home') {
       const key = this.now(), L = Uni.look(key), s = String(Math.floor(g.score)), px = fit('0'.repeat(Math.max(2, s.length)), V.W * 0.34, V.W * 0.84) * (1 + this.pop * 0.05), st = { pop: this.pop, born: this.born, dt: live };
       if (g.les) UI.lesson(g, dt, L); else if (!over || this.endT < 0.7) text(s, V.W / 2, V.H * 0.40, px, L.ink || WHITE, (this.beat ? 0.34 : 0.18) + this.pop * 0.08);
-      Uni.under(g, key, V.t, live); if (!over) { this.caption(L); for (const o of g.orbs) Uni.orb(o, V.t); Uni.mate(g, V.t, live); } Uni.danger(g, key, V.t, L, over ? { by: g.by, t: this.endT } : null); if (!over) Uni.you(g, key, V.t, L, st); Uni.over(g, key, V.t, over ? dt : live);
+      Uni.under(g, key, V.t, live); if (!over) { this.caption(L); for (const o of g.orbs) Uni.orb(o, V.t); Uni.mate(g, V.t, live); UI.guide(g, key, L); } Uni.danger(g, key, V.t, L, over ? { by: g.by, t: this.endT } : null); if (!over) Uni.you(g, key, V.t, L, st); Uni.over(g, key, V.t, over ? dt : live);
     }
     X.restore();
     if (over && this.ink) { const k = ease((this.endT - 0.3) / 0.5); if (k > 0) { X.fillStyle = INK; disc(this.ink.x, this.ink.y, far(this.ink.x, this.ink.y) * k); } }
@@ -1618,7 +1692,7 @@ const Game = {
   },
 
   /** The name of a new universe, painted under all danger. */
-  caption(L) { if (!this.word) return; const w = this.word; const hold = w.sub ? 2.1 : 1.2, a = clamp((hold - w.t) * 4, 0, 1), k = spring(w.t * 3.6), p = fit(w.s, V.W * 0.16, V.W * 0.8), y = Math.max(V.top + 92, V.H * 0.17); X.save(); X.translate(V.W / 2, y); X.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); text(w.s, 0, 0, p, L.ink || WHITE, a); X.restore(); if (w.sub) text(w.sub, V.W / 2, y + p * 0.5 + 22, fit(w.sub, 15, V.W - 40), L.ink || WHITE, a * ease(w.t * 4)); if (w.t > hold) this.word = null; },
+  caption(L) { if (!this.word) return; const w = this.word; const hold = w.long ? 3 : w.sub ? 2.1 : 1.2, a = clamp((hold - w.t) * 4, 0, 1), k = spring(w.t * 3.6), p = fit(w.s, V.W * 0.16, V.W * 0.8), y = Math.max(V.top + 92, V.H * 0.17); X.save(); X.translate(V.W / 2, y); X.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); text(w.s, 0, 0, p, L.ink || WHITE, a); X.restore(); if (w.sub) text(w.sub, V.W / 2, y + p * 0.5 + 22, fit(w.sub, 15, V.W - 40), L.ink || WHITE, a * ease(w.t * 4)); if (w.t > hold) this.word = null; },
 
   /** A poster of the run for the share sheet. */
   share() {

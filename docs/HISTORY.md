@@ -16,7 +16,8 @@ Several other prototypes came first (space, music, runner, hold-hands and fish g
 | 0.5 | Orbs that change the universe | Good, but wants it refined: too hard, all at once, needs real screens | The right direction |
 | 1.0 | Waves with breaths, 10 full universes, three modes, all screens, new music | How to play should be interactive and guide a new player. Stars, and even gold, give nothing: collect something with value that unlocks something. More fun things | Collecting must lead somewhere |
 | 1.1 | A practice you play, coins instead of stars, eight friends that help in the run | Wants a better minimal logo, a better bottom of the home page, more orbs and friends "but good, not anything", and Slow and Ice looked like AI slop | Few big shapes and a real idea per world, never many small weak ones |
-| 1.2 | New logo, home with two big tiles, Slow (red ray) and Ice (iceberg) redrawn, 5 new orbs, 8 new friends | Waiting for an opinion | |
+| 1.2 | New logo, home with two big tiles, Slow (red ray) and Ice (iceberg) redrawn, 5 new orbs, 8 new friends | Good, but friends do not feel like they help: maybe characters instead? How does a player know what to do in Ribbon or Ice? Show it when an orb is tapped. Research how games keep people playing | Help that is not seen does not exist. Never explain with words what can be shown |
+| 1.3 | Research, then: 16 passive friends became 8 playable characters with a visible trick, live demos for every orb and character, a dotted guide the first times, three near goals after a run, orbs unlock sooner | Waiting for an opinion | |
 
 ## What the owner has asked for again and again
 Minimal. Smooth. Relaxing and also tense. Addictive in an honest way. The best possible UI, sound, music, animation and interaction. No mistakes in the UI. Art that does not look like AI art. A complete game, like a real one from the store.

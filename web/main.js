@@ -1,5 +1,7 @@
 "use strict";
-S.pals = S.pals.filter((k, i, a) => PKEYS.includes(k) && a.indexOf(k) === i); if (!S.pals.includes(S.pal)) S.pal = null; // here, because the list of friends is not known yet in core.js
+{ // here, because the lists are not known yet in core.js. Friends of 1.1 and 1.2 that are gone give their coins back, once
+  const back = [...new Set(S.pals)].filter(k => GONE[k]); for (const k of back) S.coins += GONE[k]; S.pals = [...new Set(S.pals)].filter(k => PKEYS.includes(k)); if (!S.pals.includes(S.pal)) S.pal = null; if (back.length) keep();
+}
 /* The heart: joins rules (Drift), looks (Uni), sound (Snd) and screens (UI). */
 const Game = {
   g: null, base: 0, result: null, running: false, uni: null, wash: [], word: null, shake: 0, slow: 0, pop: 0, born: 1, punch: 0, endT: 0, ink: null, lit: 0, beat: false, chain: 0, justStarted: false,
@@ -9,12 +11,21 @@ const Game = {
   flood(x, y, to, d = 0.7) { this.wash.push({ x, y, t: 0, d, to, col: COLS[this.base] }); if (this.wash.length > 4) this.settle(this.wash.shift()); },
   settle(w) { this.uni = w.to; this.shown = w.col; },
 
+  // ---------- one goal at a time ----------
+  fits(q) { return !q.need || (q.need === 'pal' ? !!S.pal && S.pal !== 'lull' && S.pal !== 'wisp' : S.orbs >= ORBS[q.need].need); },
+  quest() { const q = S.quest; if (!Number.isInteger(q.i) || !QUESTS[q.i] || !this.fits(QUESTS[q.i])) { S.quest = { i: this.another(-1), v: 0 }; } if (!Number.isFinite(S.quest.v)) S.quest.v = 0; return QUESTS[S.quest.i]; },
+  another(not) { const past = Array.isArray(S.quest.past) ? S.quest.past : [], ok = QUESTS.map((q, i) => i).filter(i => i !== not && this.fits(QUESTS[i])), fresh = ok.filter(i => !past.includes(i)), a = fresh.length ? fresh : ok; return a[0] !== undefined && S.runs < 3 ? a[0] : a[Math.floor(Math.random() * a.length)]; },
+  swap() { const i = this.another(S.quest.i), past = [...(S.quest.past || []), S.quest.i].slice(-6); S.quest = { i, v: 0, past }; keep(); },
+  /** What happened, counted for the goals. */
+  count(e) { const s = this.stat; if (e.k === 'pop') s[e.how] = (s[e.how] || 0) + 1; else if (e.k === 'coin') { if (e.full) s.row = (s.row || 0) + 1; } else if (e.k === 'star') s.mult = Math.max(s.mult || 0, e.n); else if (['near', 'through', 'orb', 'trick'].includes(e.k)) s[e.k] = (s[e.k] || 0) + 1; },
+
   /** o.lesson: the practice. o.at: go on from here, right after it. */
   start(x = V.W / 2, y = V.H * 0.6, o = {}) {
     const lesson = o.lesson || (!S.school && !o.at && !o.skip), first = S.fresh, from = UI.dot && UI.screen === 'home' ? { ...UI.dot } : null; Uni.reset();
-    this.g = new Drift(V.W, V.H, { mode: S.mode, pool: this.pool(), first, level: k => this.level(k), teach: !S.taught, pal: lesson ? null : S.pal, lesson }); if (o.at) { this.g.p = { ...o.at }; this.g.mate = { ...o.at }; this.g.coins = o.coins || 0; } if (from) { this.g.p.x = clamp(from.x, 20, V.W - 20); this.g.p.y = clamp(from.y, 70, V.H - 40); }
+    this.g = new Drift(V.W, V.H, { mode: S.mode, pool: this.pool(), first, level: k => this.level(k), teach: !S.taught, pal: lesson ? null : S.pal, lesson, knows: k => (S.use[k] || 0) > 0 }); this.stat = {}; if (o.at) { this.g.p = { ...o.at }; this.g.coins = o.coins || 0; } if (from) { this.g.p.x = clamp(from.x, 20, V.W - 20); this.g.p.y = clamp(from.y, 70, V.H - 40); }
     this.shown = this.ink ? INK : COLS[this.base]; this.uni = null; this.wash = []; if (!from) { this.base = (this.base + 1) % COLS.length; this.flood(x, y, null, 0.55); }
     Object.assign(this, { running: true, word: null, shake: 0, slow: 0, pop: 0, born: from || o.at ? 1 : 0, punch: 0, ink: null, beat: false, best0: bestOf(S.mode), justStarted: true }); Snd.fx('start'); UI.go('play');
+    if (!lesson && !o.at && S.pal && (S.met[S.pal] || 0) < 3) { S.met[S.pal] = (S.met[S.pal] || 0) + 1; this.say(PALS[S.pal].name, PALS[S.pal].say); this.word.long = 1; }
   },
   skip() { S.school = true; keep(); this.start(this.g.p.x, this.g.p.y, { at: this.g.p }); },
   bank() { if (this.g && !this.g.over && !this.g.les && this.g.t > 1) this.finish(); }, // leaving a run early keeps its score and orbs
@@ -24,19 +35,22 @@ const Game = {
   quit() { this.bank(); this.running = false; drag = null; this.g = null; this.ink = null; this.uni = null; this.wash = []; this.word = null; this.shown = COLS[this.base]; Uni.reset(); UI.go('home'); },
 
   finish() {
-    const g = this.g, list = S.scores[S.mode], best = bestOf(S.mode), had = this.pool(), score = Math.floor(g.score); S.runs++; S.taught = true; const purse = S.coins; S.coins += g.coins; S.orbs += g.taken; for (const k in g.used) S.use[k] = (S.use[k] || 0) + g.used[k];
+    const g = this.g, list = S.scores[S.mode], best = bestOf(S.mode), had = this.pool(), score = Math.floor(g.score); S.runs++; S.taught = true; const purse = S.coins, Q = this.quest(), had0 = S.quest.v, got = Q.s === 'time' ? Math.floor(g.t) : this.stat[Q.s] || 0, now = Q.max ? Math.max(had0, got) : had0 + got, won = now >= Q.of; S.coins += g.coins + (won ? Q.pay : 0); S.quest.v = Math.min(now, Q.of); S.orbs += g.taken; for (const k in g.used) S.use[k] = (S.use[k] || 0) + g.used[k];
     const e = { s: score, d: Date.now() }; let rank = 0; if (score > 0) { list.push(e); list.sort((a, b) => b.s - a.s); rank = list.indexOf(e) + 1; list.length = Math.min(list.length, 10); if (rank > 10) rank = 0; }
     const pool = this.pool(), news = pool.length > had.length ? pool[pool.length - 1] : null; if (news) S.fresh = news; keep();
     const nx = KEYS.find(k => ORBS[k].need > S.orbs); let goal = null; if (nx) { const from = Math.max(...KEYS.filter(k => ORBS[k].need <= S.orbs).map(k => ORBS[k].need)); goal = { k: nx, v: S.orbs - from, of: ORBS[nx].need - from, left: ORBS[nx].need - S.orbs, level: false }; }
     else { const c = KEYS.filter(k => ORBS[k].d && this.level(k) < LEVELS.length).map(k => { const of = LEVELS[this.level(k)], v = S.use[k] || 0; return { k, v, of, left: of - v, level: true }; }).sort((a, b) => b.v / b.of - a.v / a.of); goal = c[0] || null; }
     const cheap = PKEYS.filter(k => !S.pals.includes(k)).sort((a, b) => PALS[a].cost - PALS[b].cost)[0]; // the nearest goal: an orb or a friend. A friend you can just now pay for comes first
     if (cheap) { const of = PALS[cheap].cost, v = S.coins, ready = v >= of; if (!goal || (ready ? purse < of : v / of > goal.v / goal.of)) goal = { pal: cheap, v: Math.min(v, of), of, left: Math.max(0, of - v), ready }; }
-    this.result = { score, time: g.t, mode: S.mode, best: Math.max(best, score), isBest: score > best && score > 0, rank, news, goal, orbs: g.taken, coins: g.coins };
+    this.result = { score, time: g.t, mode: S.mode, best: Math.max(best, score), isBest: score > best && score > 0, rank, news, goal, orbs: g.taken, coins: g.coins, rows: null };
+    // three near things: the next universe, the next character, one goal
+    const rows = this.result.rows = []; if (nx) rows.push({ t: 'orb', k: nx, v: S.orbs, of: ORBS[nx].need, from: S.orbs - g.taken }); if (cheap) rows.push({ t: 'pal', k: cheap, v: Math.min(S.coins, PALS[cheap].cost), of: PALS[cheap].cost, from: Math.min(purse, PALS[cheap].cost), ready: S.coins >= PALS[cheap].cost });
+    rows.push({ t: 'quest', say: Q.say, v: S.quest.v, of: Q.of, from: Q.max ? 0 : had0, pay: Q.pay, won }); if (won) this.swap(); keep();
   },
   say(s, sub) { this.word = { s, sub, t: 0 }; },
 
   events() {
-    const g = this.g, list = g.ev.splice(0); for (const e of list) { const key = this.now(); Uni.fx(e, g, key); switch (e.k) {
+    const g = this.g, list = g.ev.splice(0); for (const e of list) { const key = this.now(); Uni.fx(e, g, key); this.count(e); switch (e.k) {
       case 'near': this.pop = Math.min(1, this.pop + 0.35); Snd.fx('near', g.near); buzz('tick'); break;
       case 'star': this.pop = 1; Snd.fx('star', e.n); buzz('chain'); if (!key) { this.base = (this.base + 1) % COLS.length; this.flood(e.x, e.y, null); } break;
       case 'coin': this.pop = Math.min(1, this.pop + 0.2); Snd.fx('pop', { how: 'gold', n: e.n }); buzz(e.full ? 'chain' : 'tick'); if (e.full) Snd.fx('star', 7); break;
@@ -48,9 +62,9 @@ const Game = {
       case 'warn': Snd.fx('warn'); break;
       case 'boom': this.shake = Math.max(this.shake, 0.45); Snd.fx('boom'); buzz('soft'); break;
       case 'fan': Snd.fx('fan'); break; case 'wave': Snd.fx('wave', e.n); break; case 'offer': if (S.fresh && S.fresh !== g.first) { S.fresh = null; keep(); } Snd.fx('offer'); break;
-      case 'guard': this.pop = 1; this.say('Shield', ''); Snd.fx('orb', 'shield'); buzz('big'); break;
-      case 'orb': { const k = e.orb, n = (S.use[k] || 0) + (g.used[k] || 0); this.pop = 1; this.punch = 1; this.slow = 0.14; this.say(ORBS[k].name, n <= 3 ? ORBS[k].say : e.both ? 'Both at once' : ''); Snd.fx('orb', k); if (e.both) Snd.fx('both'); buzz('big'); if (k === 'blast') this.shake = 1; if (ORBS[k].d) this.flood(e.x, e.y, k, k === 'ice' ? 0.95 : 0.7);
-        if (e.also) { this.say(ORBS[k].name + ' + ' + ORBS[e.also].name, 'Two in one'); Uni.fx({ ...e, orb: e.also }, g, key); Uni.fx({ k: 'help', x: g.mate.x, y: g.mate.y, R: 90 }, g, key); if (!ORBS[k].d) this.flood(e.x, e.y, e.also); if (!e.both) Snd.fx('both'); } break; }
+      case 'orb': { const k = e.orb, n = (S.use[k] || 0) + (g.used[k] || 0); this.pop = 1; this.punch = 1; this.slow = 0.14; this.say(ORBS[k].name, n <= 4 ? ORBS[k].say : e.both ? 'Both at once' : ''); Snd.fx('orb', k); if (e.both) Snd.fx('both'); buzz('big'); if (k === 'blast') this.shake = 1; if (ORBS[k].d) this.flood(e.x, e.y, k, k === 'ice' ? 0.95 : 0.7); break; }
+      case 'trick': this.pop = 1; Snd.fx({ zip: 'fan', nib: 'saved', tank: 'tap', puff: 'boom', mix: 'fan', kit: 'both' }[e.pal] || 'near', 3); buzz(e.pal === 'lull' || e.pal === 'wisp' ? 'tick' : 'chain'); if (e.pal === 'puff') this.shake = 0.6; break;
+      case 'bounce': Snd.fx('warn'); buzz('tick'); break;
       case 'bolt': Snd.fx('bolt'); break;
       case 'beat': Snd.fx('beat', e.n); buzz('tick'); break;
       case 'orbEnd': { const left = Object.keys(g.on).filter(k => g.on[k] > 0); Snd.fx('orbEnd', e.orb); buzz('soft'); if (key === e.orb || !left.length) this.flood(g.p.x, g.p.y, left.length ? left[left.length - 1] : null, 0.6); break; }
@@ -79,7 +93,7 @@ const Game = {
     if (g && UI.screen !== 'home') {
       const key = this.now(), L = Uni.look(key), s = String(Math.floor(g.score)), px = fit('0'.repeat(Math.max(2, s.length)), V.W * 0.34, V.W * 0.84) * (1 + this.pop * 0.05), st = { pop: this.pop, born: this.born, dt: live };
       if (g.les) UI.lesson(g, dt, L); else if (!over || this.endT < 0.7) text(s, V.W / 2, V.H * 0.40, px, L.ink || WHITE, (this.beat ? 0.34 : 0.18) + this.pop * 0.08);
-      Uni.under(g, key, V.t, live); if (!over) { this.caption(L); for (const o of g.orbs) Uni.orb(o, V.t); Uni.mate(g, V.t, live); } Uni.danger(g, key, V.t, L, over ? { by: g.by, t: this.endT } : null); if (!over) Uni.you(g, key, V.t, L, st); Uni.over(g, key, V.t, over ? dt : live);
+      Uni.under(g, key, V.t, live); if (!over) { this.caption(L); for (const o of g.orbs) Uni.orb(o, V.t); Uni.mate(g, V.t, live); UI.guide(g, key, L); } Uni.danger(g, key, V.t, L, over ? { by: g.by, t: this.endT } : null); if (!over) Uni.you(g, key, V.t, L, st); Uni.over(g, key, V.t, over ? dt : live);
     }
     X.restore();
     if (over && this.ink) { const k = ease((this.endT - 0.3) / 0.5); if (k > 0) { X.fillStyle = INK; disc(this.ink.x, this.ink.y, far(this.ink.x, this.ink.y) * k); } }
@@ -87,7 +101,7 @@ const Game = {
   },
 
   /** The name of a new universe, painted under all danger. */
-  caption(L) { if (!this.word) return; const w = this.word; const hold = w.sub ? 2.1 : 1.2, a = clamp((hold - w.t) * 4, 0, 1), k = spring(w.t * 3.6), p = fit(w.s, V.W * 0.16, V.W * 0.8), y = Math.max(V.top + 92, V.H * 0.17); X.save(); X.translate(V.W / 2, y); X.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); text(w.s, 0, 0, p, L.ink || WHITE, a); X.restore(); if (w.sub) text(w.sub, V.W / 2, y + p * 0.5 + 22, fit(w.sub, 15, V.W - 40), L.ink || WHITE, a * ease(w.t * 4)); if (w.t > hold) this.word = null; },
+  caption(L) { if (!this.word) return; const w = this.word; const hold = w.long ? 3 : w.sub ? 2.1 : 1.2, a = clamp((hold - w.t) * 4, 0, 1), k = spring(w.t * 3.6), p = fit(w.s, V.W * 0.16, V.W * 0.8), y = Math.max(V.top + 92, V.H * 0.17); X.save(); X.translate(V.W / 2, y); X.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); text(w.s, 0, 0, p, L.ink || WHITE, a); X.restore(); if (w.sub) text(w.sub, V.W / 2, y + p * 0.5 + 22, fit(w.sub, 15, V.W - 40), L.ink || WHITE, a * ease(w.t * 4)); if (w.t > hold) this.word = null; },
 
   /** A poster of the run for the share sheet. */
   share() {

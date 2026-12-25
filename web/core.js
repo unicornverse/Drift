@@ -19,13 +19,13 @@ function star(x, y, r, rot = 0) { X.save(); X.translate(x, y); X.rotate(rot); X.
 
 const store = { get(k, d) { try { const v = localStorage.getItem('drift.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('drift.' + k, JSON.stringify(v)); } catch (e) {} } };
 /* Everything that is kept between visits. */
-const S = Object.assign({ runs: 0, orbs: 0, use: {}, fresh: null, coins: 0, pals: [], pal: null, mode: 'medium', music: true, sound: true, buzz: true, scores: { easy: [], medium: [], hard: [] }, taught: false }, (() => {
+const S = Object.assign({ runs: 0, orbs: 0, use: {}, fresh: null, coins: 0, pals: [], pal: null, met: {}, quest: null, mode: 'medium', music: true, sound: true, buzz: true, scores: { easy: [], medium: [], hard: [] }, taught: false }, (() => {
   const v = store.get('full', null); if (v) return v; const u = store.get('uni', null) || {}, best = Math.max(store.get('best', 0), (store.get('me', {}) || {}).best || 0, u.best || 0); // bring the best score and orbs from older versions
   return best || u.orbs ? { runs: u.runs || 1, orbs: u.orbs || 0, use: u.use || {}, scores: { easy: [], medium: best ? [{ s: best, d: 0 }] : [], hard: [] }, taught: true } : {}; })());
 { // a damaged save must never stop the game: every field goes back to something sensible
   const num = v => Number.isFinite(v) && v >= 0 ? v : 0, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}; S.runs = num(S.runs); S.orbs = num(S.orbs); if (!['easy', 'medium', 'hard'].includes(S.mode)) S.mode = 'medium';
   const u = obj(S.use), sc = obj(S.scores); S.use = {}; for (const k in u) if (num(u[k])) S.use[k] = u[k]; S.scores = {}; for (const m of ['easy', 'medium', 'hard']) S.scores[m] = (Array.isArray(sc[m]) ? sc[m] : []).filter(e => e && num(e.s)).map(e => ({ s: e.s, d: num(e.d) })).sort((a, b) => b.s - a.s).slice(0, 10);
-  for (const k of ['music', 'sound', 'buzz']) S[k] = S[k] !== false; S.taught = !!S.taught; S.school = S.school === undefined ? S.taught : !!S.school; S.coins = Math.floor(num(S.coins)); S.pals = Array.isArray(S.pals) ? S.pals : []; if (typeof S.fresh !== 'string') S.fresh = null;
+  for (const k of ['music', 'sound', 'buzz']) S[k] = S[k] !== false; S.taught = !!S.taught; S.school = S.school === undefined ? S.taught : !!S.school; S.coins = Math.floor(num(S.coins)); S.pals = Array.isArray(S.pals) ? S.pals : []; S.met = obj(S.met); S.quest = obj(S.quest); if (typeof S.fresh !== 'string') S.fresh = null;
 }
 const keep = () => store.set('full', S), bestOf = m => (S.scores[m][0] || { s: 0 }).s;
 const buzz = k => { if (!S.buzz) return; try { if (window.Native) Native.buzz(k); else if (navigator.vibrate) navigator.vibrate({ tick: 7, chain: 14, soft: 22, big: [20, 30, 20, 30, 70], hit: [45, 30, 80] }[k]); } catch (e) {} };

@@ -55,31 +55,30 @@ More unlocked orbs make a run a little harder, but only up to 10 orbs.
 
 An average test player brings home about 45 to 60 a run, a beginner about 25 to 30. Coins are only earned by playing.
 
-## Friends
-One flies with you. The list is `PALS` in game.js. Each has one job, seen in its shape.
+## Characters
+You ARE the character: same drag, same size for hits (radius 9), drawn a little larger. `PALS` and `trick()` in game.js. No buttons: a trick reads how you move. A ring round you shows how full it is.
 
-| Friend | Coins | Helps |
+| Character | Coins | Trick |
 |---|---|---|
-| Tug | 40 | Pulls coins to you |
-| Zip | 80 | Start at x3 |
-| Nib | 120 | Eats darts that come close |
-| Chip | 160 | Chews walls wider |
-| Lull | 200 | Universes last longer |
-| Nut | 250 | Twice as many coin rows |
-| Trey | 300 | Three orbs to choose from |
-| Bub | 370 | Close calls give coins |
-| Tank | 450 | Start with a shield |
-| Wisp | 520 | Safe longer after a universe |
-| Puff | 600 | Big coins blast danger away |
-| Hoot | 700 | Slows time when danger is near |
-| Penny | 800 | Coins count double |
-| Dawn | 1000 | Orbs right at the start |
-| Mix | 1350 | Every third orb is double |
-| Kit | 1800 | A new shield every 40 seconds |
+| Dot | free | None |
+| Zip | 60 | Swipe fast to leap over danger |
+| Nib | 150 | Go close to danger, then bite |
+| Tank | 300 | Hold still to hide in your shell |
+| Lull | 500 | Danger melts in your trail |
+| Puff | 750 | Fill up on coins, then burst |
+| Mix | 1050 | Move at danger, your tongue grabs it |
+| Wisp | 1400 | Your ghost follows and strikes |
+| Kit | 1800 | Draw a circle around danger |
 
-Exact values: Nib every 7 s, Chip 48 wider, Lull +1.5 s, Bub 2 coins, Wisp 2.2 s, Puff within 150, Hoot 1 s at most every 6 s, Kit every 40 s.
+Exact values: Zip needs a move faster than 620 points a second, leaps 0.38 s, ready again in 2.6 s. Nib needs 6 close passes, then the next hit is eaten. Tank hides after 0.22 s without moving, at most 1.5 s, full again in 3.2 s. Lull's trail lasts 1.9 s and melts a dart in 0.4 s. Puff needs 9 coins and clears 175 around you. Mix reaches 140 in the direction you move, every 1.9 s. Wisp's ghost is 1 s behind you. Kit's circle must close within 2.2 s.
+Rules for a new one: seen in a 3 second silent demo or it is out; no passive numbers; never better than all others; dodging stays needed. Average test players live 60 to 80 s with each of them, Kit less because bots cannot draw.
+Owners of the 8 removed friends (`GONE`) get their coins back when the game loads.
 
-A friend is drawn under danger and never blocks or moves you.
+## Goals
+After a run: the next universe, the next character and one goal (`QUESTS`), each with a bar. One goal at a time, fixed pay of 25 to 60 coins, it can be swapped for free, nothing is lost by not playing.
+
+## Showing instead of telling
+Tapping an orb or a character plays a live demo. In a run, the first 3 times in Gold, Giant, Ice, Reverse, Mirror and Ribbon a dotted line shows what to do until you have done it twice. The very first time in any universe you are safe for 2 seconds. The first ice block always waits beside you.
 
 ## The practice
 New players get it before the first run, and Settings, How to play opens it for anyone. Four steps on the real field: go to 3 rings, dodge 4 darts, take 3 coins, take an orb and play its universe for 5.5 s. Then the real run starts without a stop. A hit only says "Ouch". It takes about 20 to 25 s and can be skipped. Nothing in it counts, except that a new player keeps 9 coins.
@@ -94,16 +93,16 @@ Two orbs appear in each breath and stay 5.5 seconds. From wave 4, every third wa
 | Blast | start | instant | Clears the screen, then quiet | Shockwave |
 | Giant | 4 | 6 s | You are big and crush everything | Yellow, tiny town |
 | Ice | 9 | 6 s | All freezes. Break one and it runs to the others | Iceberg and low sun |
-| Reverse | 14 | 6.5 s, up to 3 s more | Danger flees and you hunt it | Negative flash, then lime |
-| Shield | 19 | until used | Takes one hit | Normal world |
-| Space | 25 | 7 s | Danger bends away from you | Night sky |
-| Mirror | 37 | 8 s | A twin on the other side destroys danger | Rose and violet |
-| Ribbon | 50 | 8 s | Your trail cuts | Paper and leaves |
-| Storm | 64 | 7 s | Every 0.35 s lightning destroys the nearest danger | Grey cloud banks |
-| Tiny | 80 | 8 s | You are a third of your size, close passes count double | Giant daisy and leaves |
-| Hole | 98 | 8 s | A hole where you took the orb swallows danger | Lavender checker that sinks |
-| Beat | 118 | 8.4 s | A ring bursts from you every second beat | Dance floor |
-| Beam | 140 | 8 s | A light turns round you and burns danger | Night coast |
+| Reverse | 15 | 6.5 s, up to 3 s more | Danger flees and you hunt it | Negative flash, then lime |
+| Shield | 21 | until used | Takes one hit | Normal world |
+| Space | 28 | 7 s | Danger bends away from you | Night sky |
+| Mirror | 36 | 8 s | A twin on the other side destroys danger | Rose and violet |
+| Ribbon | 44 | 8 s | Your trail cuts | Paper and leaves |
+| Storm | 53 | 7 s | Every 0.35 s lightning destroys the nearest danger | Grey cloud banks |
+| Tiny | 62 | 8 s | You are a third of your size, close passes count double | Giant daisy and leaves |
+| Hole | 72 | 8 s | A hole where you took the orb swallows danger | Lavender checker that sinks |
+| Beat | 83 | 8.4 s | A ring bursts from you every second beat | Dance floor |
+| Beam | 95 | 8 s | A light turns round you and burns danger | Night coast |
 
 - In Gold, Giant, Ice, Reverse and Space nothing can hurt you. In all others it still can.
 - A timer ring around the dot shows the time left. In the last 1.2 s it flashes and ticks. When it ends you are safe for 0.6 to 0.8 s.
@@ -126,4 +125,4 @@ Seven flat base colours (`COLS` in core.js). The base colour changes when you ta
 Everything is made in code in `sound.js`. One piece in D major at 116 beats a minute, about 4.4 minutes before the form repeats. Layers join as danger and multiplier rise, the drums stop in a breath, and each universe changes the same music. Effects follow the chord that is playing.
 
 ## Screens
-Home (play, best, Easy/Medium/Hard, Friends, Orbs, Scores, Settings; on the first launch only play), play, pause (resume with 3-2-1, restart, home, music, sound), game over (score, new best or rank, one goal, share, tap to play again), top 10 per mode, orb collection with a page for each, settings (music, sound, vibration, how to play, erase). Leaving a run early still saves its score and orbs.
+Home (play, best, Easy/Medium/Hard, Characters, Orbs, Scores, Settings; on the first launch only play), play, pause (resume with 3-2-1, restart, home, music, sound), game over (score, new best or rank, one goal, share, tap to play again), top 10 per mode, orb collection with a page for each, settings (music, sound, vibration, how to play, erase). Leaving a run early still saves its score and orbs.

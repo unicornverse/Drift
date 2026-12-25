@@ -1,6 +1,6 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 1.2.0, 25 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 1.3.0, 25 December 2026). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
@@ -8,8 +8,8 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 1. Drag anywhere: the white dot moves one to one with your finger. Black kills you in one hit.
 2. Danger comes in waves of one kind, then a short breath, then the next wave.
 3. In the breath two orbs appear. Take one: the universe changes its look, its music and its rule for 6 to 8 seconds.
-4. Big coins raise your multiplier, up to x9. All coins are kept and unlock friends. Passing close to danger gives points.
-5. Orbs you take unlock new universes, 15 in all. One friend (16 in all) flies with you and helps in one small way. Then "one more go".
+4. Big coins raise your multiplier, up to x9. All coins are kept and unlock characters. Passing close to danger gives points.
+5. Orbs you take unlock new universes, 15 in all. You play as the plain dot or one of 8 characters, each with one trick worked only by how you drag. Then "one more go".
 
 ## Working with the owner
 - Use plain, simple words. Short answers. No technical talk unless asked.
@@ -43,8 +43,9 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 | `web/game.js` | All rules and difficulty. No drawing, so it also runs in Node |
 | `web/sound.js` | Music and effects, all made in code |
 | `web/universes.js` | How every universe, danger and the dot look |
-| `web/pals.js` | How the sixteen friends look |
-| `web/screens.js` | Every menu, pause, game over, scores, orbs, friends, settings, the words of the practice |
+| `web/pals.js` | How the eight characters look |
+| `web/demo.js` | The live demos on the orb and character pages. They run the real rules with a scripted finger |
+| `web/screens.js` | Every menu, pause, game over, scores, orbs, characters, settings, the dotted guide in a run, the words of the practice |
 | `web/main.js` | Joins them: game loop, finger, scores, events |
 | `web/build.py` | Joins all into `app/src/main/assets/index.html` |
 | `web/bots.js`, `touch.py`, `play.py`, `lesson.py` | Tests |
@@ -61,11 +62,12 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 ## State now
 **Works, checked by tests:** all screens and buttons, 15 universes, three modes, top 10 per mode, saving, damaged saves, small and large screens, back button, pausing when the app is hidden, five simulated minutes per mode without errors.
 
-**Not checked by a person yet:** how the music and effects sound; vibration; smoothness on a real phone; the share button; whether people find Medium fair. Also not checked by a person: the practice, the coin prices and the friends; the new logo, home page, Slow and Ice worlds and the five new orbs of 1.2 on a real phone.
+**Not checked by a person yet:** how the music and effects sound; vibration; smoothness on a real phone; the share button; whether people find Medium fair. Also not checked by a person: the practice, the coin prices and the characters and their tricks, the demos, the goals; the new logo, home page, Slow and Ice worlds and the five new orbs of 1.2 on a real phone.
 
 ## What could come next
-Wait for the owner's opinion of 1.2 first. Then, most useful first:
-1. Fix what they feel on the phone: sound, difficulty, weak universes.
+Wait for the owner's opinion of 1.3 first. Then, most useful first:
+1. Fix what they feel on the phone. Watch Zip (is the swipe speed right?), Tank (is a still finger read as still?) and Kit (can people draw the circle?). Bots cannot judge these.
+1. Ideas kept for later: a daily run from the date without any streak, more goals, a tenth character. Only if 1.3 is liked.
 2. Watch the Reverse hunt: a good test bot catches only about 5 per use, so it may feel too slow.
 3. The logo was only compared with known brands from memory. Do a proper search before a store release.
 3. Weaker players take about 2 orbs a run, so their unlocks come slowly. If that bores them, lower the `need` numbers in `ORBS`.
