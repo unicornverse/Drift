@@ -146,7 +146,7 @@ class Drift {
   }
   /* The clock of waves and breaths. d_ is the world's time, which orbs slow or stop. */
   flow(dt, d_) {
-    const w = this.wave; if (this.on.gold > 0 || this.on.giant > 0) return; // while you eat, the wave waits and food comes past if (this.quiet > 0) { this.quiet -= dt; if (!w.breath) return; }
+    const w = this.wave; if (this.on.gold > 0 || this.on.giant > 0) return; /* while you eat, the wave waits and food comes past */ if (this.quiet > 0) { this.quiet -= dt; if (!w.breath) return; }
     w.t += dt * (!w.breath && this.safe ? 0.6 : 1); // a universe in which nothing can hurt you does not use up the whole wave
     if (w.breath) { if (w.t >= w.T) this.startWave(); return; }
     if (w.t >= w.T) return this.startBreath();
