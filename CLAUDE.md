@@ -26,7 +26,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 - Relaxing and tense at once. Never everything at once. Never unfairly hard.
 
 **Look**
-- Flat bold colour, huge type, few words. Black is danger, white is you.
+- Flat bold colour, huge type, few words. Black is danger. You are the white dot, or a colourful character with a white outline.
 - Danger is always drawn on top of words and orbs. A thing that helps you is never black in the normal world.
 - Never edge-to-edge square blocks, black slabs or grids of tiles in the menus (refused in 1.4). Open colour, one big hero, round shapes, one clear button. Never rows of tiny text under the end picture.
 - No clutter, no gradients or glow in the normal world, nothing that looks like generic AI art. No emoji.
@@ -45,7 +45,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 | `web/game.js` | All rules and difficulty. No drawing, so it also runs in Node |
 | `web/sound.js` | Music and effects, all made in code |
 | `web/universes.js` | How every universe, danger and the dot look |
-| `web/pals.js` | How the eight characters look. Every one is the same white circle with two or three exact flat parts. Never a drawn mascot |
+| `web/pals.js` | How the eight characters look. Each has its own bright colours, a white outline and a shape that says what it starts with. Few exact flat shapes, no clip-art detail |
 | `web/demo.js` | The live demos on the orb and character pages. They run the real rules with a scripted finger |
 | `web/screens.js` | Every menu, pause, game over, scores, orbs, characters, settings, the words of the practice |
 | `web/main.js` | Joins them: game loop, finger, scores, events |
@@ -69,7 +69,7 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 
 ## What could come next
 Wait for the owner's opinion of 2.0 first. Then, most useful first:
-1. Fix what they feel on the phone. The biggest risk: "starts with" may be too little for a character. The next idea then is three coins rows that set off its power (see HISTORY), not a new finger trick.
+1. Fix what they feel on the phone. The biggest risk: "starts with" may be too little for a character. The next idea then is every third thing you collect sets off its power (one simple rule for all), not a new finger trick.
 2. Goals (three simple ones that pay coins), only if 2.0 is liked. They were cut to keep the start simple.
 3. The first way to earn money: watch to continue. `revive()` is ready in the rules.
 4. A Play Store release: own signing key, icon, store pictures, privacy text (see `docs/WORKFLOW.md`). Search properly whether the logo is free.
