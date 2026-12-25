@@ -1,6 +1,7 @@
 "use strict";
 /* Small live scenes that show what an orb or a character does. They run on the real rules (Drift) with a finger that follows a path, so they can never show something the game does not do.
    Places are in stage units: 0, 0 is the middle of the stage and 1 is almost its edge. path: [second, x, y]. at: [second, what happens]. */
+const demoMe = () => S.pal; // who you are, for the scenes in a place
 const Demo = (() => {
   const TOP = Math.PI / 2, rain = (n, from, gap, v = 300) => Array.from({ length: n }, (_, i) => [from + i * gap, s => s.dart((hash(i * 3 + 1) - 0.5) * 1.8, -1.25, TOP + (hash(i + 9) - 0.5) * 0.3, v)]), drift = (list, v = 16) => [[0, s => list.forEach(([x, y], i) => s.dart(x, y, hash(i + 4) * 6.28, v))]];
   const all = (n, r, v) => [[0, s => { for (let i = 0; i < n; i++) { const a = i / n * TAU + 0.3; s.dart(Math.cos(a) * r, Math.sin(a) * r, a + Math.PI, v); } }]], on = k => [[0, s => { s.g.on[k] = s.g.full[k] = 99; s.g.last = k; s.g.old = { ...s.g.p }; s.g.bites = 0; if (k === 'mirror') s.g.twin = { x: s.g.W - s.g.p.x, y: s.g.p.y }; }]];
@@ -37,8 +38,8 @@ const Demo = (() => {
   const P = { path: [[0, 0, 0.45], [1.3, -0.5, 0.25], [2.6, 0.4, 0.05], [3.9, -0.3, 0.45], [5.2, 0.35, 0.5], [6.4, 0, 0.45]], at: [...rain(20, 0, 0.32, 230), coins(arc(6, 0.05, 0.2, 0.42, -2.9, -0.4), 1.2)] }; // a place: only play, in that world
   const LEN = { blast: 3.2, ice: 3.2, mirror: 3.7, gold: 4.3, giant: 4, ribbon: 3, beam: 4.4, reverse: 3.8, slow: 4, zip: 3.2, lull: 3.6, kit: 3, nib: 3.2, tank: 2.9, puff: 3.4, wisp: 3.5, mix: 3 }, LOOP = 4.9, ZOOM = 1.35; let id = '', S = null, turn = 0;
   const pickD = (kind, k) => { const D = kind === 'place' ? P : (kind === 'orb' ? O : C)[k]; return Array.isArray(D) ? D[turn++ % D.length] : D; };
-  function make(kind, k, W, H, box) {
-    const D = pickD(kind, k), cx = W / 2, cy = (box.y0 + box.y1) / 2, u = Math.min(W * 0.42, (box.y1 - box.y0) * 0.47) / ZOOM, g = new Drift(W, H, { demo: true, pool: KEYS, pal: kind !== 'pal' || k === 'dot' ? null : k });
+  function make(kind, k, W, H, box, me) {
+    const D = pickD(kind, k), cx = W / 2, cy = (box.y0 + box.y1) / 2, u = Math.min(W * 0.42, (box.y1 - box.y0) * 0.47) / ZOOM, g = new Drift(W, H, { demo: true, pool: KEYS, pal: kind === 'place' ? me : kind !== 'pal' || k === 'dot' ? null : k });
     const s = { g, t: 0, i: 0, D, k, list: D.at.slice().sort((a, b) => a[0] - b[0]), at: (x, y) => ({ x: cx + x * u, y: cy + y * u }), dart(x, y, a, v) { const q = s.at(x, y); g.dart(q.x, q.y, a, v * u / 173, 7.5, { in: true }); }, wall(y, gap, gw, v) { g.walls.push({ y: cy + y * u, gap: cx + gap * u, gw: gw * u, v: v * u / 173 }); } };
     Object.assign(g.p, s.at(D.path[0][1], D.path[0][2])); return s;
   }
@@ -46,7 +47,7 @@ const Demo = (() => {
   return {
     /** One moment of the scene. box: { y0, y1 }, the part of the screen it may use. Gives back the state to draw. */
     play(kind, k, box, dt) {
-      const now = kind + k + '|' + V.W + '|' + V.H + '|' + Math.round(box.y0) + '|' + Math.round(box.y1); if (now !== id || !S || S.t > S.len) { if (now !== id) turn = 0; id = now; Uni.reset(); S = make(kind, k, V.W, V.H, box); S.len = kind === 'place' ? 6.4 : LEN[k] || LOOP; }
+      const now = kind + k + '|' + V.W + '|' + V.H + '|' + Math.round(box.y0) + '|' + Math.round(box.y1); if (now !== id || !S || S.t > S.len) { if (now !== id) turn = 0; id = now; Uni.reset(); S = make(kind, k, V.W, V.H, box, demoMe()); S.len = kind === 'place' ? 6.4 : LEN[k] || LOOP; }
       for (let left = Math.min(dt, 0.05); left > 0; left -= 0.009) { const d = Math.min(left, 0.009); S.t += d; while (S.i < S.list.length && S.list[S.i][0] <= S.t) S.list[S.i++][1](S); const g = S.g, near = S.D.chase && S.t > 0.5 && g.darts.reduce((a, b) => !a || Math.hypot(b.x - g.p.x, b.y - g.p.y) < Math.hypot(a.x - g.p.x, a.y - g.p.y) ? b : a, null), [x, y] = where(S.D.path, S.t); let q = S.D.chase ? { ...g.p } : S.at(x, y); if (near) { const h = Math.hypot(near.x - g.p.x, near.y - g.p.y) || 1, v = Math.min(h, 225 * d); q = { x: g.p.x + (near.x - g.p.x) / h * v, y: Math.max(g.p.y + (near.y - g.p.y) / h * v, (box.y0 + box.y1) / 2 - (box.y1 - box.y0) / 2 / ZOOM + 30) }; } g.move(q.x - g.p.x, q.y - g.p.y); g.step(d); }
       const g = S.g; g.score = 0; const half = (box.y1 - box.y0) / 2 / ZOOM, end = (box.y0 + box.y1) / 2 + half, top = (box.y0 + box.y1) / 2 - half; for (const d of g.darts) { if (S.D.chase) { const w = V.W / 2 / ZOOM - 24; d.x = clamp(d.x, V.W / 2 - w, V.W / 2 + w); d.y = clamp(d.y, top + 30, end - 30); } d.r = Math.max(0.01, 7.5 * clamp((end - d.y) / 45, 0, 1) * clamp((d.y - top) / 40, 0, 1)); } g.darts = g.darts.filter(d => d.y < end && (d.y > top || d.vy > 0)); g.walls = g.walls.filter(w => w.y < end); // nothing falls into the words below
       for (const e of g.ev.splice(0)) Uni.fx(e, g, kind === 'orb' && ORBS[k].d ? k : kind === 'place' && k !== 'plain' ? k : null); S.end = S.len; return S;
