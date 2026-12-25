@@ -136,13 +136,13 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   function flock(L, t, leave) {
     const out = [], q = calm ? 0 : 1; for (let i = 0; i < 5; i++) { if (i === 3 && L.lo - L.hi < L.r * 6) continue; // a short screen has room for four
       const r = (7 + hash(i + 2) * 8) * u(), v = (20 + hash(i + 9) * 16) * u() * q, dir = i % 2 ? -1 : 1, span = V.W + r * 14, s = ((t * v + ((i * 0.38 + 0.12) % 1) * span) % span) - r * 7, tilt = (hash(i + 17) - 0.5) * 0.12, y0 = lerp(L.hi + r * 2.5, L.lo - r * 1.8, i / 4);
-      const at_ = p => { let y = y0 + tilt * (p - V.W / 2); const x = dir > 0 ? p : V.W - p, X0 = L.cx + home0.x, Y0 = L.cy + home0.y, dx = (x - X0) / (L.r * 2.1), dy = y - Y0, need = L.r + r + 30 * u(); if (Math.abs(dy) < need) y += (Math.sign(dy || 1) * need - dy) * Math.exp(-dx * dx * 1.6); return { x, y }; }, A = at_(s), B = at_(s + 3);
+      const at_ = p => { let y = y0 + tilt * (p - V.W / 2); const x = dir > 0 ? p : V.W - p, X0 = L.cx + home0.x, Y0 = L.cy + home0.y, dx = (x - X0) / (L.r * 2.1), dy = y - Y0, need = L.r + r + (S.pal ? L.r * 1.42 : 30 * u()); if (Math.abs(dy) < need) y += (Math.sign(dy || 1) * need - dy) * Math.exp(-dx * dx * 1.6); return { x, y }; }, A = at_(s), B = at_(s + 3);
       out.push({ x: A.x + dir * leave * V.W * 1.2, y: clamp(A.y, L.hi + r, L.lo - r), a: Math.atan2(B.y - A.y, B.x - A.x), r });
     } return out;
   }
   function homeDot() { const L = homeL(), q = calm ? 0 : 1, t = V.t, ax = clamp(V.W * 0.11, 0, 80), ay = Math.max(0, Math.min(24, (L.lo - L.hi) / 2 - L.r * 1.55 - 4)); home0.x = Math.sin(t * 0.9) * ax * q; home0.y = Math.sin(t * 1.7 + 0.6) * ay * q; return { x: L.cx + home0.x, y: L.cy + home0.y, r: L.r * (1 + 0.045 * q * Math.sin(t * 3)), g: 1, c: WHITE }; }
   /** Where a friend sits in its tile: x (of the width), y and size (of the height). Always a little cropped, never the eyes. A new friend without a line here gets a place that suits most. */
-  const POSE = { tug: [0.67, 0.67, 0.36], nib: [0.64, 0.76, 0.41], lull: [0.5, 0.73, 0.375], trey: [0.64, 0.7, 0.42], tank: [0.65, 0.8, 0.43], puff: [0.6, 0.79, 0.42], penny: [0.62, 0.79, 0.42], dawn: [0.64, 0.8, 0.43] }, POSE0 = [0.63, 0.74, 0.4];
+  const POSE = { zip: [0.47, 0.78, 0.33], nut: [0.5, 0.75, 0.34], mix: [0.48, 0.78, 0.34], tug: [0.7, 0.69, 0.34], nib: [0.64, 0.76, 0.41], lull: [0.5, 0.73, 0.375], trey: [0.64, 0.7, 0.42], tank: [0.65, 0.8, 0.43], puff: [0.6, 0.79, 0.42], penny: [0.62, 0.79, 0.42], dawn: [0.64, 0.8, 0.43] }, POSE0 = [0.63, 0.74, 0.4];
   const near = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 80; };
   /** A flat block with a picture in it. */
   function tile(id, x, y, w, h, r, bg, n, art) {
