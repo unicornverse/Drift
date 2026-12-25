@@ -37,22 +37,25 @@ fx names: `near(n)`, `star(mult)`, `through`, `warn`, `boom`, `fan`, `wave(n)`, 
 `st = { pop: 0..1 (just scored), born: 0..1, dt }`.
 
 ### pals.js -> `Pal`
-`Pal.draw(key, x, y, r, { t, edge, shade, lx, ly, bite })`, `Pal.bg(key)`. `shade` draws a flat dark shape for a friend you do not have.
+`Pal.draw(key, x, y, r, o)`; every option is listed above the function (mood 'hit', pw, act, hide, on, bad, body, shade ...). `Pal.on(key, ground)` gives a colour for the parts that is seen on that ground. `Pal.BALL` is the size of the white circle, `Pal.bg`, `Pal.ink` the page colours. `FACE` holds the eyes of each character.
 
 ### demo.js -> `Demo`
 `Demo.play('orb'|'pal', key, { y0, y1 }, dt)` steps a scripted scene on the real `Drift` (option `demo: true`) and gives `{ g, t, end }` to draw. `Demo.stop()`.
 
-Since 1.3 in `Drift`: options `knows(key)`, `demo`; fields `pw`, `act`, `hide`, `path`, `echo`, `tongue`, `loop`, `did`; events `trick{pal,x,y,R}` and `bounce{x,y}`. `mate`, `help` and `guard` are gone from the rules; `Uni.mate` now draws what a trick leaves on the ground.
+Since 1.3 in `Drift`: options `knows(key)`, `demo`; fields `pw`, `act`, `hide`, `path`, `echo`, `tongue`, `loop`, `did`; events `full{pal,x,y}` (the trick is ready), `trick{pal,x,y,R}` and `bounce{x,y}`. `mate`, `help` and `guard` are gone from the rules; `Uni.mate` now draws what a trick leaves on the ground.
 
 ### screens.js -> `UI`
 Draws and handles every screen except the field of play: `home`, `play` (only the pause button and first-run teaching), `pause`, `settings`, `scores`, `orbs`, `over`. `UI.draw(dt)`, `UI.down(x, y) -> true if it used the touch`, `UI.move(x, y)`, `UI.up(x, y)`, `UI.go(screen)`, `UI.screen`, `UI.back() -> true if handled` (Android back button).
 It calls main through `Game`: `Game.start(x, y)`, `Game.pause()`, `Game.resume()`, `Game.restart()`, `Game.quit()` (to home), `Game.share()`, `Game.canShare()`, `Game.col()` (current base colour), `Game.g` (current Drift), `Game.result = { score, time, mode, best, isBest, rank (1..10 or 0), news (key unlocked or null), goal: { k, v, of, left, level: bool } | null, orbs }`.
 
+### The end screen
+`Game.hit` keeps what killed you and where. `UI.cam` zooms from the run to the poster, `UI.poster` draws it (dart, wall, blast or new best), `UI.ground` its colour. Goals come up from below; a tap restarts after 0.6 s, or 1.1 to 1.5 s when there is news to see.
+
 ### main.js -> `Game` and the loop 
 
 `Game`: `start`, `restart`, `pause`, `resume`, `quit`, `bank` (keeps score and orbs of a run left early), `finish` (saves scores, orbs, unlocks, works out the next goal), `events` (turns rule events into sound, vibration, words and effects), `step`, `draw`, `caption`, `share`.
 Drawing order in play: background and spreading universes, score, `Uni.under`, caption, orbs, danger, you, `Uni.over`, `UI`. **Danger is always drawn above words and orbs.** Do not change that.
-The page calls Android through `window.Native`: `buzz(kind)` (tick, chain, soft, big, hit) and `share(pngBase64, text)`. Android calls `window.onBack()`, which returns true when the game used the back button.
+The page calls Android through `window.Native`: `buzz(kind)` (tick, chain, soft, big, hit, and one per trick: leap, bite, shell, melt, burst, tongue, ghost, tie) and `share(pngBase64, text)`. Android calls `window.onBack()`, which returns true when the game used the back button.
 For tests: `window.__d` holds Game, UI, S, V, Snd, Uni. Setting `window.__shots = 1` before load stops the frame loop, so you can step it by hand.
 
 ## What is saved

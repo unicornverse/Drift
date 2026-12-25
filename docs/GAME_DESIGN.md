@@ -53,10 +53,11 @@ More unlocked orbs make a run a little harder, but only up to 10 orbs.
 | Small coin (a curved row of 6, once in most waves) | 1, and 5 for the last one of a full row |
 | Each thing eaten in the Gold universe | 1 |
 
-An average test player brings home about 45 to 60 a run, a beginner about 25 to 30. Coins are only earned by playing.
+An average test finger (`fingers.js`) brings home about 125 a run, a beginner about 100. Coins are only earned by playing.
 
 ## Characters
-You ARE the character: same drag, same size for hits (radius 9), drawn a little larger. `PALS` and `trick()` in game.js. No buttons: a trick reads how you move. A ring round you shows how full it is.
+You ARE the character: same drag, same size for hits (radius 9), drawn a little larger. `PALS` and `trick()` in game.js. No buttons: a trick reads how you move. The parts of the character itself show how ready it is (ears up, jaws open, spikes long). There is no ring.
+The look: always the same white circle, plus two or three exact flat parts in one colour, and eyes that are half discs like the D of the logo. Each has its own eyes: Zip wide, Nib cross, Lull sleepy, Puff worried. When hit it keeps its shape and only the face changes.
 
 | Character | Coins | Trick |
 |---|---|---|
@@ -68,10 +69,19 @@ You ARE the character: same drag, same size for hits (radius 9), drawn a little 
 | Puff | 750 | Fill up on coins, then burst |
 | Mix | 1050 | Move at danger, your tongue grabs it |
 | Wisp | 1400 | Your ghost follows and strikes |
-| Kit | 1800 | Draw a circle around danger |
+| Kit | 1800 | Curl around danger to tie it up |
 
-Exact values: Zip needs a move faster than 620 points a second, leaps 0.38 s, ready again in 2.6 s. Nib needs 6 close passes, then the next hit is eaten. Tank hides after 0.22 s without moving, at most 1.5 s, full again in 3.2 s. Lull's trail lasts 1.9 s and melts a dart in 0.4 s. Puff needs 9 coins and clears 175 around you. Mix reaches 140 in the direction you move, every 1.9 s. Wisp's ghost is 1 s behind you. Kit's circle must close within 2.2 s.
-Rules for a new one: seen in a 3 second silent demo or it is out; no passive numbers; never better than all others; dodging stays needed. Average test players live 60 to 80 s with each of them, Kit less because bots cannot draw.
+Exact values (screen 412 wide):
+- Zip: faster than 1300 a second over 70. Leaps 0.4 s, landing clears 100 around you, then 0.65 s safe. Ready again in 1.9 s.
+- Nib: 4 close passes, then it bites the next thing that comes close.
+- Tank: hides after 0.15 s of rest, 1.5 s of shell that only wears out near danger, full in 3.2 s.
+- Lull: the trail lasts 1.9 s. What hits it melts in 0.4 s and cuts the trail there.
+- Puff: 13 coins, then waits for danger within 80 and clears 175 around you.
+- Mix: grabs what you move at, up to 140 away, then 0.3 s safe. Ready in 2.1 s.
+- Wisp: the ghost is 1 s behind you.
+- Kit: a good half turn round one thing within 160 ties up all within 105, then 0.7 s safe, 1 coin each. Ready in 1 s.
+
+Rules for a new one: seen in a 3 second silent demo or it is out; no passive numbers; never better than all others; dodging stays needed. With an average test finger every one of them lives 99 to 127 % as long as the plain dot (Tank most). With a beginner, Nib and Puff are at about 90 %. Wisp and Lull are the most passive.
 Owners of the 8 removed friends (`GONE`) get their coins back when the game loads.
 
 ## Goals
@@ -125,4 +135,4 @@ Seven flat base colours (`COLS` in core.js). The base colour changes when you ta
 Everything is made in code in `sound.js`. One piece in D major at 116 beats a minute, about 4.4 minutes before the form repeats. Layers join as danger and multiplier rise, the drums stop in a breath, and each universe changes the same music. Effects follow the chord that is playing.
 
 ## Screens
-Home (play, best, Easy/Medium/Hard, Characters, Orbs, Scores, Settings; on the first launch only play), play, pause (resume with 3-2-1, restart, home, music, sound), game over (score, new best or rank, one goal, share, tap to play again), top 10 per mode, orb collection with a page for each, settings (music, sound, vibration, how to play, erase). Leaving a run early still saves its score and orbs.
+Home (play, best, Easy/Medium/Hard, Characters, Orbs, Scores, Settings; on the first launch only play), play, pause (resume with 3-2-1, restart, home, music, sound), game over (a poster of how you died with you on it, the score, one line of facts, then the nearest goal comes up from below; share, tap to play again), top 10 per mode, orb collection with a page for each, settings (music, sound, vibration, how to play, erase). Leaving a run early still saves its score and orbs.

@@ -224,8 +224,8 @@ class Drift {
     const say = (k, x, y, more) => this.ev.push({ k: 'trick', pal, x, y, ...more }), seen = o => !o.gone && !o.done, fill = s => { this.pw = Math.min(1, this.pw + dt / s); };
     /* Zip: a flick, not a dodge. Looked at over 0.05 s, because a flick is over in a tenth of a second. The demos play on a small stage, so less is enough there. Where it lands it stamps the ground free. */
     if (pal === 'zip') { const was = this.act; let k = P[0] || p; for (let i = P.length - 1; i >= 0; i--) if (T - P[i].t > 0.05) { k = P[i]; break; } const v = Math.hypot(p.x - k.x, p.y - k.y) / Math.max(0.05, T - k.t);
-      if (was <= 0) fill(2.6); if (this.pw >= 1 && v > (this.demo ? 550 : 1300) && far > (this.demo ? 35 : 70) && !this.safe) { this.pw = 0; this.act = 0.4; this.air = 1; say('leap', p.x, p.y); }
-      if (this.air && this.act <= 0) { this.air = 0; this.grace = Math.max(this.grace, 0.35); for (const d of this.darts) if (Math.hypot(d.x - p.x, d.y - p.y) < 80) this.kill(d, 'pal', 10); } }
+      if (was <= 0) fill(1.9); if (this.pw >= 1 && v > (this.demo ? 550 : 1300) && far > (this.demo ? 35 : 70) && !this.safe) { this.pw = 0; this.act = 0.4; this.air = 1; say('leap', p.x, p.y); }
+      if (this.air && this.act <= 0) { this.air = 0; this.grace = Math.max(this.grace, 0.65); for (const d of this.darts) if (Math.hypot(d.x - p.x, d.y - p.y) < 100) this.kill(d, 'pal', 10); } }
     /* Tank: rest is the middle of a trembling finger, spot is where it hid. The shell only wears out while danger is near, so resting costs nothing. */
     if (pal === 'tank') { const c = this.rest || (this.rest = { x: p.x, y: p.y }), k = Math.min(1, dt / 0.07); c.x += (p.x - c.x) * k; c.y += (p.y - c.y) * k; this.still = Math.hypot(p.x - c.x, p.y - c.y) < 4.5 ? this.still + dt : 0;
       const near = this.hide && (this.darts.some(d => d.in && Math.abs(d.x - p.x) < 130 && Math.abs(d.y - p.y) < 130) || this.walls.some(w => Math.abs(w.y - p.y) < 90) || this.booms.some(b => !b.done && Math.hypot(b.x - p.x, b.y - p.y) < b.R + 20));

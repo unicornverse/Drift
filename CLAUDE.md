@@ -1,6 +1,6 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 1.3.0, 25 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 1.4.0, 25 December 2026). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
@@ -43,11 +43,12 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 | `web/game.js` | All rules and difficulty. No drawing, so it also runs in Node |
 | `web/sound.js` | Music and effects, all made in code |
 | `web/universes.js` | How every universe, danger and the dot look |
-| `web/pals.js` | How the eight characters look |
+| `web/pals.js` | How the eight characters look. Every one is the same white circle with two or three exact flat parts. Never a drawn mascot |
 | `web/demo.js` | The live demos on the orb and character pages. They run the real rules with a scripted finger |
 | `web/screens.js` | Every menu, pause, game over, scores, orbs, characters, settings, the dotted guide in a run, the words of the practice |
 | `web/main.js` | Joins them: game loop, finger, scores, events |
 | `web/build.py` | Joins all into `app/src/main/assets/index.html` |
+| `web/fingers.js` | A model of a real finger, to measure the tricks |
 | `web/bots.js`, `touch.py`, `play.py`, `lesson.py` | Tests |
 | `app/src/main/java/com/jigar/drift/` | The small Android shell: full screen, vibration, share, back button |
 
@@ -55,19 +56,19 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 
 ## Every time you change something
 1. Edit in `web/`, then `python build.py`.
-2. `node bots.js` if you touched rules. `python touch.py`, `python play.py` and `python lesson.py` if you touched screens or looks. Open the pictures and look at them.
+2. `node bots.js` if you touched rules, `node fingers.js` if you touched a trick. `python touch.py`, `python play.py` and `python lesson.py` if you touched screens or looks. Open the pictures and look at them.
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
 ## State now
 **Works, checked by tests:** all screens and buttons, 15 universes, three modes, top 10 per mode, saving, damaged saves, small and large screens, back button, pausing when the app is hidden, five simulated minutes per mode without errors.
 
-**Not checked by a person yet:** how the music and effects sound; vibration; smoothness on a real phone; the share button; whether people find Medium fair. Also not checked by a person: the practice, the coin prices and the characters and their tricks, the demos, the goals; the new logo, home page, Slow and Ice worlds and the five new orbs of 1.2 on a real phone.
+**Not checked by a person yet:** how the music and effects sound; vibration; smoothness on a real phone; the share button; whether people find Medium fair. Also not checked by a person: the practice, the coin prices and the characters and their tricks, the demos, the goals; the new logo, home page, Slow and Ice worlds and the five new orbs of 1.2 on a real phone. New in 1.4 and also not checked by a person: the characters and end screen in the hand, the sound and vibration of each trick.
 
 ## What could come next
-Wait for the owner's opinion of 1.3 first. Then, most useful first:
-1. Fix what they feel on the phone. Watch Zip (is the swipe speed right?), Tank (is a still finger read as still?) and Kit (can people draw the circle?). Bots cannot judge these.
-1. Ideas kept for later: a daily run from the date without any streak, more goals, a tenth character. Only if 1.3 is liked.
+Wait for the owner's opinion of 1.4 first. Then, most useful first:
+1. Fix what they feel on the phone. Watch Zip (is the swipe speed right?), Tank (is a still finger read as still?) and Kit (do people understand the curl?). Tests cannot judge these. Wisp and Lull are the most passive.
+1. Ideas kept for later: a daily run from the date without any streak, more goals, a tenth character. Only if 1.4 is liked.
 2. Watch the Reverse hunt: a good test bot catches only about 5 per use, so it may feel too slow.
 3. The logo was only compared with known brands from memory. Do a proper search before a store release.
 3. Weaker players take about 2 orbs a run, so their unlocks come slowly. If that bores them, lower the `need` numbers in `ORBS`.
