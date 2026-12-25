@@ -15,15 +15,15 @@ One-finger Android arcade game, plain JavaScript on one 2D canvas, no libraries,
 Flat colour fields (COLS), INK for danger, WHITE for you. Font "Unb" (Unbounded 700) for all text. No gradients, glows, drop shadows or neon in the base world. Motion is springy, short and purposeful; nothing cuts. A phone is about 412 x 892 points; everything must also work at 320 x 568 and 480 x 1040. Respect V.top (camera cutout) and V.bottom. Touch targets at least 48.
 
 ## Files, joined in this order into ONE block scope (so top-level names are shared: do not declare names that other files use)
-`core.js` (read it first), `game.js`, `sound.js`, `universes.js`, `pals.js`, `screens.js`, `main.js`.
+`core.js` (read it first), `logo.js` (`logoMark`), `game.js`, `sound.js`, `universes.js`, `pals.js`, `screens.js`, `main.js`.
 Each file may declare at top level only the names given below. Everything else goes inside those objects or functions.
 
 ### game.js -> `clamp`, `PALS`, `PKEYS`, `LESSONS`, `ORBS`, `KEYS`, `LEVELS`, `MODES`, `Drift` (no drawing, no DOM, also runs in Node)
-`ORBS[key] = { name, say, d: seconds (0 = instant), need: orbs taken in life before it unlocks, safe?: 1 }`, keys in unlock order: slow, gold, blast, giant, ice, reverse, shield, space, mirror, ribbon.
+`ORBS[key] = { name, say, d: seconds (0 = instant), need: orbs taken in life before it unlocks, safe?: 1 }`, keys in unlock order: slow, gold, blast, giant, ice, reverse, shield, space, mirror, ribbon, storm, tiny, hole, beat, beam.
 `MODES = { easy: { name, say }, medium: {...}, hard: {...} }`.
 `new Drift(W, H, { mode, pool, first, level, teach })`. `pool`: unlocked keys. `first`: key to offer first. `level(key)` 0..3. `teach`: true on the very first run (extra gentle start).
 Fields to draw from: `p {x,y}`, `r`, `t`, `score`, `mult` 1..9, `darts [{x,y,a,r,vx,vy,near}]`, `walls [{y,gap,gw,v}]`, `booms [{x,y,t,R,done,T}]` (blast happens at t = T), `stars [{x,y,t}]` (live 6 s), `orbs [{k,x,y,t,life}]`, `trail [{x,y,t}]` (ribbon), `twin {x,y}|null` (mirror), `on {key: seconds left}`, `full {key: seconds it started with}`, `shield 0|1`, `grace`, `safe`, `wave {n, kind, t, breath}`, `over`, `by` (what hit you), `taken`, `used {key: n}`, `ev []`.
-Since 1.1: options `pal` (friend key or null) and `lesson` (the practice). Fields `coins`, `mate {x,y}` (the friend), `les {n, got, of, t, done, oops, spot}` or null. `stars` are coins: `small` ones come in rows (`row`). Events `coin{x,y,n,full}` `help{x,y,R}` `good` `learned` `oops` `ready`.
+Since 1.1: options `pal` (friend key or null) and `lesson` (the practice). Fields `coins`, `mate {x,y}` (the friend), `les {n, got, of, t, done, oops, spot}` or null. `stars` are coins: `small` ones come in rows (`row`). Since 1.2: `hole {x,y,t}`, `ray` (angle of the beam), `pulse` (ring of the beat), `powers()` runs the five newer orbs, `enter()` starts one orb and `take()` wraps it. Events `bolt{x0,y0,x,y}` `beat{n}` `guard{x,y}`, and `also` on `orb`. Events `coin{x,y,n,full}` `help{x,y,R}` `good` `learned` `oops` `ready`.
 Methods: `move(dx, dy)`, `step(dt)`, `offer()`, `take({k,x,y})`.
 Events pushed to `ev`: `near{a,x,y}` `star{x,y,n}` `through` `warn{x,y}` `boom{x,y,R}` `fan` `wave{n,kind}` `breath` `offer` `orb{orb,x,y,both}` `orbEnd{orb}` `pop{x,y,n,how}` (n counts pops in a row, resets after 1.2 s; how = 'gold','ice','giant','reverse','ribbon','mirror','blast','shield') `saved{x,y}` `over{x,y}`.
 
