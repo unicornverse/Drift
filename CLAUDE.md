@@ -28,6 +28,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 **Look**
 - Flat bold colour, huge type, few words. Black is danger, white is you.
 - Danger is always drawn on top of words and orbs. A thing that helps you is never black in the normal world.
+- Never edge-to-edge square blocks, black slabs or grids of tiles in the menus (refused in 1.4). Open colour, one big hero, round shapes, one clear button. Never rows of tiny text under the end picture.
 - No clutter, no gradients or glow in the normal world, nothing that looks like generic AI art. No emoji.
 
 **Honest and original**
