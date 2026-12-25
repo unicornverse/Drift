@@ -49,11 +49,14 @@ const Game = {
       case 'boom': this.shake = Math.max(this.shake, 0.45); Snd.fx('boom'); buzz('soft'); break;
       case 'fan': Snd.fx('fan'); break; case 'wave': Snd.fx('wave', e.n); break; case 'offer': if (S.fresh && S.fresh !== g.first) { S.fresh = null; keep(); } Snd.fx('offer'); break;
       case 'orb': { const k = e.orb, n = (S.use[k] || 0) + (g.used[k] || 0); this.pop = 1; this.punch = 1; this.slow = 0.14; this.say(ORBS[k].name, n <= 3 ? ORBS[k].say : e.both ? 'Both at once' : ''); Snd.fx('orb', k); if (e.both) Snd.fx('both'); buzz('big'); if (k === 'blast') this.shake = 1; if (ORBS[k].d) this.flood(e.x, e.y, k, k === 'ice' ? 0.95 : 0.7); break; }
+      case 'bolt': Snd.fx('bolt'); break;
+      case 'beat': Snd.fx('beat', e.n); buzz('tick'); break;
       case 'orbEnd': { const left = Object.keys(g.on).filter(k => g.on[k] > 0); Snd.fx('orbEnd', e.orb); buzz('soft'); if (key === e.orb || !left.length) this.flood(g.p.x, g.p.y, left.length ? left[left.length - 1] : null, 0.6); break; }
       case 'pop': this.pop = Math.min(1, this.pop + 0.3); this.chain = e.n; if (e.how === 'giant') this.shake = Math.max(this.shake, 0.35); Snd.fx('pop', { how: e.how, n: e.n }); buzz('tick'); break;
       case 'saved': this.shake = 1; this.say('Saved', ''); Snd.fx('saved'); buzz('hit'); break;
       case 'over': this.finish(); this.running = false; this.endT = 0; this.shake = 1; this.ink = { x: e.x, y: e.y }; this.word = null; drag = null; Snd.fx('hit'); buzz('hit'); UI.go('over'); break;
     } }
+    if (list.some(e => e.k === 'orb' && e.orb === 'beat')) g.beatT = Snd.beatIn(0.3) - 0.098; // the first ring lands on the music. 0.098 is what the short slow motion takes
     if (!g.over && !this.beat && this.best0 > 60 && g.score > this.best0) { this.beat = true; this.say('New best', ''); this.punch = 1; Snd.fx('best'); buzz('big'); }
   },
 

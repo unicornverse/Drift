@@ -113,6 +113,7 @@ const Snd = (() => {
   let st = { scene: 'menu', heat: 0, mult: 1, uni: null, breath: false }, scene = '', uni = null, next = 0, i = 0, pos = 0, bars = 0, e = 0, thin = false, back = false, fresh = true, pads = [], chords = [], cur = CH.G, slot = '', sec = 'A', vary = null, legato = null, lastT = 0, padUni = null, breathAge = 0;
   const UNI = { slow: 1, gold: 1, giant: 1, ice: 1, reverse: 1, space: 1, mirror: 1, ribbon: 1 }, half = () => scene !== 'play' && scene !== 'pause' || uni === 'slow' || uni === 'space';
   const lull = () => scene === 'menu' || scene === 'over';
+  Object.assign(UNI, { storm: 1, tiny: 1, hole: 1, beat: 1, beam: 1 });
 
   /** Where every fader should be now. */
   function faders() {
@@ -130,6 +131,11 @@ const Snd = (() => {
       if (u === 'space') f = 4200, L.kick = L.clap = L.perc = 0, L.bass = 0.22, L.pad = 0.3, L.pluck = 0.3, L.arp = 0, L.bell = 0.24, L.mel *= 0.8, send = 0.95, echo = 0.34, vol = 0.35;
       if (u === 'mirror') L.arp = 0.24, L.pluck = 0.34, echo = 0.5, send = 0.34, vol = 0.41;
       if (u === 'ribbon') L.lead = 0.17, L.mel = 0, L.pluck *= 0.6, L.arp *= 0.8, L.pad *= 1.3, send = 0.45, echo = 0.16, vol = 0.45;
+      if (u === 'storm') f = 3000, fr = 5200, L.kick = 0.34, L.bass = 0.3, L.pad *= 1.5, L.pluck *= 0.8, L.arp = 0, L.clap = Math.max(L.clap, 0.25), send = 0.6, echo = 0.1, vol = 0.42;
+      if (u === 'tiny') f = 12000, fr = 12000, L.kick *= 0.35, L.clap = 0, L.bass *= 0.5, L.pad *= 0.6, L.pluck *= 0.5, L.arp = 0.3, L.bell = 0.24, L.mel = 0, send = 0.4, echo = 0.2, vol = 0.5;
+      if (u === 'hole') f = 2600, fr = 5000, sway = 900, L.pad *= 1.7, L.arp = 0.22, L.pluck *= 0.9, echo = 0.42, send = 0.5, vol = 0.36;
+      if (u === 'beat') f = 9500, L.kick = 0.4, L.clap = 0.36, L.perc = Math.max(L.perc, 0.42), L.bass = 0.34, L.pad *= 0.8, L.arp = 0.2, send = 0.2, echo = 0.06, vol = 0.46;
+      if (u === 'beam') f = 2400, sway = 500, L.kick *= 0.5, L.clap = 0, L.perc *= 0.6, L.pad *= 1.8, L.pluck *= 0.9, L.arp = 0, L.bell = 0.22, L.mel *= 0.7, send = 0.75, echo = 0.26, vol = 0.38;
       if (thin) L.kick = L.clap = L.perc = 0;
       if (p) f = 520, fr = 260, vol *= 0.62, sway = 0; }
     const q = scene === 'over' ? 0.06 : u !== padUni ? 0.12 : 0.2; for (const k in L) to(B[k].gain, L[k], thin && L[k] === 0 ? 0.06 : q);
@@ -172,6 +178,12 @@ const Snd = (() => {
     const low = c[0] < 33 ? c[0] + 12 : c[0], long = thin || u === 'slow' || u === 'ice' || u === 'space';
     if (long ? i === 0 && (!half() || !(bars % 2) || fresh) : u === 'giant' ? i === 0 || i === 6 || i === 8 || i === 14 : vary.bass.includes(i)) { const at = vary.bass.indexOf(i), five = i && !long && (at === 3 || i === 10 && vary.oct); note(u === 'giant' ? 'fat' : 'bass', B.bass, t, u === 'giant' ? (i === 14 ? low + 7 : low) : five ? low + (at === 3 ? 12 : 7) : low, (i === 0 ? 0.95 : 0.74) * v, { dur: long ? 1.4 : u === 'giant' ? 0.34 : i === 0 ? 0.3 : 0.2, rel: long ? 0.25 : 0.05 }); }
 
+    // storm: thunder far away. tiny: a music box high above. hole: two notes that slide down. beam: a horn over the water
+    if (u === 'storm' && i === 0 && k % 2 === 0) note('boom', B.fill, t, 0, 0.2, { rate: 0.6 + 0.15 * rnd(), low: 1 });
+    if (u === 'tiny' && i % 2 === 0 && chance(0.8)) note('mal', i & 2 ? B.arpR : B.arpL, t, ladder(c, vary.arp[(i >> 1) % 8] + 4, 79), 0.42 * v, { low: 1 });
+    if (u === 'hole' && i % 8 === 4) { note('keys', B.arpL, t, ladder(c, 5, 60), 0.4, { low: 1 }); note('keys', B.arpR, t + STEP, ladder(c, 3, 60), 0.34, { low: 1 }); note('keys', B.arpL, t + STEP * 2, ladder(c, 1, 60), 0.28, { low: 1 }); }
+    if (u === 'beam' && i === 0 && k % 2 === 0) note('fat', B.fill, t, low + 12, 0.1, { atk: 0.12, dur: 1.0, rel: 0.3, low: 1 });
+    if (u === 'beam' && (i === 4 || i === 12) && chance(0.7)) note('bell', B.bell, t, ladder(c, i === 4 ? 4 : 2, 69), 0.4 * v, { low: 1 });
     // plucks: the hook that is always there
     if (u === 'reverse') { if (i === 0 || i === 6 || i === 10) { const land = t + STEP * 6, m = near([74, 78, 71][(i + k) % 3], c[2]), r = Math.pow(2, (m - 71) / 12); note('rkeys', B.pluck, land - 0.78 / r, m, 0.5); } if (i === 8 && k % 2 === 0) { const m = near(81, c[2]); note('rbell', B.bell, t + STEP * 8 - 1.0 / Math.pow(2, (m - 74) / 12), m, 0.5); } }
     else if (u !== 'ice') { const P2 = u === 'slow' || u === 'space' || thin ? [0, 6, 12] : vary.pluck; if (P2.includes(i) && !(u === 'space' && bars % 2)) note('keys', B.pluck, t, ladder(c, P2.indexOf(i) + (k % 4 === 3 ? 2 : 1) + (vary.oct && i > 8 ? 2 : 0), 60), 0.5 * v); }
@@ -226,7 +238,14 @@ const Snd = (() => {
       else if (k === 'space') { note('whoosh', B.far, t, 0, 0.26, { rate: 0.6 }); run('bell', [0, 3, 5, 8], 0.16, 0.16, 67); note('boom', B.far, t, 0, 0.24, { rate: 0.7 }); }
       else if (k === 'mirror') [0, 2, 4, 5].forEach((n, j) => { note('keys', B.fxL, t + j * 0.07, L(n), 0.2); note('keys', B.fxR, t + j * 0.07 + 0.035, L(n) + 12, 0.14); });
       else if (k === 'ribbon') { note('slice', B.far, t, 0, 0.24, { rate: 0.6 }); run('keys', [0, 1, 2, 3, 4, 5, 6], 0.05, 0.17); }
+      else if (k === 'storm') { note('crack', B.far, t, 0, 0.34, { rate: 0.7 }); note('boom', B.far, t + 0.08, 0, 0.55, { rate: 0.75 }); run('keys', [0, 2, 4], 0.03, 0.2, 55); }
+      else if (k === 'tiny') run('mal', [2, 4, 5, 7, 9, 10], 0.05, 0.22, 76);
+      else if (k === 'hole') { note('swell', B.far, t, 0, 0.24, { rate: 1.9 }); [8, 6, 5, 3, 1, 0].forEach((n, j) => note('keys', B.far, t + j * 0.075, L(n, 60), 0.23)); note('boom', B.fx, t + 0.46, 0, 0.35, { rate: 0.65 }); }
+      else if (k === 'beat') { [0, 1, 2].forEach(j => note('clap', B.fx, t + j * STEP, 0, 0.16 + j * 0.05)); note('kick', B.fx, t, 0, 0.45); run('keys', [0, 2, 4, 6], 0.02, 0.18); }
+      else if (k === 'beam') { note('fat', B.far, t, chordAt(t)[0] + 12, 0.2, { atk: 0.05, dur: 0.7, rel: 0.25 }); run('bell', [2, 4, 7], 0.12, 0.17); }
       else run('keys', [2, 4, 6], 0.05, 0.24); },
+    bolt(a, t) { note('crack', side++ & 1 ? B.fxL : B.fxR, t, 0, 0.2, { rate: 1.15 + rnd() * 0.3, low: 1 }); },
+    beat(n, t, L) { note('kick', B.fx, t, 0, 0.42); note('keys', B.fx, t, L((n || 0) % 4, 50), 0.16); },
     both(a, t, L) { duck(0.5, 0.5); note('boom', B.far, t, 0, 0.4); [0, 2, 4, 5, 7, 9].forEach((n, j) => note(j > 2 ? 'bell' : 'keys', B.far, t + 0.04 + j * 0.05, L(n, 62), 0.19)); },
     orbEnd(k, t, L) { note('whoosh', B.fx, t, 0, 0.13, { rate: 1.2 }); [4, 2, 1].forEach((n, j) => note('keys', B.far, t + j * 0.08, L(n), 0.17 - j * 0.02)); },
     pop(a, t, L) { const n = climb(Math.max(0, ((a && a.n) || 1) - 1)), how = a && a.how; if (popAt > t + 0.2) return; t = popAt = Math.max(t, popAt + 0.034); const b = side++ & 1 ? B.fxL : B.fxR, r = 0.94 + rnd() * 0.12;
@@ -237,6 +256,10 @@ const Snd = (() => {
       else if (how === 'ribbon') { note('slice', b, t, 0, 0.2, { rate: r * 1.15 }); note('keys', B.far, t + 0.03, L(n + 1), 0.23); }
       else if (how === 'mirror') { note('mal', B.fxL, t, L(n + 1), 0.28); note('mal', B.fxR, t + 0.06, L(n + 1) + 12, 0.2); }
       else if (how === 'blast') { note('crunch', b, t, 0, 0.22, { rate: r * 1.3, low: 1 }); note('mal', b, t, L(n, 62), 0.24); }
+      else if (how === 'storm') { note('crack', b, t, 0, 0.24, { rate: r * 0.8 }); note('keys', B.fx, t, L(n, 55), 0.24); }
+      else if (how === 'hole') { note('slice', B.fx, t, 0, 0.15, { rate: r * 0.6 }); note('keys', B.far, t, L(9 - (n % 7), 55), 0.26); }
+      else if (how === 'beat') { note('mal', b, t, L(n + 1, 67), 0.3); note('tick', B.fx, t, 88, 0.12); }
+      else if (how === 'beam') { note('flick', b, t, 0, 0.2, { rate: 0.6 }); note('bell', B.far, t, L(n, 67), 0.17); }
       else { note('keys', B.fx, t, L(n + 1), 0.22); note('flick', b, t, 0, 0.12, { rate: 0.8 }); } },
     saved(a, t, L) { duck(0.5, 0.25); note('crack', B.far, t, 0, 0.24, { rate: 0.8 }); note('kick', B.fx, t, 0, 0.5); [5, 3, 4].forEach((n, j) => note('bell', B.far, t + 0.03 + j * 0.09, L(n, 69), 0.18)); },
     hit(a, t, L) { duck(0.12, 0.45, 0.6); note('boom', B.far, t, 0, 0.85, { rate: 0.85 }); note('whoosh', B.far, t, 0, 0.16, { rate: 0.55 }); [4, 2, 0].forEach((n, j) => note('keys', B.far, t + 0.05 + j * 0.13, L(n, 55), 0.28 - j * 0.04)); },
@@ -255,6 +278,8 @@ const Snd = (() => {
 
   let off = null;
   const me = {
+    /** Seconds until the next beat of the music, at least min. Without sound just min. */
+    beatIn(min) { if (!ac || !next || ac.state !== 'running') return min + 0.1; let d = next - ac.currentTime + (4 - i % 4) % 4 * STEP; while (d < min) d += STEP * 4; while (d - STEP * 4 >= min) d -= STEP * 4; return d; },
     get ac() { return ac; }, get now() { return ac ? ac.currentTime : 0; },
     /** What it costs, for tests. */
     get info() { return { live: live.length, peakLive, made, ready: Object.keys(bank).length, of: ORDER.length, room: !!(verb && verb.buffer), e, i, pos, thin, chord: Object.keys(CH).find(k => CH[k] === cur) }; },

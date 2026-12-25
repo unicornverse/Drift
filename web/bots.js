@@ -26,8 +26,8 @@ function play(who, mode, pool, cap = 300, pal = null) { const g = new Drift(W, H
 const at = (a, f) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * f)], thirds = (a, k) => [0.25, 0.5, 0.75].map(f => Math.round(at(a.map(g => g[k]), f))).join(' / ');
 
 const deaths = {}, lived = {};
-for (const mode in MODES) if (!ONLY || ONLY === mode) for (const [name, pool] of [['3 orbs', START], ['10 orbs', KEYS]]) for (const who of ['beginner', 'average', 'good', 'random', 'idle', 'corner', 'top']) {
-  if (name === '10 orbs' && 'randomidlecornertop'.includes(who)) continue;
+for (const mode in MODES) if (!ONLY || ONLY === mode) for (const [name, pool] of [['3 orbs', START], ['all orbs', KEYS]]) for (const who of ['beginner', 'average', 'good', 'random', 'idle', 'corner', 'top']) {
+  if (name === 'all orbs' && 'randomidlecornertop'.includes(who)) continue;
   const a = Array.from({ length: RUNS }, () => play(who, mode, pool));
   console.log(mode.padEnd(7), who.padEnd(9), name.padEnd(8), 'secs', thirds(a, 't').padEnd(17), 'score', thirds(a, 'score').padEnd(22), 'orbs', thirds(a, 'taken').padEnd(13), 'pops', thirds(a, 'kills').padEnd(14), 'coins', thirds(a, 'coins'));
   if (mode === 'medium' && ['beginner', 'average', 'good'].includes(who)) for (const g of a) { const kinds = g.wave.kind.split('+'); if (g.over) for (const k of kinds) deaths[k] = (deaths[k] || 0) + 1 / kinds.length; for (const m of g.past) for (const k of m.split('+')) lived[k] = (lived[k] || 0) + 1 / m.split('+').length; }
@@ -54,4 +54,5 @@ for (const a of KEYS) for (const b of KEYS) for (const [w, h] of [[412, 892], [3
     for (const k of [a, b]) if (!saw['orb' + k] || (ORBS[k].d && !saw['orbEnd' + k])) throw Error('missing event of ' + k);
   } catch (e) { bad++; console.log('FAIL', a, b, w, e.message); }
 }
+for (const k of ['giant', 'ice', 'gold', 'reverse', 'mirror', 'ribbon', 'blast', 'storm', 'hole', 'beat', 'beam']) if (!made[k]) { bad++; console.log('FAIL', k, 'never destroyed anything'); }
 console.log('\npairs:', KEYS.length ** 2 * 2, 'runs,', bad, 'failed. pops', JSON.stringify(made));
