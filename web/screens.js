@@ -11,7 +11,7 @@ const UI = (() => {
 
   // ---------- state ----------
   let colNow = COLS[0], colWas = COLS[0], cur = 'home', prev = null, tt = 0, wait = 0, inn = true, from = { x: 0, y: 0 }, hits = [], press = null, pr = {}, last = { x: 0, y: 0 }, mark = '', started = false;
-  let swX = null, bestA = { m: null, d: 1, t: 9 }, det = null, erase = 0, erased = 0, pick = null, pickT = 0, gotT = 9, count = 0, taught = { d: 0, x: 0, y: 0, hide: 0, g: null }, hint = 0, over = {}, sw0 = null, lastGlyph = 1, home0 = { x: 0, y: 0 }, knobs = {};
+  let swX = null, bestA = { m: null, d: 1, t: 9 }, det = null, erase = 0, erased = 0, pick = null, pickT = 0, gotT = 9, kind = 'pal', turned = 0, tab = 'pal', tabX = 0, tabT = 9, magT = 9, cash = S.coins, spill = [], count = 0, taught = { d: 0, x: 0, y: 0, hide: 0, g: null }, hint = 0, over = {}, sw0 = null, lastGlyph = 1, home0 = { x: 0, y: 0 }, knobs = {};
   const dot = { x: 0, y: 0, r: 0 }, was = { x: 0, y: 0, r: 0, c: WHITE, g: 1 }, seen = { c: WHITE, g: 1 }, log = [];
   const api = { debug: false, log, dot };
 
@@ -63,13 +63,14 @@ const UI = (() => {
   }
   api.icon = icon;
   function dart(x, y, a, r, c) { X.save(); X.translate(x, y); X.rotate(a); X.fillStyle = c; X.beginPath(); X.arc(0, 0, r, -1.76, 1.76); X.lineTo(-r * 5.2, 0); X.closePath(); X.fill(); X.restore(); }
-  /** The colours of one orb: its disc and the sign on it. */
-const SIGN = { gold: '#ffc928', space: '#ffb38a' };
-Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
-  function orbInk(k) { const L = Uni.look(k), plain = k === 'blast' || k === 'shield' || !L.bg, bg = plain ? L.orb : L.bg; return { bg, c: plain ? WHITE : SIGN[k] || L.you }; }
-  function orbDisc(k, x, y, r, edge) { const q = orbInk(k); if (edge) { X.fillStyle = WHITE; disc(x, y, r + edge); } X.fillStyle = q.bg; disc(x, y, r); Uni.sign(k, x, y, r * 0.52, q.c, q.bg); if (near(q.bg, INK)) { X.strokeStyle = q.c; ring(x, y, r - 1.2, 2.4); } }
+  /** Orbs: one colour and one shape for each of the three kinds. */
+  const FAMC = { yellow: '#ffc928', blue: '#3f7bff', pink: '#ff4f9a' }, FAMI = { yellow: '#8a2a08', blue: WHITE, pink: WHITE };
+  const famC = f => { const q = Uni.FAM && Uni.FAM[f]; return typeof q === 'string' ? q : q && (q.c || q.bg) || FAMC[f]; }, famI = f => { const q = Uni.FAM && Uni.FAM[f]; return q && (q.ink || q.i) || FAMI[f]; };
+  const orbInk = k => ({ bg: famC(ORBS[k].fam), c: famI(ORBS[k].fam) });
+  function orbBody(f, x, y, r, c) { X.fillStyle = c; X.beginPath(); if (Uni.orbShape) { Uni.orbShape(f, x, y, r); X.fillStyle = c; } else if (f === 'blue') pillPath(x, y, r * 1.8, r * 1.8, r * 0.42); else if (f === 'pink') { for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; X[i ? 'lineTo' : 'moveTo'](x + Math.sin(a) * r * 1.08, y - Math.cos(a) * r * 1.08); } X.closePath(); } else X.arc(x, y, r, 0, TAU); X.fill(); }
+  function orbDisc(k, x, y, r) { const q = orbInk(k); orbBody(ORBS[k].fam, x, y, r, q.bg); Uni.sign(k, x, y, r * 0.5, q.c, q.bg); }
   /** How a universe looks; orbs that act at once have none and borrow the colour of the day. */
-  const look = k => { const L = Uni.look(k); return !k || k === 'blast' || k === 'shield' ? { ...L, bg: null } : L; };
+  const look = k => { const L = Uni.look(k); return !k || k === 'blast' ? { ...L, bg: null } : L; };
 
   // ---------- one grid for every screen: three columns, blocks edge to edge, words on the left margin ----------
   const GOLD = '#ffc928', third = i => Math.round(V.W * i / 3);
@@ -96,38 +97,77 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   /** Title and the way back. */
   function header(s, c, keepOff = 0) { const e = at(0), x = M() + backR() * 2 + 16 * u(), max = V.W - x - M() - keepOff; T(s, x + (inn ? (1 - e.k) * -22 : 0), head(), size(s, 30 * u(), max), c, e.a, 'left'); hit('back', M() + backR(), head(), backR() * 2 + 12, backR() * 2 + 12, () => api.back()); }
 
-  // ---------- coins and friends ----------
-  const CAST = ['dot', ...PKEYS], who = k => k === 'dot' ? { name: 'Dot', say: 'No trick. Just you', cost: 0 } : PALS[k], owns = k => k === 'dot' || S.pals.includes(k), me = () => S.pal || 'dot', pbg = k => k === 'dot' ? col() : Pal.bg(k);
-  const canGet = () => PKEYS.some(k => !S.pals.includes(k) && PALS[k].cost <= S.coins);
+  // ---------- what coins buy: characters, places, a longer magnet ----------
+  const CAST = ['dot', ...PKEYS], who = k => k === 'dot' ? { name: 'Dot', say: 'Just you', cost: 0 } : PALS[k], me = () => S.pal || 'dot', pbg = k => k === 'dot' ? col() : Pal.bg(k);
+  const LAND = ['plain', ...PLKEYS], spot = k => k === 'plain' ? { name: 'Colours', say: 'A new colour every wave', cost: 0 } : PLACES[k], here = () => S.place || 'plain', lbg = k => k === 'plain' ? col() : Uni.look(k).bg, world = k => k === 'plain' ? null : k;
+  const owns = (t, k) => k === 'dot' || k === 'plain' || (t === 'pal' ? S.pals : S.places).includes(k), thing = (t, k) => t === 'pal' ? who(k) : spot(k), best = () => Game.shop().filter(q => q.of <= S.coins).pop() || null; // best: the finest thing you can have now
+  const magCost = () => TOOLS.magnet.cost[S.magnet] || 0, magCan = () => magCost() > 0 && magCost() <= S.coins;
+  /** Pays. The number of coins runs down and gold flies from x, y. */
+  function pay(n, x, y) { S.coins -= n; for (let i = 0; i < 18; i++) { const a = hash(i + S.coins) * TAU, v = (160 + 300 * hash(i * 3 + 1)) * u(); spill.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 260 * u(), t: 0, r: (7 + 5 * hash(i + 7)) * u(), a: hash(i) * 6 }); } Snd.fx('unlock'); buzz('big'); }
+  function spilled(dt) { spill = spill.filter(q => q.t < 1.5 && q.y < V.H + 40); for (const q of spill) { q.t += dt; q.vy += 1100 * u() * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (!calm) Uni.chip(q.x, q.y, q.r, q.a + q.t * 9); } }
   /** A coin and a number to the right of it. */
   function purse(x, y, n, px, c, a = 1) { if (a <= 0.004) return; X.save(); X.globalAlpha *= Math.min(1, a); Uni.chip(x, y, px * 0.52, 0.25); X.restore(); T(String(n), x + px * 0.95, y, px, c, a, 'left'); }
   function pursed(right, y, n, px, c, a) { purse(right - wide(String(n), px) - px * 0.95, y, n, px, c, a); }
-  /* The wall of characters: three columns, four rows. The one you play as takes four places, the other eight take one each. */
-  function pcells() {
-    const top = Math.round(head() + backR() + 16 * u()), me_ = me(), rest = CAST.filter(k => k !== me_), H = V.H - top - V.bottom, out = {}; const put = (k, x0, y0, x1, y1, d) => { out[k] = { k, x: (x0 + x1) / 2, y: (y0 + y1) / 2, x0, y0, w: x1 - x0, h: y1 - y0, d, hero: k === me_ }; };
-    if (V.W > V.H * 0.95) { const X_ = i => Math.round(V.W * i / 6), Y = i => top + Math.round(H * i / 2); put(me_, 0, Y(0), X_(2), Y(2), 0); rest.forEach((k, i) => { const c = 2 + i % 4, r = i < 4 ? 0 : 1; put(k, X_(c), Y(r), X_(c + 1), Y(r + 1), c + r); }); }
-      else { const Y = i => top + Math.round(H * i / 4), P = [[2, 0], [2, 1], [0, 2], [1, 2], [2, 2], [0, 3], [1, 3], [2, 3]]; put(me_, 0, Y(0), third(2), Y(2), 0); rest.forEach((k, i) => { const [c, r] = P[i]; put(k, third(c), Y(r), third(c + 1), Y(r + 1), c + r); }); }
-    return CAST.map(k => out[k]);
+  const myCoins = () => Math.round(cash);
+  /** A small picture of every place, made once from the real world: drawing six worlds in every frame would be too much for a phone. Only made between two frames, because it borrows the screen. */
+  const thumbs = new Map(), TH = 0.66; function shoot(k) {
+    const D = Math.min(2, V.D), id = [k, V.W, V.H].join(); if (!world(k) || thumbs.has(id)) return; const w = V.W * TH, h = V.H * TH, c = document.createElement('canvas'); c.width = Math.round(w * D); c.height = Math.round(h * D); X.save(); X.setTransform(D * TH, 0, 0, D * TH, 0, 0); X.globalAlpha = 1; X.beginPath(); X.rect(0, 0, V.W, V.H); X.clip(); Uni.back(k, col(), 2, ghost()); X.restore(); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height, 0, 0, c.width, c.height); if (thumbs.size > 9) thumbs.clear(); thumbs.set(id, c);
   }
-  function pals() {
-    header('Characters', WHITE, wide(String(S.coins), z(17)) + 44 * u()); { const e = at(0.6); pursed(V.W - M(), head(), S.coins, z(17), WHITE, e.a); }
-    const next = PKEYS.find(k => !owns(k) && PALS[k].cost <= S.coins), low = V.bottom;
-    pcells().forEach((q, i) => {
-      const e = at(1 + q.d * 0.7, 40), P = who(q.k), mine = owns(q.k), can = !mine && P.cost <= S.coins, id = 'p' + i, bg = pbg(q.k), U = u(), px = q.hero ? size(P.name, 56 * U, q.w - 32 * U) : z(19), l = q.x0 + (q.hero ? 16 : 12) * U, tag = 32 * U, foot = q.y0 + q.h >= V.H - low - 1 ? low + 40 : 0;
-      const r = q.hero ? Math.min(q.w * 0.45, q.h * 0.34) : Math.min(q.w * 0.4, q.h * 0.3), cx = q.x, cy = q.y0 + (q.hero ? q.h * 0.42 : (q.h - tag) * 0.52), hop = q.k === next && !calm ? -Math.max(0, Math.sin(V.t * 5)) * 7 * U * (Math.sin(V.t * 1.25) > 0 ? 1 : 0) : 0;
+  /** A place inside a block, filling it. */
+  function view(k, x, y, w, h, live) {
+    if (!world(k)) { block(x, y, w, h, col()); COLS.forEach((c, i) => { const j = (i + Game.base) % COLS.length; block(x, y + h * i / COLS.length, w, h / COLS.length + 1, COLS[j]); }); return; }
+    const c = thumbs.get([k, V.W, V.H].join()); if (c && !live) { const s = Math.max(w / c.width, h / c.height), sw = w / s, sh = h / s; X.drawImage(c, (c.width - sw) / 2, (c.height - sh) / 2, sw, sh, x, y, w, h); return; }
+    X.save(); X.beginPath(); X.rect(x, y, w, h); X.clip(); const s = Math.max(w / V.W, h / V.H); X.translate(x + w / 2, y + h / 2); X.scale(s, s); X.translate(-V.W / 2, -V.H / 2); Uni.back(k, col(), V.t, ghost()); X.restore();
+  }
+  /** The signs of the helpers. */
+  function toolSign(k, x, y, r, c, bk) { if (Uni.toolSign) return Uni.toolSign(k, x, y, r, c, bk); X.save(); X.translate(x, y); X.scale(r, r); X.strokeStyle = c; X.lineWidth = 0.56; X.lineCap = 'butt'; X.beginPath(); X.moveTo(-0.62, -0.95); X.lineTo(-0.62, 0.2); X.arc(0, 0.2, 0.62, Math.PI, 0, true); X.lineTo(0.62, -0.95); X.stroke(); X.fillStyle = bk; X.fillRect(-1, -0.6, 2, 0.16); X.restore(); }
+
+  const shopL = () => { const U = u(), y = Math.round(head() + backR() + 12 * U), tab = Math.round(52 * U), mag = Math.round(78 * U); return { y, tab, top: y + tab, mag, bot: V.H - V.bottom - mag }; };
+  /* The wall: three columns. What you use now takes four places, everything else one. */
+  function wallCells(keys, now, top, bot) {
+    const rest = keys.filter(k => k !== now), n = rest.length, H = bot - top, out = {}, put = (k, x0, y0, x1, y1, d) => { out[k] = { k, x: (x0 + x1) / 2, y: (y0 + y1) / 2, x0, y0, w: x1 - x0, h: y1 - y0, d, hero: k === now }; };
+    if (V.W > V.H * 0.95) { const cols = 2 + Math.ceil(n / 2), X_ = i => Math.round(V.W * i / cols), Y = i => top + Math.round(H * i / 2), per = cols - 2; put(now, 0, Y(0), X_(2), Y(2), 0); rest.forEach((k, i) => { const r = Math.floor(i / per), last = i === n - 1 && n % per; put(k, X_(2 + i % per), Y(r), last ? V.W : X_(3 + i % per), Y(r + 1), i % per + r); }); }
+    else { const rows = 2 + Math.ceil((n - 2) / 3), Y = i => top + Math.round(H * i / rows); put(now, 0, Y(0), third(2), Y(2), 0); rest.forEach((k, i) => { const c = i < 2 ? 2 : (i - 2) % 3, r = i < 2 ? i : 2 + Math.floor((i - 2) / 3); put(k, third(c), Y(r), third(c + 1), Y(r + 1), c + r); }); }
+    return keys.map(k => out[k]);
+  }
+  /** One wall for both. Yours is in full colour, what you can have wears gold, the rest is dark and fills with colour as your coins grow. */
+  function wall(t, L) {
+    const pal = t === 'pal', keys = pal ? CAST : LAND, now = pal ? me() : here(), top = best(), hot = top && top.t === t ? top.k : null, U = u();
+    wallCells(keys, now, L.top, L.bot).forEach((q, i) => {
+      const e = tabT < 9 && prev === null ? { a: clamp(tabT * 5 - q.d * 0.15, 0, 1), k: calm ? 1 : spring(tabT / 0.3 - q.d * 0.1), y: 0 } : at(1 + q.d * 0.7, 40), P = thing(t, q.k), mine = owns(t, q.k), can = !mine && P.cost <= S.coins, id = (pal ? 'p' : 'w') + i, bg = pal ? pbg(q.k) : lbg(q.k), px = q.hero ? size(P.name, 52 * U, q.w - 30 * U) : size(P.name, z(16), q.w - 20 * U), l = q.x0 + (q.hero ? 15 : 11) * U, tag = 32 * U, y = q.y0 + e.y, end = y + q.h, full = clamp(P.cost ? S.coins / P.cost : 1, 0, 1);
+      const r = q.hero ? Math.min(q.w * 0.42, q.h * 0.32) : Math.min(q.w * 0.4, (q.h - tag) * 0.42), cy = y + (q.hero ? q.h * 0.42 : (q.h - tag) * 0.54), hop = q.k === hot && !calm ? -Math.max(0, Math.sin(V.t * 5)) * 7 * U * (Math.sin(V.t * 1.25) > 0 ? 1 : 0) : 0;
       X.save(); X.globalAlpha *= e.a; held(id, q.x, q.y, () => {
-        X.save(); X.beginPath(); X.rect(q.x0, q.y0 + e.y, q.w, q.h + foot); X.clip(); block(q.x0, q.y0 + e.y, q.w, q.h + foot, mine || can ? bg : mix(bg, INK, 0.86)); 
-        Pal.draw(q.k, cx, cy + e.y + hop, r * (inn ? 0.7 + 0.3 * e.k : 1), mine ? { t: V.t + i, edge: 0 } : { shade: can ? WHITE : mix(bg, INK, 0.62), edge: 0, t: 0.8 });
-        if (can) { const dark = near(bg, GOLD); block(q.x0, q.y0 + q.h - tag + e.y, q.w, tag + foot, dark ? INK : GOLD); T('Unlock', l, q.y0 + q.h - tag / 2 + e.y, size('Unlock', z(14), q.w - 24 * U), dark ? GOLD : INK, 1, 'left'); }
-        else if (mine) T(P.name, l - (q.hero ? px * 0.04 : 0), q.y0 + q.h - (q.hero ? px * 0.36 + 18 * U : tag / 2) + e.y, px, say3(bg), 1, 'left'); else purse(l + px * 0.5, q.y0 + q.h - tag / 2 + e.y, P.cost, z(14), WHITE, 0.8);
+        X.save(); X.beginPath(); X.rect(q.x0, y, q.w, q.h); X.clip();
+        if (pal) { block(q.x0, y, q.w, q.h, mine || can ? bg : mix(bg, INK, 0.88)); if (!mine && !can && full > 0.03) block(q.x0, end - q.h * full, q.w, q.h * full, mix(bg, INK, 0.68)); Pal.draw(q.k, q.x, cy + hop, r * (inn ? 0.7 + 0.3 * e.k : 1), mine || can ? { t: V.t + i, edge: 0 } : { shade: mix(bg, INK, 0.45), edge: 0, t: 0.8 }); }
+        else { view(q.k, q.x0, y, q.w, q.h, q.hero); if (!mine && !can) { block(q.x0, y, q.w, q.h * (1 - full), 'rgba(12,12,16,.68)'); block(q.x0, end - q.h * full, q.w, q.h * full, 'rgba(12,12,16,.3)'); } }
+        if (can) { const dark = near(bg, GOLD), f = dark ? INK : GOLD, c = dark ? GOLD : INK, p = z(14); block(q.x0, end - tag, q.w, tag, f); T('Get', l, end - tag / 2, p, c, 1, 'left'); pursed(q.x0 + q.w - 10 * U, end - tag / 2, P.cost, Math.min(p, (q.w - 40 * U) / 5.4), c); }
+        else if (mine) { if (!pal) block(q.x0, end - (q.hero ? px * 0.72 + 30 * U : tag), q.w, tag * 9, INK); T(P.name, l - (q.hero ? px * 0.04 : 0), end - (q.hero ? px * 0.36 + 15 * U : tag / 2), px, pal ? say3(bg) : WHITE, 1, 'left'); }
+        else purse(l + z(14) * 0.5, end - tag / 2, P.cost, z(14), WHITE, 1);
         X.restore(); }); X.restore();
-      hit(id, q.x, q.y, q.w, q.h, () => { tap(); pick = q.k; pickT = 0; gotT = 9; go('pal'); });
+      hit(id, q.x, q.y, q.w, q.h, () => { tap(); show(t, q.k); });
     });
   }
+  function show(t, k) { kind = t; pick = k; pickT = 0; gotT = 9; turned = 0; go(t); }
+  function pals(dt) {
+    const L = shopL(), U = u(), W = V.W, half = Math.round(W / 2); if (inn) { tabT += dt; magT += dt; } header('Shop', WHITE, wide(String(S.coins), z(20)) + 50 * U); { const e = at(0.6); pursed(W - M(), head(), myCoins(), z(20), WHITE, e.a); }
+    wall(tab, L);
+    // two tabs. A coin on the other one: something waits there
+    const e = at(1), q = tabX = lerp(tabX, tab === 'pal' ? 0 : 1, calm ? 1 : 1 - Math.exp(-dt * 20)); X.save(); X.globalAlpha *= e.a; block(0, L.y, W, L.tab, '#24242b'); block(q * half, L.y, half, L.tab, WHITE);
+    [['pal', 'Characters'], ['place', 'Places']].forEach(([t, s], i) => { const x = half * (i + 0.5), on_ = Math.abs(q - i) < 0.5, p = z(16), more = tab !== t && Game.shop().some(o => o.t === t && o.of <= S.coins); held('tab' + i, x, L.y + L.tab / 2, () => { T(s, x, L.y + L.tab / 2, size(s, p, half - 50 * U), on_ ? INK : WHITE); if (more) Uni.chip(x + wide(s, p) / 2 + 16 * U, L.y + L.tab / 2, 7 * U, 0.25); }); hit('tab' + i, x, L.y + L.tab / 2, half, L.tab, () => { if (tab === t) return; tab = t; tabT = 0; prev = null; Snd.fx('slide'); buzz('tick'); }); }); X.restore();
+    magnet(L);
+  }
+  /** The magnet you find in a run. Each step you buy lets it pull one second longer. */
+  function magnet(L) {
+    const U = u(), W = V.W, m = M(), h = L.mag, e = at(2), y = L.bot + e.y, cy = y + h / 2, cost = magCost(), can = magCan(), x1 = third(2), l = m + 48 * U, bg = '#24242b', pop = magT < 0.5 ? spring(magT / 0.35) : 1, no = magT < 0 ? Math.sin(magT * 60) * 5 : 0, c = can ? INK : WHITE, rw = W - x1, r = x1 + 12 * U;
+    X.save(); X.globalAlpha *= e.a; block(0, y, W, h + V.bottom + 40, bg); block(x1, y, rw, h + V.bottom + 40, can ? GOLD : cost ? INK : bg); if (cost && !can && S.coins > cost * 0.05) block(x1, y, rw * S.coins / cost, h + V.bottom + 40, '#3a3a44');
+    held('mag', W / 2, cy, () => { toolSign('magnet', m + 14 * U, cy, 16 * U, '#ff4a3d', WHITE); const lv = S.magnet, p = z(17); T('Magnet', l, cy - 13 * U, p, WHITE, 1, 'left'); T(TOOLS.magnet.d[lv] + ' s', x1 - 14 * U, cy - 13 * U, z(14), WHITE, 1, 'right'); const g = 4 * U, w = (x1 - 14 * U - l - g * 4) / 5, bh = 12 * U; for (let i = 0; i < 5; i++) { const on_ = i <= lv, k = i === lv ? pop : 1; block(l + i * (w + g), cy + 14 * U - bh / 2, w, bh, '#4a4a55'); if (on_) block(l + i * (w + g), cy + 14 * U - bh * k / 2, w * Math.min(1, k), bh * k, GOLD); }
+      if (cost) { T('+1 second', r + no, cy - 13 * U, size('+1 second', z(14), rw - 20 * U), c, 1, 'left'); purse(r + z(16) * 0.5 + no, cy + 13 * U, cost, z(16), c); } else T('Full', r, cy, z(17), WHITE, 1, 'left'); }); X.restore();
+    hit('mag', W / 2, L.bot + h / 2, W, h, () => { if (!cost) return; if (!magCan()) { magT = -0.3; Snd.fx('back'); buzz('tick'); return; } S.magnet++; pay(cost, third(1), L.bot); keep(); magT = 0; });
+  }
   /** The scene that shows how something works: the real game, played by a painted finger. */
-  function scene(kind, k, y0, y1, key, bg, dt, a) {
-    const D = Demo.play(kind, k, { y0, y1 }, dt), g = D.g, L = Uni.look(key), end = clamp((D.end - D.t) * 5, 0, 1) * clamp(D.t * 5, 0, 1); X.save(); X.translate(V.W / 2, (y0 + y1) / 2); X.scale(Demo.ZOOM, Demo.ZOOM); X.translate(-V.W / 2, -(y0 + y1) / 2); X.globalAlpha *= a; Uni.under(g, key, V.t, dt); for (const o of g.orbs) Uni.orb(o, V.t); Uni.mate(g, V.t, dt); X.globalAlpha = 1; Uni.danger(g, key, V.t, L, null); Uni.you(g, key, V.t, L, { pop: 0, born: 1, dt }); Uni.over(g, key, V.t, dt); X.restore(); X.globalAlpha = 1;
-    const fy = (y0 + y1) / 2 + (g.p.y - (y0 + y1) / 2) * Demo.ZOOM + 42, big = g.on.giant > 0 ? 22 : 0; X.save(); X.globalAlpha = 0.95 * a * end; finger(V.W / 2 + (g.p.x - V.W / 2) * Demo.ZOOM + 10, fy + big, 0.85, WHITE, INK, g.v > 60 ? 1 : 0); X.restore();
+  function scene(kind, k, y0, y1, key, bg, dt, a, hand = 1) {
+    const D = Demo.play(kind, k, { y0, y1 }, dt), g = D.g, L = Uni.look(key), end = clamp((D.end - D.t) * 5, 0, 1) * clamp(D.t * 5, 0, 1); X.save(); X.translate(V.W / 2, (y0 + y1) / 2); X.scale(Demo.ZOOM, Demo.ZOOM); X.translate(-V.W / 2, -(y0 + y1) / 2); X.globalAlpha *= a; Uni.under(g, key, V.t, dt); for (const o of g.tools) Uni.tool(o, V.t); for (const o of g.orbs) Uni.orb(o, V.t); Uni.mate(g, V.t, dt); X.globalAlpha = 1; Uni.danger(g, key, V.t, L, null); Uni.you(g, key, V.t, L, { pop: 0, born: 1, dt }); Uni.over(g, key, V.t, dt); X.restore(); X.globalAlpha = 1;
+    if (!hand) return; const fy = (y0 + y1) / 2 + (g.p.y - (y0 + y1) / 2) * Demo.ZOOM + 42, big = g.on.giant > 0 ? 22 : 0; X.save(); X.globalAlpha = 0.95 * a * end; finger(V.W / 2 + (g.p.x - V.W / 2) * Demo.ZOOM + 10, fy + big, 0.85, WHITE, INK, g.v > 60 ? 1 : 0); X.restore();
   }
   /** The block at the foot of a page, edge to edge: words on the left, a sign or a price on the right. */
   const GOT = 1.35, footH = () => 76 * u(), footY = () => V.H - V.bottom - footH();
@@ -138,21 +178,35 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   }
   /** Back and forth, at the right margin on the line of the name. */
   function steps(y, c, a, act) { [['prev', -1], ['next1', 1]].forEach(([id, d], i) => { const x = V.W - M() - 9 * u() - (1 - i) * 52 * u(); X.save(); X.globalAlpha *= a; held(id, x, y, () => icon(d < 0 ? 'left' : 'right', x, y, 14 * u(), c)); X.restore(); hit(id, x, y, 52, 64, () => act(d)); }); }
-  /** One character: the name as a headline, what it does shown live, and the character itself rising out of the block you press. */
-  function pal(dt) {
-    const k = pick; if (!k) return; if (inn) { pickT += dt; gotT += dt; } const W = V.W, U = u(), m = M(), P = who(k), bg = pbg(k), c = say3(bg), mine = owns(k), left = P.cost - S.coins, top = head() + backR(), e = at(0.5), fy = footY(), v = clamp(pickT / 0.35, 0, 1), sl = calm ? 0 : (1 - spring(v)) * W * 0.5 * (pal.dir || 0), a = e.a * ease(pickT / 0.2);
-    const px = 92 * U, ny = top + 20 * U + px * 0.42, ps = z(20), lh = ps * 1.28, said = lines(P.say, ps, W - m * 2), sy = ny + px * 0.42 + 28 * U, y0 = sy + lh * (said.length - 0.5) + 22 * U, R = Math.min(W * 0.35, (fy - y0) * 0.25), X0 = W - R * (k === 'lull' ? 1.5 : k === 'mix' ? 1.3 : 1.15), Y0 = fy - R * 0.62, y1 = Y0 - R * 1.3;
-    const show = gotT < GOT && !calm, q = clamp((gotT - 0.95) / 0.4, 0, 1), fall = q * q * (3 - 2 * q); // just unlocked: it fills the page, then takes its place
-    if (inn && !show) scene('pal', k, y0, y1, null, bg, dt, a); T(P.name, m - px * 0.05 + sl, ny + e.y, size(P.name, px, W - m * 2 - 112 * U), c, a, 'left'); said.forEach((s, i) => T(s, m + sl * 0.7, sy + lh * i + e.y, ps, c, a, 'left')); steps(ny + px * 0.1, c, e.a, d => pal.turn(d));
-    const big = Math.min(W * 0.4, (fy - y0) * 0.36), pop = show ? spring((gotT - 0.16) / 0.42) : 1; X.save(); X.globalAlpha *= a; X.beginPath(); X.rect(0, 0, W, fy); X.clip(); Pal.draw(k, show ? lerp(W / 2, X0, fall) : X0 + sl, show ? lerp((y0 + fy) / 2, Y0, fall) : Y0 + e.y, show ? lerp(big * Math.max(0, pop), R, fall) : R, { t: V.t, edge: 0, lx: Math.sin(V.t * 0.9), ly: Math.cos(V.t * 0.7) * 0.6, bite: k === 'nib' ? Math.max(0, Math.sin(V.t * 1.7) - 0.7) * 3 : show ? 1 - fall : 0 }); X.restore();
-    pursed(W - m, head(), S.coins, z(17), c, e.a);
-    const e2 = at(1.6), can = !mine && left <= 0, here = me() === k, gold = near(bg, GOLD) ? INK : GOLD;
-    foot('get', here ? 'Play' : mine ? 'Play as ' + P.name : can ? 'Unlock' : left + ' more', here ? { fill: WHITE, ink: INK, play: 1 } : mine ? { fill: INK, ink: WHITE } : can ? { fill: gold, ink: gold === INK ? WHITE : INK, price: P.cost } : { fill: INK, ink: WHITE, coin: 1, part: S.coins / P.cost, part_: '#34343d' }, e2, () => {
-      if (here) { buzz('soft'); Game.start(W / 2, fy + footH() / 2, { skip: 1 }); if (cur !== 'play') go('play'); } else if (mine) { S.pal = k === 'dot' ? null : k; keep(); gotT = 5; Snd.fx('toggle', true); buzz('chain'); } else if (can) { S.coins -= P.cost; S.pals.push(k); S.pal = k; keep(); gotT = 0; Snd.fx('unlock'); buzz('big'); } else { Snd.fx('back'); buzz('tick'); } });
-    if (show && gotT < 0.42) { const h = (V.H - fy) + (fy + 40) * (gotT < 0.16 ? ease(gotT / 0.16) : 1 - ease((gotT - 0.16) / 0.26)); block(0, gotT < 0.16 ? V.H - h : 0, W, gotT < 0.16 ? h : Math.max(0, h - (V.H - fy)), GOLD); } // the gold you paid runs up the page
-    pal.turn = d => { const i = CAST.indexOf(k); pick = CAST[(i + d + CAST.length) % CAST.length]; pickT = 0; gotT = 9; pal.dir = d; Snd.fx('slide'); buzz('tick'); };
-    hit('back', m + backR(), head(), backR() * 2 + 12, backR() * 2 + 12, () => api.back());
+  const turn = d => { const A = kind === 'pal' ? CAST : LAND, i = A.indexOf(pick); pick = A[(i + d + A.length) % A.length]; pickT = 0; gotT = 9; turned = d; Snd.fx('slide'); buzz('tick'); };
+  /** The block you press on both pages: get it, play with it, or how far it still is. */
+  function deal(t, k, bg, fy) {
+    const P = thing(t, k), mine = owns(t, k), can = !mine && P.cost <= S.coins, left = P.cost - S.coins, gold = near(bg, GOLD) ? INK : GOLD, word = t === 'pal' ? (k === 'dot' ? 'Play as the dot' : 'Play as ' + P.name) : 'Play here';
+    foot('get', mine ? word : can ? 'Get ' + P.name : left + (left === 1 ? ' more coin' : ' more coins'), mine ? { fill: WHITE, ink: INK, play: 1 } : can ? { fill: gold, ink: gold === INK ? WHITE : INK, price: P.cost } : { fill: INK, ink: WHITE, coin: 1, part: S.coins / P.cost, part_: '#3a3a44' }, at(1.6), () => {
+      if (mine) { if (t === 'pal') S.pal = k === 'dot' ? null : k; else S.place = world(k); keep(); buzz('soft'); Game.start(V.W / 2, fy + footH() / 2, { skip: 1 }); if (cur !== 'play') go('play'); }
+      else if (can) { if (t === 'pal') { S.pals.push(k); S.pal = k; } else { S.places.push(k); S.place = k; } pay(P.cost, V.W / 2, fy * 0.6); keep(); gotT = 0; } else { Snd.fx('back'); buzz('tick'); } });
   }
+  /** The gold you paid runs up the page. */
+  function sheet(fy) { if (gotT >= 0.42 || calm) return; const h = (V.H - fy) + (fy + 40) * (gotT < 0.16 ? ease(gotT / 0.16) : 1 - ease((gotT - 0.16) / 0.26)); block(0, gotT < 0.16 ? V.H - h : 0, V.W, gotT < 0.16 ? h : Math.max(0, h - (V.H - fy)), GOLD); }
+  const homeward = () => hit('back', M() + backR(), head(), backR() * 2 + 12, backR() * 2 + 12, () => api.back());
+  /** One character: the name as a headline, how a run with it begins shown live, and the character itself rising out of the block you press. */
+  function pal(dt) {
+    const k = pick; if (!k || kind !== 'pal') return; if (inn) { pickT += dt; gotT += dt; } const W = V.W, U = u(), m = M(), P = who(k), bg = pbg(k), c = say3(bg), top = head() + backR(), e = at(0.5), fy = footY(), v = clamp(pickT / 0.35, 0, 1), sl = calm ? 0 : (1 - spring(v)) * W * 0.5 * turned, a = e.a * ease(pickT / 0.2);
+    const px = 92 * U, ny = top + 20 * U + px * 0.42, ps = z(20), lh = ps * 1.28, said = lines(P.say, ps, W - m * 2), sy = ny + px * 0.42 + 28 * U, y0 = sy + lh * (said.length - 0.5) + 22 * U, R = Math.min(W * 0.35, (fy - y0) * 0.25), X0 = W - R * (k === 'lull' ? 1.5 : k === 'mix' ? 1.3 : 1.15), Y0 = fy - R * 0.62, y1 = Y0 - R * 1.3;
+    const show = gotT < GOT && !calm, q = clamp((gotT - 0.95) / 0.4, 0, 1), fall = q * q * (3 - 2 * q); // just bought: it fills the page, then takes its place
+    if (inn && !show) scene('pal', k, y0, y1, null, bg, dt, a); T(P.name, m - px * 0.05 + sl, ny + e.y, size(P.name, px, W - m * 2 - 112 * U), c, a, 'left'); said.forEach((s, i) => T(s, m + sl * 0.7, sy + lh * i + e.y, ps, c, a, 'left')); steps(ny + px * 0.1, c, e.a, turn);
+    const big = Math.min(W * 0.4, (fy - y0) * 0.36), pop = show ? spring((gotT - 0.16) / 0.42) : 1; X.save(); X.globalAlpha *= a; X.beginPath(); X.rect(0, 0, W, fy); X.clip(); Pal.draw(k, show ? lerp(W / 2, X0, fall) : X0 + sl, show ? lerp((y0 + fy) / 2, Y0, fall) : Y0 + e.y, show ? lerp(big * Math.max(0, pop), R, fall) : R, { t: V.t, edge: 0, lx: Math.sin(V.t * 0.9), ly: Math.cos(V.t * 0.7) * 0.6, bite: k === 'nib' ? Math.max(0, Math.sin(V.t * 1.7) - 0.7) * 3 : show ? 1 - fall : 0 }); X.restore();
+    pursed(W - m, head(), myCoins(), z(20), c, e.a); deal('pal', k, bg, fy); sheet(fy); homeward();
+  }
+  /** One place: you are in it. */
+  function place(dt) {
+    const k = pick; if (!k || kind !== 'place') return; if (inn) { pickT += dt; gotT += dt; } const W = V.W, H = V.H, U = u(), m = M(), P = spot(k), L = look(world(k)), bg = lbg(k), c = L.ink && L.bg && contrast(L.ink, bg) >= 2.9 ? L.ink : say3(bg), top = head() + backR(), e = at(0.5), fy = footY(), v = clamp(pickT / 0.35, 0, 1), sl = calm ? 0 : (1 - spring(v)) * W * 0.5 * turned, a = e.a * ease(pickT / 0.2), px = 92 * U, ny = top + 20 * U + px * 0.42;
+    X.save(); X.globalAlpha *= inn ? 1 : e.a; backdrop(k); X.restore(); const y0 = ny + px * 0.6, y1 = fy - 6 * U; if (inn) scene('place', k, y0, y1, world(k), bg, dt, a, 0);
+    const show = gotT < GOT && !calm, pop = show ? 1 + 0.07 * Math.sin(clamp((gotT - 0.2) / 0.5, 0, 1) * Math.PI) : 1, ps = size(P.name, px, W - m * 2 - 112 * U); T(P.name, m - px * 0.05 + sl, ny + e.y, ps * pop, c, a, 'left'); if (P.say) T(P.say, m + sl * 0.7, ny + px * 0.42 + 28 * U + e.y, size(P.say, z(20), W - m * 2), c, a, 'left'); steps(ny + px * 0.1, c, e.a, turn);
+    pursed(W - m, head(), myCoins(), z(20), c, e.a); deal('place', k, bg, fy); sheet(fy); homeward(); void H;
+  }
+  /** A world over the whole page, moved a little so that the moon and the lighthouse stay away from the words. */
+  function backdrop(key) { const L = look(world(key)); X.fillStyle = L.bg || col(); X.fillRect(0, 0, V.W, V.H); X.save(); if (key === 'space') { X.translate(V.W, 0); X.scale(-1.24, 1.24); } if (key === 'beam') X.scale(1.36, 1.36); Uni.back(world(key), col(), V.t, ghost()); X.restore(); }
   // ---------- the practice: big words on the field, under all danger ----------
   function lesson(g) {
     const L = g.les, f = field(), n = L.n, q = LESSONS[Math.min(n, 3)]; if (n < 0 || n > 3) return; const y = Math.max(V.top + 118 * u(), V.H * 0.19), max = V.W - M() * 2, good = L.done > 0, bad = L.oops > 0, s = good ? ['Good', 'Nice', 'Lovely', 'Yes'][n] : bad ? 'Ouch' : q.say, sub = good ? '' : bad ? 'Stay away from black' : q.sub, k = calm ? 1 : spring(clamp((good ? 1 - L.done : bad ? 1.6 - L.oops : L.t) / 0.3, 0, 1)), px = size(q.say, 54 * u(), max);
@@ -184,12 +238,12 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   }
   /** A strip at the foot of a block: something waits here. */
   const strip = (x, y, w, h, s, l, c = GOLD) => { block(x, y - h, w, h + 1, c); T(s, l, y - h / 2, size(s, z(14), x + w - l - 8), INK, 1, 'left'); };
-  /** The one you play as, cut by its block, and the coins that unlock the others. */
-  function palsTile(L) {
-    const k = me(), W = third(2), U = u(), c = col(), own = pbg(k), bg = near(own, c) ? mix(c, INK, 0.24) : own, ink = say3(bg), p = pr.pals ? pr.pals.v : 0, t = calm ? 0 : V.t, get = canGet() ? 32 * U : 0, r = Math.min((L.th - get) * 0.46, W * 0.3);
+  /** The door to everything coins buy: your coins, the one you play as, and what you can have now. */
+  function shopTile(L) {
+    const k = me(), W = third(2), U = u(), c = col(), own = pbg(k), bg = near(own, c) ? mix(c, INK, 0.24) : own, ink = say3(bg), p = pr.pals ? pr.pals.v : 0, t = calm ? 0 : V.t, b = best(), word = b ? 'Get ' + thing(b.t, b.k).name : magCan() ? 'Longer magnet' : '', get = word ? 34 * U : 0, r = Math.min((L.th - get) * 0.46, W * 0.3, (W - L.m - z(20) * 1.6 - wide(String(S.coins), z(20))) / 2.05);
     tile('pals', 0, L.ty, W, L.th, bg, 3, (x, y) => {
       Pal.draw(k, W - r * 1.24, y + (L.th - get) * (k === 'zip' ? 0.8 : 0.72), r * (k === 'zip' ? 0.84 : 1) * (1 + 0.06 * p), { t, edge: 0, lx: clamp(Math.sin(t * 0.9) * 1.6, -1, 1), ly: -p, bite: p });
-      T('Characters', L.m, y + 27 * U, size('Characters', z(20), W - L.m * 2), ink, 1, 'left'); purse(L.m + z(18) * 0.55, y + 56 * U, S.coins, z(18), ink); if (get) strip(0, y + L.th, W, get, 'New character', L.m);
+      T('Shop', L.m, y + 30 * U, z(26), ink, 1, 'left'); purse(L.m + z(20) * 0.55, y + 64 * U, myCoins(), z(20), ink); if (get) strip(0, y + L.th, W, get, word, L.m, near(bg, GOLD) ? WHITE : GOLD);
     });
   }
   /** Your newest orb, as large as its block. */
@@ -203,7 +257,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     let x = V.W / 2 - w / 2; if (api.debug && inn) { T('Drift', V.W / 2, L.title, L.px, WHITE, 0.01); } const dbg = api.debug; api.debug = false; [...'Drift'].forEach((ch, i) => { const e = at(i * 0.8, L.px * 0.55), lx = V.W / 2 - w / 2 + wide('Drift'.slice(0, i + 1), L.px) - wide(ch, L.px); T(ch, lx, L.title + e.y, L.px, WHITE, e.a, 'left'); }); api.debug = dbg; void x;
     if (first) { hit('start', V.W / 2, V.H / 2, V.W, V.H, null, { down: 1 }); return; }
     hit('start', V.W / 2, L.lo / 2, V.W, L.lo, null, { down: 1 });
-    palsTile(L); orbsTile(L); const w2 = third(2), cy = L.by + L.bh / 2, U = u();
+    shopTile(L); orbsTile(L); const w2 = third(2), cy = L.by + L.bh / 2, U = u();
     tile('scores', 0, L.by, w2, L.bh, INK, 4.2, (x, y) => { // the best score of this mode, rolling when the mode changes
       const yy = y + L.bh / 2, l = L.m, num = (m, a, dx) => { const b = bestOf(m), s = b ? String(b) : 'No score yet'; T(s, l + dx - (b ? 1 : 0), yy + 10 * U, size(s, b ? 30 * U : z(17), w2 - l - 10 * U), WHITE, a, 'left'); }, q = ease(bestA.t / 0.28); if (bestA.m && q < 1) num(bestA.m, 1 - q * 1.6, -bestA.d * q * 60); num(S.mode, q, bestA.d * (1 - q) * 60); T('Best', L.m, yy - 17 * U, z(13), WHITE, 0.75, 'left'); });
     tile('settings', w2, L.by, V.W - w2, L.bh, '#24242b', 4.6, (x, y) => icon('settings', (w2 + V.W) / 2, y + cy - L.by, 13 * U, WHITE));
@@ -279,31 +333,33 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   }
 
   // ---------- the collection ----------
-  function cells() { const top = head() + backR() + 12 * u(), bot = V.H - V.bottom - 10 * u(), c = V.W > V.H * 0.95 ? 5 : 3, rows = Math.ceil(KEYS.length / c), ph = (bot - top) / rows, pw = V.W / c, lab = 26 * u(), r = Math.min((ph - lab - 8 * u()) / 2, pw * 0.44, 96); return KEYS.map((k, i) => ({ k, x: pw * (i % c + 0.5), y: top + ph * (Math.floor(i / c) + 0.5) - lab / 2, r, label: r + lab / 2 + 3 * u(), ph, pw })); }
-  /** The wall of orbs: colour is yours, a dark one waits, the next one says how far it is. */
+  const EAT = { yellow: 'Eat', blue: 'Calm', pink: 'Fight' };
+  const bands = () => { const top = Math.round(head() + backR() + 12 * u()), h = (V.H - V.bottom - top) / 3; return FAMS.map((f, i) => ({ f, y: Math.round(top + h * i), h: Math.round(top + h * (i + 1)) - Math.round(top + h * i) })); };
+  function cells() { const B = bands(), pw = V.W / 3; return KEYS.map(k => { const q = B[FAMS.indexOf(ORBS[k].fam)], i = KEYS.filter(o => ORBS[o].fam === q.f).indexOf(k), a = 54 * u(), lab = 28 * u(), r = Math.min((q.h - a - lab - 4 * u()) / 2, pw * 0.37, 80); return { k, x: pw * (i + 0.5), y: q.y + a + (q.h - a - lab) / 2, r, label: r + lab * 0.62, py: q.y + a, ph: q.h - a, pw }; }); }
+  /** Three rows, one for each kind of orb. Full colour is yours, a dark one waits, the next one says how far it is. */
   function orbs(dt) {
     if (det && det.o >= 1 && !det.close) { detail(dt); return; } // the collection is fully covered
     if (det && det.close && det.o <= dt / 0.3) det = null;
-    const C = cells(), n = KEYS.filter(have).length, nx = KEYS.find(k => !have(k)); header('Orbs', WHITE); { const e = at(0.6); T(n + ' of ' + KEYS.length, V.W - M(), head(), z(17), WHITE, e.a, 'right'); }
-    C.forEach((q, i) => { const e = at(1 + i * 0.3), ok = have(q.k), y = q.y, r = q.r * (inn ? 0.4 + 0.6 * e.k : e.k), px = z(14); X.save(); X.globalAlpha *= e.a;
-      if (ok) { held('o' + i, q.x, y, () => { if (!(det && det.k === q.k && det.o > 0)) orbDisc(q.k, q.x, y, r); T(ORBS[q.k].name, q.x, y + q.label, px, WHITE); }); hit('o' + i, q.x, q.y + 8, q.pw, q.ph, () => open(q.k, q)); }
-      else { const Q = orbInk(q.k), soon = q.k === nx, left = ORBS[q.k].need - S.orbs, hue = lum(Q.bg) < 0.06 ? Q.c : Q.bg; X.fillStyle = mix(hue, INK, soon ? 0.72 : 0.84); disc(q.x, y, r);
-        if (soon) { const from = Math.max(0, ...KEYS.filter(have).map(k => ORBS[k].need)), p = clamp((S.orbs - from) / Math.max(1, ORBS[q.k].need - from), 0, 1); X.strokeStyle = WHITE; if (p > 0.01) ring(q.x, y, r - 2.5, 5, -Math.PI / 2, -Math.PI / 2 + TAU * p); T(String(left), q.x, y, size(String(left), r * 0.8, r * 1.2), WHITE); const s = left === 1 ? 'more orb' : 'more orbs'; T(s, q.x, y + q.label, size(s, px, q.pw - 8), WHITE); }
-        else Uni.sign(q.k, q.x, y, r * 0.5, mix(hue, INK, 0.6), mix(hue, INK, 0.84)); }
+    const C = cells(), n = KEYS.filter(have).length, nx = KEYS.find(k => !have(k)); header('Orbs', WHITE, 90 * u()); { const e = at(0.6); T(n + ' of ' + KEYS.length, V.W - M(), head(), z(17), WHITE, e.a, 'right'); }
+    bands().forEach((b, i) => { const e = at(0.6 + i * 0.8, 40), c = famC(b.f); X.save(); X.globalAlpha *= e.a; block(0, b.y + e.y, V.W, b.h + (i === 2 ? V.bottom + 40 : 0), mix(c, INK, 0.8)); T(EAT[b.f], M(), b.y + 33 * u() + e.y, 32 * u(), c, 1, 'left'); X.restore(); });
+    C.forEach((q, i) => { const e = at(1.2 + i * 0.25), ok = have(q.k), y = q.y, r = q.r * (inn ? 0.4 + 0.6 * e.k : e.k), px = z(14), Q = orbInk(q.k), f = ORBS[q.k].fam; X.save(); X.globalAlpha *= e.a;
+      if (ok) { held('o' + i, q.x, y, () => { if (!(det && det.k === q.k && det.o > 0)) orbDisc(q.k, q.x, y, r); T(ORBS[q.k].name, q.x, y + q.label, px, WHITE); }); hit('o' + i, q.x, q.py + q.ph / 2, q.pw, q.ph, () => open(q.k, q)); }
+      else if (q.k === nx) { const left = ORBS[q.k].need - S.orbs, from = Math.max(0, ...KEYS.filter(have).map(k => ORBS[k].need)), p = clamp((S.orbs - from) / Math.max(1, ORBS[q.k].need - from), 0, 1), s = left === 1 ? 'more orb' : 'more orbs', w = mix(Q.bg, INK, 0.62); orbBody(f, q.x, y, r, w); X.save(); X.beginPath(); X.rect(q.x - r * 1.2, y + r * (1.1 - 2.2 * p), r * 2.4, r * 2.4); X.clip(); orbBody(f, q.x, y, r, mix(Q.bg, INK, 0.3)); X.restore(); T(String(left), q.x, y, size(String(left), r * 0.8, r * 1.2), WHITE); T(s, q.x, y + q.label, size(s, px, q.pw - 8), WHITE); }
+      else { orbBody(f, q.x, y, r, mix(Q.bg, INK, 0.66)); Uni.sign(q.k, q.x, y, r * 0.48, mix(Q.bg, INK, 0.86), mix(Q.bg, INK, 0.66)); }
       X.restore(); });
     if (det) detail(dt);
   }
   function open(k, q, dir = 0) { const old = det && det.o > 0 ? det : null; Snd.fx(old ? 'slide' : 'tap'); buzz('tick'); const c = old ? q : cells()[KEYS.indexOf(k)]; det = { k, x: c.x, y: c.y, r: old ? 0 : c.r, o: 0, t: 0, dir, under: old ? old.k : null, close: 0 }; }
   function detail(dt) {
     const D = det, W = V.W, H = V.H, m = M(); if (inn) D.t += dt; if (D.close) { D.o -= dt / 0.3; if (D.o <= 0) { det = null; return; } } else D.o = Math.min(1, D.o + dt / 0.48); if (inn) hits = [];
-    const cell = cells()[KEYS.indexOf(D.k)], ox = D.close ? cell.x : D.x, oy = D.close ? cell.y : D.y, r0 = D.close ? cell.r : D.r, k = D.close ? 1 - ease(1 - D.o) : ease(D.o), far = Math.hypot(Math.max(ox, W - ox), Math.max(oy, H - oy)) + 10, back = key => { const L = look(key); X.fillStyle = L.bg || col(); X.fillRect(0, 0, W, H); X.save(); if (key === 'space') { X.translate(W, 0); X.scale(-1.24, 1.24); } if (key === 'beam') X.scale(1.36, 1.36); /* keeps the moon and the lighthouse away from the words */ Uni.back(key, col(), V.t, ghost()); X.restore(); };
+    const cell = cells()[KEYS.indexOf(D.k)], ox = D.close ? cell.x : D.x, oy = D.close ? cell.y : D.y, r0 = D.close ? cell.r : D.r, k = D.close ? 1 - ease(1 - D.o) : ease(D.o), far = Math.hypot(Math.max(ox, W - ox), Math.max(oy, H - oy)) + 10, back = backdrop;
     X.save(); if (D.under && D.o < 1 && !D.close) { back(D.under); } X.beginPath(); X.arc(ox, oy, lerp(r0, far, k), 0, TAU); X.clip(); back(D.k);
-    const L = look(D.k), bg = L.bg || col(), big = L.ink && contrast(L.ink, bg) >= 2.9 ? L.ink : say3(bg), O = ORBS[D.k], U = u(), top = head() + backR(), n = uses(D.k), ps = z(20), said = lines(O.say, ps, W - m * 2), lh = ps * 1.28, name = size(O.name, 92 * U, W - m * 2 - 112 * U), ny = top + 20 * U + 92 * U * 0.42, sy = ny + 92 * U * 0.42 + 28 * U, fh = 56 * U, py = V.H - V.bottom - fh / 2, y0 = sy + lh * (said.length - 0.5) + 12 * U, y1 = py - fh / 2 - 8 * U;
+    const L = look(D.k), bg = L.bg || col(), big = L.ink && contrast(L.ink, bg) >= 2.9 ? L.ink : say3(bg), O = ORBS[D.k], U = u(), top = head() + backR(), n = uses(D.k), ps = z(20), said = lines(O.say, ps, W - m * 2), lh = ps * 1.28, name = size(O.name, 92 * U, W - m * 2 - 112 * U), ny = top + 20 * U + 92 * U * 0.42, sy = ny + 92 * U * 0.42 + 28 * U, fh = 62 * U, py = V.H - V.bottom - fh / 2, y0 = sy + lh * (said.length - 0.5) + 12 * U, y1 = py - fh / 2 - 8 * U;
     const s = i => D.close ? { a: clamp(D.o * 2 - 1, 0, 1), k: 1, y: 0 } : (v => ({ a: clamp(v * 2, 0, 1), k: calm ? 1 : spring(v), y: calm ? 0 : (1 - spring(v)) * 24 }))(clamp((D.t - 0.08 - i * 0.045) / 0.3, 0, 1));
     if (inn && !D.close && k > 0.5) scene('orb', D.k, y0, y1, O.d ? D.k : null, bg, dt, clamp(D.t * 3 - 0.6, 0, 1));
     let e = s(1); T(O.name, m - name * 0.05, ny + e.y, name, big, e.a, 'left'); e = s(2); said.forEach((v, i) => T(v, m, sy + lh * i + e.y, ps, big, e.a, 'left'));
-    // how often you took it: three steps, each makes it last longer
-    e = s(3); X.globalAlpha = e.a; block(0, py - fh / 2 + e.y, W, fh + V.bottom + 40, INK); X.globalAlpha = 1; T(n ? 'Used ' + n + (n === 1 ? ' time' : ' times') : 'Not used yet', m, py + e.y, z(16), WHITE, e.a, 'left');
+    // what kind of orb it is, in the colour of its kind
+    e = s(3); { const c = orbInk(D.k), q = 19 * U; X.save(); X.globalAlpha *= e.a; block(0, py - fh / 2 + e.y, W, fh + V.bottom + 40, INK); orbDisc(D.k, m + q, py + e.y, q); T(EAT[O.fam], m + q * 2 + 14 * U, py + e.y, z(21), c.bg, 1, 'left'); if (n) T('Used ' + n + (n === 1 ? ' time' : ' times'), W - m, py + e.y, z(14), WHITE, 1, 'right'); X.restore(); }
     // to the neighbours
     const A = KEYS.filter(have), i = A.indexOf(D.k); if (A.length > 1 && inn && !D.close) steps(ny + 92 * U * 0.1, big, s(2.5).a, d => open(A[(i + d + A.length) % A.length], { x: d < 0 ? 0 : W, y: ny, r: 0 }, d));
     X.restore(); if (D.close && D.o < 0.4) { X.save(); X.globalAlpha *= 1 - D.o / 0.4; orbDisc(D.k, cell.x, cell.y, cell.r); X.restore(); }
@@ -315,22 +371,25 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'), th = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
   const CAP = 0.72, BODY = Pal.BALL || 0.86; // CAP: height of a figure, BODY: the white circle inside what Pal.draw calls r
   /** The poster keeps the colour of the field. In a light universe white would be lost, so there your own colour floods it. */
-  function ground(key, c) { const L = look(key); if (!L.bg) return { bg: c, bad: INK }; const g = lum(L.bg) > 0.5 ? L.you : L.bg; return { bg: lum(g) < 0.012 ? c : g, bad: lum(L.bg) < 0.045 ? L.bad : INK }; }
+  function ground(key, c) { const L = look(key); if (!L.bg) return { bg: c, bad: INK }; const g = lum(L.bg) > 0.5 ? L.you : L.bg; return { bg: key === 'space' ? '#2b2070' : lum(g) < 0.012 ? c : g, bad: lum(L.bg) < 0.045 ? L.bad : INK }; }
   /** Figures set by the eye: equal air between the shapes, round and slanted sides closer. Everything in units of the size. */
   const SIDE_L = { 0: 0.013, 3: 0.004, 4: 0.02, 6: 0.013, 8: 0.01, 9: 0.013 }, SIDE_R = { 0: 0.013, 3: 0.01, 5: 0.01, 6: 0.013, 7: 0.006, 8: 0.01, 9: 0.013 };
   const figures = s => once('fig' + s, () => { X.font = face(200); X.textAlign = 'left'; X.textBaseline = 'alphabetic'; let e = 0; const list = [...s].map((ch, i) => { const m = X.measureText(ch), l = -m.actualBoundingBoxLeft / 200, r = m.actualBoundingBoxRight / 200, x = e + (i ? 0.034 - (SIDE_R[s[i - 1]] || 0) : 0) - l - (SIDE_L[ch] || 0); e = x + r; return { ch, x }; }); return { list, w: e - (SIDE_R[s[s.length - 1]] || 0) }; });
-  /** What the poster shows under the score. The first one is big: something you just won, or what is nearest. The others are one quiet line each. */
+  /** What stands under the score. First the one big thing: a new orb, or what your coins buy next. The next orb is only one quiet line. */
   function wishes(R) {
-    const w = R.rows.map(G => ({ ...G, now: G.t === 'quest' ? !!G.won : G.t === 'pal' ? !!G.ready && G.from < G.of : false, near: G.ready ? 0.5 : G.v / G.of })).filter(G => G.t !== 'place'); if (R.news) w.push({ t: 'news', k: R.news, now: true, near: 9 });
-    const rank = G => (G.t === 'news' ? 30 : G.t === 'pal' && G.now ? 20 : G.now ? 10 : 0) + G.near; w.sort((a, b) => rank(b) - rank(a)); return w;
+    const orb = R.rows.find(G => G.t === 'orb'), had = Math.max(0, S.coins - R.coins), w = []; let b = R.rows.find(G => G.t === 'pal' || G.t === 'place'); if (!b && magCost()) b = { t: 'magnet', k: 'magnet', of: magCost(), v: Math.min(S.coins, magCost()), from: Math.min(had, magCost()), ready: magCan() };
+    if (R.news) w.push({ t: 'news', k: R.news, now: true }); if (b) w.push({ ...b, now: b.ready && b.from < b.of && b.t !== 'magnet' }); if (orb && !R.news) w.push({ ...orb }); return w;
   }
+  /** Two buttons will stand side by side just above 'Tap to play again' one day (watch to go on, double coins). Give this their height and everything above moves up. */
+  const LATER = 0;
   function overL() {
     const R = over.R, K = over.K, W = V.W, H = V.H, key = [W, H, V.top, V.bottom, over.share].join(); if (over.L && over.L.key === key) return over.L;
     const m = M(), U = u(), s = String(R.score), lines = s.length > 4 ? [s.slice(0, -3), s.slice(-3)] : [s], o = { key, m, U, lines }, big = !over.share && over.w[0], now = big && big.now;
     // from the floor up
     const F = over.share ? H - m : floor(), g = clamp((H - 568) / 300, 0, 1); o.tap = F - 6 * U; const top = V.top + (over.share ? m : 0), rows = over.share || now ? 0 : over.w.length - 1; o.big = 25 * U;
-    if (over.share) { o.info = F - 62 * U; } else if (now) { o.h2 = o.tap - 34 * U; o.h1 = o.h2 - 40 * U; o.h0 = o.h1 - 40 * U; o.hr = W * 1.25; o.hx = W * 0.66; o.hy = o.h0 - 30 * U - (o.hr - Math.sqrt(o.hr * o.hr - Math.pow(o.hx - m, 2))); o.info = o.hy - 24 * U; }
-    else { o.h2 = o.tap - 36 * U; o.h1 = o.h2 - 31 * U; o.gap = lerp(25, 30, g) * U; o.row = o.h1 - lerp(40, 50, g) * U - (rows - 1) * o.gap; o.info = o.row - (rows ? lerp(30, 40, g) * U : 0); }
+    if (over.share) { o.info = F - 62 * U; } else if (now) { o.h2 = o.tap - LATER * U - 48 * U; o.h1 = o.h2 - 54 * U; o.h0 = o.h1 - 40 * U; o.hr = W * 1.25; o.hx = W * 0.66; o.hy = o.h0 - 30 * U - (o.hr - Math.sqrt(o.hr * o.hr - Math.pow(o.hx - m, 2))); o.info = o.hy - 24 * U; }
+    else if (!big) o.info = o.tap - LATER * U - 40 * U;
+    else { o.bar = o.tap - LATER * U - 34 * U; o.h2 = o.bar - 27 * U; o.h1 = o.h2 - 30 * U; o.gap = lerp(25, 30, g) * U; o.row = o.h1 - lerp(40, 50, g) * U - (rows - 1) * o.gap; o.info = o.row - (rows ? lerp(30, 40, g) * U : 0); }
     const best = K.best, inside = !best && K.k !== 'dart', w0 = W - m * 2, room = o.info - 24 * U - top, wide_ = Math.max(...lines.map(l => figures(l).w), lines.length > 1 ? figures('000').w : 0), lead = 0.115;
     let px = Math.min(w0 / wide_, room * (lines.length > 1 ? lerp(0.165, 0.2, g) : s.length < 2 ? 0.2 : 0.3) / CAP); o.px = px; o.sh = lines.length * px * CAP + (lines.length - 1) * px * lead; o.step = px * (CAP + lead);
     const pal = K.pal === 'nib' ? 0.66 : K.pal ? 0.84 : 1, icons = top + (over.share ? 0 : m * 0.7 + 52 * U);
@@ -372,34 +431,46 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     if (inn && !over.share) { const n = clamp(Math.floor((t - 0.34) / 0.04) + 1, 0, i); if (n > over.n) { over.n = n; Snd.fx('score'); } if (t > 0.62 && !over.done) { over.done = 1; if (K.best) { Snd.fx('best'); buzz('big'); } } }
     if (K.best) { const e = come(0.56), s = 'New best'; T(s, m - 1, L.bestY + e.y, size(s, 34 * U, W - m * 2), WHITE, e.a, 'left'); }
     // one line on the grid: flush left, flush right, the same air between
-    { const e = come(0.6), p = z(13), y = L.info + e.y, cs = '+' + (R.coins || 0), last = K.best ? 'Was ' + K.was : R.isBest ? 'First score' : R.rank > 1 ? th(R.rank) + ' best' : 'Best ' + R.best, it = [[MODES[R.mode].name], [clock(R.time)], [cs, 1], [last]].map(([s, n]) => ({ s, n, w: wide(s, p) + (n ? p * 1.4 : 0) })), gap = (W - m * 2 - it.reduce((a, b) => a + b.w, 0)) / 3; let x = m; for (const q of it) { if (q.n) { X.save(); X.globalAlpha *= e.a; Uni.chip(x + p * 0.55, y, p * 0.5, 0.25); X.restore(); T(q.s, x + p * 1.4, y, p, k, e.a, 'left'); } else T(q.s, x, y, p, k, e.a, 'left'); x += q.w + gap; } }
+    { const e = come(0.6), p = z(13), y = L.info + e.y, cs = '+' + (R.coins || 0), last = K.best ? 'Was ' + K.was : R.isBest ? 'First score' : R.rank > 1 ? th(R.rank) + ' best' : 'Best ' + R.best, it = [[MODES[R.mode].name], [clock(R.time)], [cs, 1], [last]].map(([s, n]) => ({ s, n, w: wide(s, p) + (n ? p * 1.4 : 0) })), gap = (W - m * 2 - it.reduce((a, b) => a + b.w, 0)) / 3; let x = m; for (const q of it) { if (q.n) { over.cx = x + p * 0.55; over.cy = y; X.save(); X.globalAlpha *= e.a; Uni.chip(x + p * 0.55, y, p * 0.5, 0.25); X.restore(); T(q.s, x + p * 1.4, y, p, k, e.a, 'left'); } else T(q.s, x, y, p, k, e.a, 'left'); x += q.w + gap; } }
     if (over.share) return; const G = over.w[0];
-    const meet = q => { tap(); Game.quit(); pick = q; pickT = 0; gotT = 9; go('pal'); };
+    const meet = G => { tap(); Game.quit(); if (G.t === 'magnet') { tab = 'pal'; tabX = 0; go('pals'); } else show(G.t, G.k); };
     if (inn) hits.unshift({ id: 'start', x: 0, y: 0, w: V.W, h: V.H, act: null, down: 1 });
     if (G && G.now) moment(L, G, t, gone, meet); else if (G) next(L, G, t, come, k, meet);
     { const e = come(0.8), w = G && G.now ? over.ink : k; T('Tap to play again', m, L.tap + e.y, z(14), w, e.a, 'left'); }
     [['quit', 'home', m + 11 * U, 1], ['share', 'share', W - m - 10 * U, Game.canShare()]].forEach(([id, ic, x, yes]) => { if (!yes) return; const e = come(0.7); X.save(); X.globalAlpha *= e.a; held(id, x, head(), () => icon(ic, x, head(), 11.5 * U, WHITE)); X.restore(); hit(id, x, head(), backR() * 2 + 12, backR() * 2 + 12, id === 'quit' ? leave : () => { tap(); Game.share(); }); });
   }
-  const more = G => { const n = G.of - G.v; return G.t === 'orb' ? [n + (n === 1 ? ' more orb' : ' more orbs'), ORBS[G.k].d ? 'to a new universe' : 'to get ' + ORBS[G.k].name] : G.t === 'pal' ? (G.ready ? ['Meet ' + PALS[G.k].name, 'for ' + G.of + ' coins'] : [n + (n === 1 ? ' more coin' : ' more coins'), 'to meet ' + PALS[G.k].name]) : [G.v + ' of ' + G.of, G.say]; };
-  /** A thing you want, as a picture: the next universe, the next character, or a coin. */
-  function wish(G, x, y, r, back, o) { if (G.t === 'pal') Pal.draw(G.k, x, y, r * 1.1, { t: V.t, edge: 0, on: back === Pal.bg(G.k) ? undefined : back, ...o }); else if (G.t === 'quest') Uni.chip(x, y, r * 0.84, 0.12); else { orbDisc(G.k, x, y, r); const q = orbInk(G.k); if (near(q.bg, back)) { X.strokeStyle = q.c; ring(x, y, r - 2.5, 5); } } }
-  /** Not there yet: the nearest thing looks over the lower edge. The closer it is, the more of it you see. */
-  function next(L, G, t, come, k, meet) {
-    const W = V.W, U = L.U, m = L.m, p = z(13), r = 74 * U, x = W - m - r * 0.92; let y = L.row; const line = (G, e) => { const q = G.t === 'quest', s = q ? G.say : more(G).join(' '), n = G.v + '/' + G.of, room = W - m * 2 - (q ? 30 * U : 0), all = q && wide(s, p) + wide(n, p) + 12 < room; T(s, m, y + e.y, size(s, p, room), k, e.a, 'left'); if (all) T(n, W - m - 28 * U, y + e.y, p, k, e.a, 'right'); };
-    const swap = (y, e) => { const X0 = W - m - 9 * U; X.save(); X.globalAlpha *= e.a; held('swap', X0, y, () => icon('again', X0, y + e.y, 9 * U, k)); X.restore(); hit('swap', X0, y, 52, 48, () => { tap(); Game.swap(); const q = Game.quest(), o = over.w.find(a => a.t === 'quest'); Object.assign(o, { say: q.say, v: S.quest.v, of: q.of, from: 0, pay: q.pay }); }); };
-    over.w.slice(1).forEach((G, i) => { const e = come(0.64 + i * 0.04); line(G, e); if (G.t === 'pal') hit('meet', (W - 60) / 2, y, W - 60, 48, () => meet(G.k)); if (G.t === 'quest') swap(y, e); y += L.gap; });
-    const e = come(0.7), s = more(G), max = W - m * 2 - r * 1.9 - 10 * U; T(s[0], m - 1, L.h1 + e.y, size(s[0], L.big, max), k, e.a, 'left'); T(s[1], m, L.h2 + e.y, size(s[1], G.t === 'quest' ? z(14) : L.big * 0.8, G.t === 'quest' ? max + 10 : max), k, e.a, 'left');
-    const q = clamp((t - 0.72) / 0.36, 0, 1), show = lerp(0.24, 0.8, clamp(lerp(G.from, G.v, ease((t - 0.8) / 0.3)) / G.of, 0, 1)) * spring(q) * (inn ? 1 : 1 - ease(tt / 0.2)), top = V.H - 2 * r * show; if (q > 0) held('meet', x, V.H, () => wish(G, x, top + r, r, over.bg));
-    if (G.t === 'pal') { hit('meet', x, (top + V.H) / 2, r * 2, V.H - top, () => meet(G.k)); hit('meet', (m + x - r) / 2, (L.h1 + L.h2) / 2, x - r - m, 58 * U, () => meet(G.k)); } if (G.t === 'quest') swap(L.h1, e);
+  const nameOf = G => G.t === 'orb' || G.t === 'news' ? ORBS[G.k].name : G.t === 'magnet' ? 'Longer magnet' : thing(G.t, G.k).name;
+  const FLY = 0.42, flies = R => calm ? 0 : Math.min(14, R.coins || 0), flyAt = i => 0.78 + i * 0.045;
+  const landed = t => { const n = flies(over.R); if (!n) return 1; let k = 0; for (let i = 0; i < n; i++) if (t >= flyAt(i) + FLY) k++; if (inn && k > (over.landed || 0)) { over.landed = k; Snd.fx('pop', { how: 'gold', n: Math.min(12, k) }); buzz('tick'); } return k / n; };
+  /** The coins of this run fly from the line of facts to where they count. */
+  function flight(t, x, y) { if (!inn) return; const n = flies(over.R); for (let i = 0; i < n; i++) { const q = (t - flyAt(i)) / FLY; if (q <= 0 || q >= 1) continue; const k = q * q * (3 - 2 * q), a = hash(i + 3) - 0.5; Uni.chip(lerp(over.cx, x, k) + Math.sin(k * Math.PI) * a * 90 * u(), lerp(over.cy, y, k) - Math.sin(k * Math.PI) * 30 * u() * (1 + a), (8 - k * 2) * u(), q * 9 + i); } }
+  /** A thing you want, as a picture. */
+  function wish(G, x, y, r, back) { if (r < 2) return;
+    if (G.t === 'pal') Pal.draw(G.k, x, y, r * 1.1, { t: V.t, edge: 0, on: near(Pal.ink(G.k), back) ? back : undefined });
+    else if (G.t === 'place') { X.save(); X.fillStyle = WHITE; disc(x, y, r); X.beginPath(); X.arc(x, y, Math.max(0, r - 4 * u()), 0, TAU); X.clip(); view(G.k, x - r, y - r, r * 2, r * 2); X.restore(); }
+    else if (G.t === 'magnet') { X.fillStyle = WHITE; disc(x, y, r); toolSign('magnet', x, y - r * 0.1, r * 0.5, '#ff4a3d', WHITE); }
+    else orbDisc(G.k, x, y, r);
   }
-  /** Something you just won: it comes up over the edge like a new world and takes the lower part of the page. */
+  /** Not there yet: how many coins are left, a bar, and the thing itself looking over the lower edge. */
+  function next(L, G, t, come, k, meet) {
+    const W = V.W, U = L.U, m = L.m, p = z(13), r = 60 * U, x = W - m - r * 0.95, orb = G.t === 'orb', bx = x - r - 36 * U - m; let y = L.row;
+    const quiet = over.w.slice(1).find(o => o.t === 'orb'); if (quiet) { const e = come(0.64), n = quiet.of - quiet.v, s = n + (n === 1 ? ' more orb to unlock ' : ' more orbs to unlock ') + nameOf(quiet); T(s, m, y + e.y, size(s, p, W - m * 2), k, e.a, 'left'); }
+    const e = come(0.7), q = clamp((t - 0.72) / 0.36, 0, 1), top = V.H - 2 * r * 0.84 * spring(q) * (inn ? 1 : 1 - ease(tt / 0.2)); if (q > 0) held('meet', x, V.H, () => wish(G, x, top + r, r, over.bg));
+    const part = orb ? 1 : landed(t), v = lerp(G.from, G.v, part), left = Math.max(0, Math.round(G.of - v)), full = clamp(v / G.of, 0, 1), name = nameOf(G), done = !orb && left <= 0;
+    const a = orb ? left + (left === 1 ? ' more orb' : ' more orbs') : done ? 'Get ' + name : left + (left === 1 ? ' more coin' : ' more coins'), b = done ? 'You have the coins' : G.t === 'magnet' ? 'for a longer magnet' : (orb ? 'to unlock ' : 'to get ') + name;
+    T(a, m - 1, L.h1 + e.y, size(a, 28 * U, bx + 10 * U), k, e.a, 'left'); T(b, m, L.h2 + e.y, size(b, z(18), bx + 8 * U), k, e.a, 'left');
+    const h = 14 * U, y1 = L.bar + e.y, fill = near(over.bg, GOLD) ? WHITE : GOLD, bump = !orb && over.landed && part < 1 ? 2 * U : 0; X.save(); X.globalAlpha *= e.a; block(m, y1 - h / 2 - bump / 2, bx, h + bump, mix(over.bg, INK, 0.45)); block(m, y1 - h / 2 - bump / 2, bx * full, h + bump, fill); X.restore();
+    if (orb) return; flight(t, m + bx * full, y1); if (G.ready) { hit('meet', x, V.H - r * 0.84, r * 2, r * 1.7, () => meet(G)); hit('meet', m + bx / 2, (L.h1 - 22 * U + L.bar + 10 * U) / 2, bx + 20, L.bar - L.h1 + 32 * U, () => meet(G)); } // otherwise a tap here plays again, like everywhere else
+  }
+  /** Something new: it comes up over the edge like a new world and takes the lower part of the page. */
   function moment(L, G, t, gone, meet) {
-    const W = V.W, U = L.U, m = L.m, q = clamp((t - 0.66) / 0.42, 0, 1), rise = calm ? 1 : spring(q), key = G.k, o = G.t === 'news' ? orbInk(key) : null, bg = o ? o.bg : G.t === 'pal' ? Pal.bg(key) : GOLD, ink = on(bg), y = L.hy + (1 - rise + gone) * (V.H - L.hy + 40), dy = y - L.hy; over.ink = q > 0.5 ? ink : on(over.bg); if (q <= 0) return; if (inn && !over.un) { over.un = 1; Snd.fx('unlock'); buzz('chain'); }
-    X.save(); X.beginPath(); X.arc(L.hx, y + L.hr, L.hr, 0, TAU); X.fillStyle = bg; X.fill(); if (near(bg, over.bg)) { X.strokeStyle = o ? o.c : WHITE; X.lineWidth = 6; X.stroke(); }
-    const r = Math.min(W * 0.17, (V.H - V.bottom - L.hy) * 0.31), x = W - m - r, cy = L.h0 + (L.h2 - L.h0) * 0.5 + dy, pop = calm ? 1 : Math.max(0.001, spring(clamp((t - 0.82) / 0.3, 0, 1))); if (G.t === 'news') { Uni.sign(key, x, cy, r * 0.8 * pop, o.c, bg); } else wish(G, x, cy, r * pop, bg);
-    const [a, b, d] = G.t === 'news' ? [ORBS[key].d ? 'New universe' : 'New orb', ORBS[key].name, 'In your next run'] : G.t === 'pal' ? ['You can have', PALS[key].name, 'for ' + G.of + ' coins'] : ['Goal done', '+' + G.pay, G.say], w = W - m * 2 - r * 2 - 12 * U; T(a, m, L.h0 + dy, z(14), ink, 1, 'left'); T(b, m - 2, L.h1 + dy, size(b, 46 * U, w), ink, 1, 'left'); T(d, m, L.h2 + dy, size(d, z(14), w), ink, 1, 'left');
-    const G2 = over.w[1]; if (G2 && G2.now) T(G2.t === 'quest' ? 'Goal done +' + G2.pay : PALS[G2.k].name + ' is ready', W - m, L.tap + dy, z(13), ink, 1, 'right'); X.restore();
-    if (G.t === 'pal') hit('meet', W / 2, (L.h0 + L.h2) / 2, W - m, L.h2 - L.h0 + 36 * U, () => meet(key));
+    const W = V.W, U = L.U, m = L.m, q = clamp((t - 0.66) / 0.42, 0, 1), rise = calm ? 1 : spring(q), orb = G.t === 'news', place = G.t === 'place', bg = orb ? orbInk(G.k).bg : place ? lbg(G.k) : Pal.bg(G.k), ink = on(bg), y = L.hy + (1 - rise + gone) * (V.H - L.hy + 40), dy = y - L.hy; over.ink = q > 0.5 ? ink : on(over.bg); if (q <= 0) return; if (inn && !over.un) { over.un = 1; Snd.fx('unlock'); buzz('chain'); }
+    X.save(); X.beginPath(); X.arc(L.hx, y + L.hr, L.hr, 0, TAU); X.fillStyle = bg; X.fill(); if (near(bg, over.bg)) { X.strokeStyle = WHITE; X.lineWidth = 6; X.stroke(); } const c = ink;
+    const r = Math.min(W * 0.18, (V.H - V.bottom - L.hy) * 0.3), x = W - m - r, cy = (L.h0 + L.h2) / 2 + dy - 6 * U, pop = calm ? 1 : Math.max(0.001, spring(clamp((t - 0.82) / 0.3, 0, 1))), w = W - m * 2 - r * 2 - 14 * U; if (orb) Uni.sign(G.k, x, cy, r * 0.8 * pop, orbInk(G.k).c, bg); else wish(G, x, cy, r * pop, bg);
+    const name = nameOf(G); T(orb ? 'New orb' : place ? 'You can get a new place' : 'You can get', m, L.h0 + dy, size('You can get a new place', z(15), w), c, 1, 'left'); T(name, m - 2, L.h1 + dy, size(name, 52 * U, w), c, 1, 'left');
+    if (orb) T('In your next run', m, L.h2 + dy, size('In your next run', z(15), w), c, 1, 'left'); else { const bw = Math.min(w, 190 * U), bh = 44 * U, dark = near(bg, GOLD), f = dark ? INK : GOLD, i = dark ? WHITE : INK; held('meet', m + bw / 2, L.h2 + dy, () => { block(m, L.h2 + dy - bh / 2, bw, bh, f); T('Get', m + 14 * U, L.h2 + dy, z(18), i, 1, 'left'); pursed(m + bw - 14 * U, L.h2 + dy, G.of, z(16), i); }); }
+    const G2 = over.w[1]; if (orb && G2 && G2.ready) { const s = 'Get ' + nameOf(G2), p = z(14), sw = wide(s, p); T(s, W - m, L.tap + dy, p, c, 1, 'right'); hit('meet', W - m - sw / 2, L.tap, sw + 24, 48, () => meet(G2)); } X.restore();
+    if (!orb) { flight(t, x, cy); hit('meet', W / 2, (L.h0 + L.h2) / 2, W - m, L.h2 - L.h0 + 50 * U, () => meet(G)); }
   }
   /** The same poster for sharing: no goals, only the end of the run, on a canvas of w x h points. */
   api.poster = (w, h, d) => {
@@ -413,7 +484,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     const B = { x: M() + backR(), y: head(), r: backR(), g: -1, id: 'back' }, g = Game.g;
     if (v === 'home') return { ...homeDot(), i: INK, id: 'start' };
     if (v === 'settings') return { ...B, c: WHITE, i: INK }; if (v === 'scores') return { ...B, c: INK, i: WHITE };
-    if (v === 'orbs' || v === 'pals') return { ...B, c: WHITE, i: INK }; if (v === 'pal') { const c = say3(pbg(pick)); return { ...B, c, i: other(c) }; }
+    if (v === 'orbs' || v === 'pals') return { ...B, c: WHITE, i: INK }; if (v === 'pal' || v === 'place') { const c = kind === v ? say3(v === 'pal' ? pbg(pick) : lbg(pick)) : WHITE; return { ...B, c, i: other(c) }; }
     if (v === 'pause') { const L = pauseL(); return { x: V.W / 2, y: L.y, r: L.r * (calm ? 1 : 1 + 0.02 * Math.sin(V.t * 3)), g: 1, c: WHITE, i: INK, id: 'resume' }; }
     if (v === 'over') return null; // the big dot of the poster is this dot: overS keeps `dot` up to date
     if ((v === 'play' || v === 'count') && g) return { x: g.p.x, y: g.p.y, r: 10.5, g: 0, c: field().you, i: INK, gone: 1 };
@@ -423,15 +494,16 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     const d = dotAt(cur, dt); if (!d) return; const q = clamp((tt - (prev === 'play' && cur === 'over' ? wait + 0.12 : 0)) / 0.4, 0, 1), k = calm ? ease(q) : cur === 'play' || cur === 'count' ? ease(q) : spring(q), born = !prev || (prev === 'play' && cur === 'over') || !started; if (d.gone && q >= 1) return; if (d.gone && prev === 'home') { Object.assign(dot, { x: d.x, y: d.y }); X.fillStyle = WHITE; const r = lerp(was.r, d.r, k); X.globalAlpha = 1; disc(d.x, d.y, r); glyph(d.x, d.y, r, 1, INK, 1 - q * 3); return; } if (d.gone && !was.r) return;
     const x = born ? d.x : lerp(was.x, d.x, k), y = born ? d.y : lerp(was.y, d.y, k), r = Math.max(0, born ? d.r * k : lerp(was.r, d.r, k)), c = q >= 1 || born ? d.c : mix(was.c, d.c, ease(tt / 0.25)), g = born ? d.g : lerp(was.g, d.g, ease(q)), ink = q >= 1 || born ? d.i : mix(was.i || INK, d.i, ease(tt / 0.25)); Object.assign(dot, { x, y, r }); Object.assign(seen, { c: c[0] === '#' ? c : d.c, g, i: d.i });
     if (d.g === 1 && !calm && q >= 1) { X.strokeStyle = WHITE; for (let i = 0; i < 2; i++) { const v = (V.t * 0.42 + i / 2) % 1; X.globalAlpha = 0.5 * (1 - v) * clamp((tt - 0.4) * 3, 0, 1); ring(x, y, r + v * (cur === 'home' ? Math.min(30, r * 0.6) : 15 * u()), 3); } X.globalAlpha = 1; }
-    held(d.id, x, y, () => { X.fillStyle = c; disc(x, y, r); glyph(x, y, r, g, ink); if (api.debug && d.g) note('dot', d.id, x - r, y - r, r * 2, r * 2, 1); });
+    held(d.id, x, y, () => { if (cur === 'home' && S.pal) { const w = calm ? 1 : spring((tt - 0.3) / 0.35); if (w > 0.05) Pal.draw(S.pal, x, y, r / BODY * w, { t: V.t, exact: 1, on: col() }); } X.fillStyle = c; disc(x, y, r); glyph(x, y, r, g, ink); if (api.debug && d.g) note('dot', d.id, x - r, y - r, r * 2, r * 2, 1); });
   }
 
   // ---------- going from one screen to the next ----------
-  const VIEW = { home, play, pause, count: counting, settings, scores, orbs, pals, pal, over: overS }, same = v => v === 'home' || v === 'settings', paint = (v, a = 1) => { if (v === 'play' || v === 'count') return; X.globalAlpha = a * (v === 'pause' ? 0.9 : 1); X.fillStyle = v === 'scores' ? WHITE : v === 'orbs' || v === 'pals' ? INK : v === 'over' ? over.bg || col() : v === 'pal' ? pbg(pick) : col(); X.fillRect(0, 0, V.W, V.H); X.globalAlpha = 1; };
+  const VIEW = { home, play, pause, count: counting, settings, scores, orbs, pals, pal, place, over: overS }, same = v => v === 'home' || v === 'settings', paint = (v, a = 1) => { if (v === 'play' || v === 'count') return; X.globalAlpha = a * (v === 'pause' ? 0.9 : 1); X.fillStyle = v === 'scores' ? WHITE : v === 'orbs' || v === 'pals' ? INK : v === 'over' ? over.bg || col() : v === 'pal' ? pbg(pick) : v === 'place' ? lbg(pick) : col(); X.fillRect(0, 0, V.W, V.H); X.globalAlpha = 1; };
   const reach = (x, y) => Math.hypot(Math.max(x, V.W - x), Math.max(y, V.H - y)) + 10;
   function go(v) {
     if (v === 'pause' && cur === 'count') { /* the count was interrupted */ } else if (v === cur && started) return; if (!VIEW[v]) return; Object.assign(was, { x: dot.x, y: dot.y, r: dot.r, c: seen.c, g: seen.g, i: seen.i });
     if (cur === 'play' && Game.g) Object.assign(was, { x: Game.g.p.x, y: Game.g.p.y, r: 10.5, c: field().you, g: 0, i: INK }); const y = prev && tt < 0.4 && swAt(cur) && sw0 != null ? sw0 : swAt(cur) ? swAt(cur).y : null; sw0 = started && y != null && swAt(v) ? y : null;
+    if (v === 'pals') { tabT = 9; for (const k of PLKEYS) shoot(k); } if (v === 'over' && Game.result) for (const G of Game.result.rows) if (G.t === 'place') shoot(G.k);
     colWas = colNow; prev = started ? cur : null; cur = v; tt = 0; from = { ...last }; hits = []; press = null; count = 0; erase = 0; if (v !== 'orbs') det = null; Demo.stop(); if (prev === 'home' && v === 'play') Object.assign(was, { x: dot.x, y: dot.y }); if (v === 'home') bestA = { m: null, d: 1, t: 9 };
     wait = prev && same(prev) && same(v) ? 0.09 : 0.03; hint = 0; if (v === 'over') over = {}; for (const id in knobs) knobs[id] = { v: S[id] ? 1 : 0, s: 0 };
   }
@@ -447,7 +519,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
       else { if (prev !== 'play') { under(prev); solo(prev); } X.beginPath(); X.save(); X.arc(from.x, from.y, r, 0, TAU); X.clip(); paint(cur); X.restore(); }
     } else { paintNow(); if (tt > 0.6) prev = null; }
     if (moving && !(cur === 'play' || cur === 'count' || (same(prev) && same(cur)) || (prev === 'play' && cur === 'over'))) { X.save(); X.beginPath(); X.arc(from.x, from.y, reach(from.x, from.y) * ease(tt / 0.44), 0, TAU); X.clip(); solo(cur); X.restore(); } else solo(cur);
-    inn = true; const late = moving && sw0 == null && !same(prev) && swAt(cur); X.save(); if (late) { X.beginPath(); X.arc(from.x, from.y, reach(from.x, from.y) * ease(tt / 0.44), 0, TAU); X.clip(); } modeSwitch(dt); X.restore(); if (!(cur === 'orbs' && det)) theDot(dt); else detDot(dt); X.restore(); X.globalAlpha = 1;
+    inn = true; const late = moving && sw0 == null && !same(prev) && swAt(cur); X.save(); if (late) { X.beginPath(); X.arc(from.x, from.y, reach(from.x, from.y) * ease(tt / 0.44), 0, TAU); X.clip(); } modeSwitch(dt); X.restore(); if (!(cur === 'orbs' && det)) theDot(dt); else detDot(dt); spilled(dt); X.restore(); X.globalAlpha = 1; cash = Math.abs(S.coins - cash) < 1 || S.coins > cash ? S.coins : lerp(cash, S.coins, 1 - Math.exp(-dt * 7));
   }
   const paintNow = () => { if (cur !== 'over') paint(cur); };
   function detDot() { const d = dotAt('orbs', 0), L = look(det.k), k = clamp(det.o * 1.5, 0, 1), ink = say3(L.bg || col()); const c = mix(WHITE, ink, k); Object.assign(dot, { x: d.x, y: d.y, r: d.r }); held('back', d.x, d.y, () => { X.fillStyle = c; disc(d.x, d.y, d.r); glyph(d.x, d.y, d.r, -1, mix(INK, other(ink), k)); }); }
@@ -455,21 +527,21 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   // ---------- the finger ----------
   const find = (x, y) => { for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h; } return null; };
   function down(x, y) {
-    last = { x, y }; const h = find(x, y); swipe = cur === 'pal' || (cur === 'orbs' && det && !det.close) ? { x, y } : null; if (!h) return cur !== 'play' && cur !== 'count'; // a finger laid down during 3, 2, 1 already steers
-    if (h.down) { if (cur === 'over' && Game.endT !== undefined && Game.endT < (Game.result && Game.result.news ? 1.5 : Game.result && (Game.result.isBest || Game.result.rows.some(r => r.won || r.ready)) ? 1.1 : 0.6)) return true; if (cur === 'home' && prev && tt < 0.22) return true; buzz('soft'); Game.start(x, y); if (cur !== 'play') go('play'); return true; }
+    last = { x, y }; const h = find(x, y); swipe = cur === 'pal' || cur === 'place' || (cur === 'orbs' && det && !det.close) ? { x, y } : null; if (!h) return cur !== 'play' && cur !== 'count'; // a finger laid down during 3, 2, 1 already steers
+    if (h.down) { if (cur === 'over' && Game.endT !== undefined && Game.endT < (Game.result && Game.result.news ? 1.5 : Game.result && (Game.result.isBest || (over.w && over.w[0] && over.w[0].now)) ? 1.1 : 0.6)) return true; if (cur === 'home' && prev && tt < 0.22) return true; buzz('soft'); Game.start(x, y); if (cur !== 'play') go('play'); return true; }
     if (!pr[h.id]) pr[h.id] = { v: 0, s: 0 }; press = { id: h.id, h, inside: true }; pr[h.id].v = Math.max(pr[h.id].v, 0.45); return true;
   }
   let swipe = null;
   function move(x, y) { last = { x, y }; if (press) { const h = press.h; press.inside = x >= h.x - 14 && x <= h.x + h.w + 14 && y >= h.y - 14 && y <= h.y + h.h + 14; } if (swipe && Math.abs(x - swipe.x) > 24) press = null; }
   function up(x, y) {
-    const p = press, s = swipe; press = null; swipe = null; if (x > -900) last = { x, y }; if (s && x > -900 && (det || cur === 'pal') && Math.abs(x - s.x) > 44 && Math.abs(x - s.x) > Math.abs(y - s.y) * 1.2) { const d = x < s.x ? 1 : -1; if (cur === 'pal') pal.turn(d); else nextTo(d); return; }
+    const p = press, s = swipe; press = null; swipe = null; if (x > -900) last = { x, y }; if (s && x > -900 && (det || cur !== 'orbs') && Math.abs(x - s.x) > 44 && Math.abs(x - s.x) > Math.abs(y - s.y) * 1.2) { const d = x < s.x ? 1 : -1; if (cur !== 'orbs') turn(d); else nextTo(d); return; }
     if (!p) return; const h = p.h, inside = x >= h.x - 14 && x <= h.x + h.w + 14 && y >= h.y - 14 && y <= h.y + h.h + 14; if (inside && h.act) h.act();
   }
   /** Android's back button. */
   function back() {
     if (cur === 'home') return false; const b = () => { Snd.fx('back'); buzz('tick'); };
     if (cur === 'play') { if (!Game.g || Game.g.over) return true; b(); Game.pause(); if (cur === 'play') go('pause'); } else if (cur === 'pause') { tap(); last = { x: V.W / 2, y: pauseL().y }; go('count'); } else if (cur === 'count') go('pause');
-    else if (cur === 'pal') { b(); last = { x: M() + backR(), y: head() }; go('pals'); } else if (cur === 'orbs' && det) { if (!det.close) { b(); det.close = 1; } } else if (cur === 'over') { last = { x: M() + backR(), y: head() }; leave(); } else { b(); last = { x: M() + backR(), y: head() }; go('home'); } return true;
+    else if (cur === 'pal' || cur === 'place') { tab = cur; tabX = cur === 'pal' ? 0 : 1; b(); last = { x: M() + backR(), y: head() }; go('pals'); } else if (cur === 'orbs' && det) { if (!det.close) { b(); det.close = 1; } } else if (cur === 'over') { last = { x: M() + backR(), y: head() }; leave(); } else { b(); last = { x: M() + backR(), y: head() }; go('home'); } return true;
   }
   document.addEventListener('visibilitychange', () => { press = null; if (document.hidden && cur === 'count') go('pause'); });
   const read = { screen: () => cur === 'count' ? 'pause' : cur, view: () => cur, counting: () => cur === 'count', hits: () => hits };
