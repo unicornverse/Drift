@@ -4,10 +4,10 @@ const START = KEYS.slice(0, 3), MOVES = [...Array(16).keys()].map(k => [Math.cos
 
 /* How good it is to be moving by cx, cy: danger a little ahead costs, orbs, stars and coins attract. */
 function worth(g, cx, cy, hunt) {
-  const p = g.p; let v = 0, x, y;
+  const p = g.p, z = g.hootT > 0 ? 0.4 : 1; let v = 0, x, y; // z: Hoot slows danger, and a player sees that
   for (const T of [0.1, 0.2, 0.35, 0.5]) {
     x = clamp(p.x + cx * Math.min(T, 0.25), 10, W - 10); y = clamp(p.y + cy * Math.min(T, 0.25), 60, H - 10); if (hunt) continue;
-    for (const q of g.darts) { const e = Math.hypot(q.x + q.vx * T - x, q.y + q.vy * T - y); if (e < 34) v -= (34 - e) * 3; }
+    for (const q of g.darts) { const e = Math.hypot(q.x + q.vx * T * z - x, q.y + q.vy * T * z - y); if (e < 34) v -= (34 - e) * 3; }
     for (const w of g.walls) { const e = Math.abs(w.y + w.v * T - y); if (w.y < p.y + 30 && e < 160) v -= Math.max(0, Math.abs(x - w.gap) - w.gw / 2 + 22) * (e < 40 ? 4 : 0.5); }
     for (const m of g.booms) if (!m.done) { const e = Math.hypot(m.x - x, m.y - y); if (e < m.R + 22) v -= (m.R + 22 - e) * 2; }
   }

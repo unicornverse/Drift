@@ -85,7 +85,8 @@ const Uni = (() => {
     case 'near': ticks.push({ a: e.a, t: 0 }); bump = min(1, bump + 0.4); if (key === 'slow') bubble(e.x, e.y, 3, 60); break;
     case 'star': bump = 1; wave(e.x, e.y, L.you, 74, 7, 0.45); spray(9, e.x, e.y, 300, { k: 'coin', l: 0.6, r: 6, c: L.you, fr: 2, sp: 14, gy: key === 'slow' ? -90 : 500 }); break;
     case 'coin': bump = min(1, bump + 0.35); wave(e.x, e.y, '#ffd75a', 26, 4, 0.25); if (e.full) add({ k: 'num', s: '+5', x: p.x, y: p.y - 26, vx: 0, vy: -46, l: 0.8, r: 19, c: L.ink }); break;
-    case 'help': bite = 1; wave(e.x, e.y, WHITE, e.R || 44, e.R ? 12 : 5, 0.35); break;
+    case 'guard': bite = 1; shieldT = 0; wave(g.mate.x, g.mate.y, WHITE, 44, 5, 0.35); wave(e.x, e.y, L.you, 120, 12, 0.5); break; // Kit brings a new shield
+    case 'help': if (e.num) add({ k: 'num', s: e.num, x: p.x, y: p.y - 26, vx: 0, vy: -46, l: 0.8, r: 19, c: L.ink }); bite = 1; wave(e.x, e.y, WHITE, e.R || 44, e.R ? 12 : 5, 0.35); break;
     case 'good': bump = 1; wave(e.x, e.y, WHITE, 70, 7, 0.45); break;
     case 'learned': wave(e.x, e.y, WHITE, V.W * 0.8, 12, 0.6); break;
     case 'oops': wave(e.x, e.y, INK, 90, 10, 0.5); spray(10, e.x, e.y, 300, { k: 'dot', l: 0.5, r: 6, c: WHITE, fr: 3 }); break;
