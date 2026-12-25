@@ -1,76 +1,103 @@
 "use strict";
-/* The characters you can play as. Every one of them is you: the same white circle, always the same size, with two or three exact flat parts in one colour. The parts say what the trick is, show how ready it is, and move when it works.
-   Everything is drawn in ball units: the circle has radius 1. Their eyes are half discs, like the D of the logo: calm is half open, danger near is wide open. */
+/* The characters you can play as. Each has its own bright colours, one shape nobody else has, and a big face. A few exact flat shapes, one clean outline around all of them: the outline is what says "this is you", so it is white, and black only where danger itself is white.
+   Everything is drawn in units: the circle that danger meets has radius 1. The shape says what the character starts with. */
 const Pal = (() => {
-  const { sin, cos, PI, abs, min, max, asin, sqrt } = Math, BALL = 0.64; // the circle, as a part of the size that is asked for
-  /* bg: the colour of its own page, ac: its parts there. own: its bright colour in play, used wherever it stands out. Everywhere else, and for the heavy ones, the parts are a deep tone of the ground itself, like two inks printed over each other */
+  const { sin, cos, PI, abs, min, max, asin, sqrt } = Math, BALL = 0.64; // that circle, as a part of the size that is asked for
+  /* bg: the colour of its own page. c: its body, d: the deep tone, e: the light or second one */
   const SET = {
-    dot: { bg: '#f4452a', ac: '#8c1408' },
-    zip: { bg: '#ffb81c', ac: '#e0381a', own: '#ffe25a' },
-    nib: { bg: '#f27d0c', ac: '#8a1038' },
-    tank: { bg: '#4fae6a', ac: '#0d4a3c' },
-    lull: { bg: '#f58fa6', ac: '#c3143c' },
-    puff: { bg: '#2c9be0', ac: '#123c8c' },
-    mix: { bg: '#8d78f0', ac: '#d4f556', own: '#d4f556' },
-    wisp: { bg: '#17a59b', ac: '#c2f7e8', own: '#c8f7ea' },
-    kit: { bg: '#e84f86', ac: '#6a0d45' },
+    dot: { bg: '#f4452a', c: WHITE, d: INK, e: WHITE },
+    zip: { bg: '#ffb81c', c: '#f5203c', d: '#8f0a2a', e: '#d3dcea' },
+    lull: { bg: '#f58fa6', c: '#2fd6ae', d: '#ff5a36', e: '#ffd9bd' },
+    kit: { bg: '#13a396', c: '#ff3f9b', d: '#b3106a', e: '#ffb3d6' },
+    nib: { bg: '#c3f03f', c: '#7a34f0', d: '#2c0a66', e: '#ff5fa2' },
+    tank: { bg: '#ffb27a', c: '#a4e34c', d: '#178a4a', e: '#3fb75e' },
+    puff: { bg: '#2f6fe4', c: '#ff8c1a', d: '#c33a10', e: '#ffe3b0' },
+    wisp: { bg: '#6a3fe8', c: '#35c4ff', d: '#0d4f9e', e: '#a8e8ff' },
+    mix: { bg: '#e84f86', c: '#8be03a', d: '#0f7f5a', e: '#ffd42e' },
   };
-  const FACE = { dot: [0.6, 0], zip: [0.95, 0], nib: [0.56, 0.42], tank: [0.5, 0], lull: [0.3, 0], puff: [0.7, -0.4], mix: [0.62, 0], wisp: [1, 0], kit: [0.52, 0.22] }; // how far each one opens its eyes, and how the lids lean: in is cross, out is worried
-  const DEEP = { '#f4452a': '#8f0f2c', '#4a66ff': '#26249a', '#ee8a00': '#a02a10', '#ea4381': '#7d1050', '#0c9f78': '#0a4c55', '#8b55f2': '#41209a', '#0a8fcb': '#123f8c' }; // the deep tone of each of the seven base colours
-  const MID = { zip: [-0.05, 0.62], nib: [0, 0.05], tank: [0, 0.2], lull: [0.92, 0.1], puff: [0.06, 0], mix: [-0.55, 0], wisp: [0.42, -0.4], kit: [0.62, 0.3] }; // moves the picture so that the whole of it is in the middle, only where the circle need not be exactly on x, y
+  const MIXED = ['#19b8e8', '#ffd42e', '#ff4f5e', '#9a5cf5']; // the bands of Mix. They move on, one at a time
+  const MID = { zip: [0, 0.62], lull: [0, 0.08], kit: [0.72, 0.26], nib: [0, 0], tank: [-0.16, -0.1], puff: [0.14, 0], wisp: [0.5, -0.18], mix: [0.5, 0.12] }; // moves the picture so that the whole of it is in the middle, only where the circle need not be exactly on x, y
 
-  // ---------- one colour that is seen on every ground ----------
-  const lin = v => (v /= 255) > 0.04045 ? Math.pow((v + 0.055) / 1.055, 2.4) : v / 12.92, lab = c => { const [r, g, b] = rgb(c).map(lin), f = v => Math.cbrt(v), l = f(0.4122 * r + 0.5363 * g + 0.0515 * b), m = f(0.2119 * r + 0.6807 * g + 0.1074 * b), s = f(0.0883 * r + 0.2817 * g + 0.63 * b); return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]; };
-  const dist = (a, b) => { const p = lab(a), q = lab(b); return Math.hypot((p[0] - q[0]) * 1.3, p[1] - q[1], p[2] - q[2]); }, memo = new Map();
-  /** The colour of the parts of k on this ground, where danger is bad and the circle is body. tone: what to use if its own bright colour would not be seen. */
-  function on(k, ground, bad = INK, body = WHITE, tone = null) { const id = k + ground + bad + body; let v = memo.get(id); if (v) return v; const L = lab(ground)[0], own = SET[k].own; v = own && dist(own, ground) > 0.28 && dist(own, bad) > 0.3 && dist(own, body) > 0.07 ? own : tone ? tone : DEEP[ground] ? DEEP[ground] : L < 0.46 ? mix(ground, WHITE, 0.5) : mix(ground, '#250638', L > 0.8 ? 0.5 : 0.56); if (memo.size > 400) memo.clear(); memo.set(id, v); return v; }
+  const FIT = { zip: 0.94, lull: 0.86, kit: 0.8, nib: 1, tank: 0.8, puff: 0.86, wisp: 0.88, mix: 0.84 }; // on the pages the whole of each fits the same place. In a run and when struck they are as big as they are
+
+  const lum = c => { const [r, g, b] = rgb(c); return (r * 0.3 + g * 0.59 + b * 0.11) / 255; }, dist = (a, b) => { const p = rgb(a), q = rgb(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+  /** The colour of the bits that fly off k: its own, unless danger or the ground looks like it. */
+  const on = (k, ground, bad = INK, body = WHITE) => { const c = SET[k].c; return dist(c, bad) > 110 && dist(c, ground) > 60 ? c : body; };
 
   // ---------- exact shapes ----------
-  /** A blade: the piece a straight cut takes off a circle. From (0, 0) along x, l long, h high (its sign is the side). */
-  const blade = (l, h) => { const q = abs(h), R = (l * l / 4 + q * q) / (2 * q), a = asin(min(1, l / 2 / R)), s = h > 0 ? 1 : -1; X.moveTo(0, 0); X.arc(l / 2, s * (q - R), R, s * (PI / 2 + a), s * (PI / 2 - a), s > 0); X.closePath(); };
-  const at = (x, y, a, f) => { X.save(); X.translate(x, y); X.rotate(a); f(); X.restore(); }, fill = (c, f) => { X.fillStyle = c; X.beginPath(); f(); X.fill(); }, turn = (a, b, k) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return a + d * k; };
-  /** A spiral of n half circles, d wide with gaps of d, from the middle outwards. It ends at its lowest point, going left. */
-  const spiral = (n, d, r0) => { let x = 0, q = r0; for (let i = 0; i < n; i++) { const top = i % 2 === n % 2; X.arc(x + (top ? q : -q), 0, q, top ? PI : 0, top ? TAU : i === n - 1 ? PI / 2 : PI); x += top ? q * 2 : -q * 2; q += d; } };
-  /** One eye. open 0..1: how much of the disc the lid leaves. */
-  const eye = (x, y, s, open, a = 0) => at(x, y, a, () => { X.beginPath(); if (open < 0.12) X.rect(-s, -s * 0.13, s * 2, s * 0.26); else { const h = asin(max(-1, min(1, open * 2 - 1))); X.arc(0, 0, s, -h, PI + h); X.closePath(); } X.fill(); });
+  const at = (x, y, a, f) => { X.save(); X.translate(x, y); X.rotate(a); f(); X.restore(); }, poly = (...p) => { for (let i = 0; i < p.length; i += 2) X[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); X.closePath(); }, circ = (x, y, r) => { X.moveTo(x + r, y); X.arc(x, y, r, 0, TAU); X.closePath(); };
+  /** A spiral of n half circles with d between its turns, from the middle outwards. */
+  const spiral = (n, d, r0) => { let x = 0, q = r0; for (let i = 0; i < n; i++) { const top = i % 2 === n % 2; X.arc(x + (top ? q : -q), 0, q, top ? PI : 0, top ? TAU : PI); x += top ? q * 2 : -q * 2; q += d; } };
 
-  /** o: t time. shade: one flat colour for a character you do not have yet. lx, ly: where it looks (-1..1). mood: 'hit' when it has just been struck. on, bad, body: the ground, danger and the circle in play. pw 0..1: how ready the trick is. act 0..1: how far the trick is (1: just now). hide 0..1: how far the shell is shut. va, vs: which way and how fast (0..1) it moves. wake 0..1: danger is near. exact: the circle is exactly at x, y (always so when struck). eyes: the plain dot gets eyes too. bite: as act, for Nib. */
+  /** o: t time. shade: one flat colour for a character you do not have yet; only its eyes shine. lx, ly: where it looks (-1..1). mood: 'hit' when it has just been struck, 'win' for a new best. bad: the colour of danger here. body: the colour of the plain dot in this world. va, vs: which way and how fast (0..1) it moves. wake 0..1: danger is near. run: drawn in a run. exact: the circle is exactly at x, y (always so when struck). eyes: the plain dot gets eyes too. thread: the tail of Kit is drawn somewhere else. */
   function draw(k, x, y, r, o = {}) {
-    const t = o.t || 0, hit = o.mood === 'hit', sh = o.shade, W = sh || o.body || WHITE, A = sh || o.ink || (o.on ? on(k, o.on, o.bad, o.body, o.tone) : SET[k].ac), E = o.eye || (o.body && lab(o.body)[0] < 0.7 ? WHITE : INK), q = k.charCodeAt(0) * 0.13 + k.length * 0.21, pw = o.pw === undefined ? 1 : o.pw, act = o.act === undefined ? o.bite || 0 : o.act, vs = o.vs || 0, va = o.va || 0, idle = o.on ? 0 : 1, m = !hit && !o.exact && MID[k] || [0, 0], hide = o.hide === true ? 1 : o.hide || 0;
-    X.save(); X.translate(x, y); X.scale(r * BALL, r * BALL); X.translate(m[0], m[1]); X.lineCap = 'butt'; X.lineJoin = 'miter';
-    const ball = () => fill(W, () => X.arc(0, 0, 1, 0, TAU));
-    let fx = 0, fy = 0, front = null; // where the eyes rest, what lies on top of the circle
+    if (k === 'dot' || !SET[k]) return dot(x, y, r, o);
+    const t = o.t || 0, hit = o.mood === 'hit', win = o.mood === 'win', sh = o.shade, C = SET[k], px = r * BALL, edge = o.bad === WHITE ? INK : WHITE, OW = clamp(1.5 / px + 0.055, 0.07, 0.24), vs = hit ? 0 : o.vs || 0, dir = cos(o.va || 0) * vs, m = hit || o.exact ? [0, 0] : MID[k], q0 = k.charCodeAt(0) * 0.13 + k.length * 0.21;
+    if (px < 0.5) return;
+    let parts = []; const part = (c, f, w = 0) => parts.push([sh || c, f, w]), inner = (c, f) => { if (!sh) parts.push([c, f, -1]); };
+    /** The outline goes around all the parts together, then the parts lie on it. */
+    const flush = () => { X.lineJoin = X.lineCap = 'round'; if (!sh) { X.fillStyle = X.strokeStyle = edge; for (const [, f, w] of parts) if (w >= 0) { X.lineWidth = w + OW * 2; X.lineCap = w ? 'butt' : 'round'; X.beginPath(); f(); X.stroke(); if (!w) X.fill(); } } X.lineCap = 'butt'; for (const [c, f, w] of parts) { X.beginPath(); f(); if (w > 0) { X.lineWidth = w; X.strokeStyle = c; X.stroke(); } else { X.fillStyle = c; X.fill(); if (sh) { X.lineWidth = 0.03; X.strokeStyle = c; X.stroke(); } } } parts = []; };
+    const lx = clamp(o.lx || 0, -1, 1), ly = clamp(o.ly || 0, -1, 1), wake = o.wake || 0;
+    /** One big eye. open 0..1: how much the lid leaves, lean: how the lid slants. */
+    const eye = (x, y, s, lid, open = 1, lean = 0, gx = lx, gy = ly, slit = 0, late = 0) => {
+      if (sh) { if (px < 9) return; X.fillStyle = lum(sh) > 0.6 ? INK : mix(sh, WHITE, 0.8); X.beginPath(); circ(x, y, s * 0.62); X.fill(); return; }
+      const shut = (t * 0.27 + q0 + late) % 1 < 0.032, op = shut ? 0 : open + (min(1, open + 0.3) - open) * wake, h = asin(clamp(op * 2 - 1, -1, 1)); X.fillStyle = lid; X.beginPath(); circ(x, y, s); X.fill();
+      if (op < 0.1) { X.fillStyle = INK; X.fillRect(x - s * 0.8, y + s * 0.1, s * 1.6, s * 0.26); return; }
+      const p = s * (0.6 - 0.12 * wake), cap = () => at(x, y, lean, () => { X.arc(0, 0, s, -h, PI + h); X.closePath(); }); X.save(); X.beginPath(); cap(); X.clip(); X.fillStyle = WHITE; X.fillRect(x - s, y - s, s * 2, s * 2); X.fillStyle = INK; X.beginPath(); const ex = x + gx * (s - p) * 0.95, ey = y + gy * (s - p) * 0.95 + (1 - op) * s * 0.35; if (slit) X.ellipse(ex, ey, p * (0.5 + 0.4 * wake), p * 1.2, 0, 0, TAU); else X.arc(ex, ey, p, 0, TAU); X.fill(); X.restore();
+    };
+    /** Both eyes. Struck: one stares, one is squeezed shut. A new best: both laugh. */
+    const eyes = (x, y, gap, s, lid, open = 1, lean = 0, slit = 0) => {
+      const line = lum(lid) > 0.36 ? INK : WHITE;
+      if (sh || !(hit || win)) { eye(x - gap, y, s, lid, open, lean, lx, ly, slit); eye(x + gap, y, s, lid, open, -lean, lx, ly, slit); return; }
+      if (win) { X.strokeStyle = line; X.lineWidth = s * 0.42; X.lineCap = 'butt'; for (const q of [-1, 1]) { X.beginPath(); X.arc(x + q * gap, y + s * 0.45, s * 0.72, PI, TAU); X.stroke(); } return; }
+      X.fillStyle = WHITE; X.beginPath(); circ(x - gap, y, s * 1.2); X.fill(); X.fillStyle = INK; X.beginPath(); circ(x - gap, y, s * 0.5); X.fill(); X.fillStyle = line; at(x + gap * 1.12, y, -0.42, () => X.fillRect(-s * 0.9, -s * 0.22, s * 1.8, s * 0.44));
+    };
+
+    X.save(); X.translate(x, y); X.scale(px, px); if (!o.run && !o.exact && !hit) X.scale(FIT[k], FIT[k]); if (hit && k === 'lull') { X.translate(-0.12, 0.06); X.scale(0.88, 0.88); } X.translate(m[0], m[1]); if (!hit) X.rotate(dir * 0.2);
     switch (k) {
-      case 'zip': { // two ears: one always listens. Speed lays them back
-        const low = hit ? 0.9 : 1 - pw, sway = idle * sin(t * 2.2) * 0.04, back = va + PI, sp = hit ? 0 : min(1, vs * 1.1 + act * 2), bent = sp < 0.3, l = 2.0 + 0.4 * min(1, act * 2), ear = (a, h, f) => at(cos(a) * 0.6, sin(a) * 0.6, a, () => { if (!f) return fill(A, () => blade(l, h)); const c = 0.98, g = -0.62; for (const z of [0, 1]) { X.save(); if (z) { X.translate(c, 0); X.transform(cos(2 * g), sin(2 * g), sin(2 * g), -cos(2 * g), 0, 0); X.translate(-c, 0); } X.save(); X.beginPath(); at(c, 0, g, () => X.rect(-4, -4, 8, 4 + z * 0.02)); X.clip(); fill(A, () => blade(l, h)); X.restore(); X.restore(); } });
-        ear(turn(-PI / 2 - 0.36 - low * 0.8 + sway, back - 0.24, sp), -0.44); ear(turn(-PI / 2 + 0.3 + low * 0.8 - sway, back + 0.24, sp), 0.44, bent); ball(); fx = 0.12; break; }
-      case 'nib': { // a trap that stands open, and you are the bait
-        const open = hit ? 0.5 : (0.16 + 0.26 * pw + idle * 0.05 * sin(t * 1.7)) * (1 - min(1, act * 1.6)), H = PI / 2, jaw = q => at(0, 1.42, q * open, () => { X.translate(0, -1.42); X.scale(q, 1); fill(A, () => { X.arc(0, 0, 1.52, H, -H, true); const o = q > 0 ? 0 : 0.29; for (let i = 0; i < 4; i++) { const a = -1.1 + o + i * 0.58; X.lineTo(cos(a) * 0.72, sin(a) * 0.72); X.lineTo(cos(a + 0.29) * 1.2, sin(a + 0.29) * 1.2); } X.lineTo(0, 1.2); X.closePath(); }); });
-        const both = () => { jaw(-1); jaw(1); fill(A, () => X.arc(0, 1.36, 0.17, 0, TAU)); }; if (act > 0.02) front = both; else both(); ball(); break; }
-      case 'tank': { // half a shell that waits above you. Hold still and it shuts
-        const z = hide, lift = hit ? 0 : (1 - z) * (0.26 * pw - 0.04 + idle * 0.03 * sin(t * 1.6)); if (z < 1) fill(A, () => { for (const q of [-1, 1]) { X.moveTo(q * 0.62 - 0.34, 1.12); X.arc(q * 0.62, 1.12, 0.34, PI, TAU); X.closePath(); } }); ball(); fy = hit ? 0 : 0.36 * (1 - z);
-        front = () => { at(hit ? 0.62 : 0, hit ? -0.9 : -0.04 - lift, hit ? 0.55 : 0, () => fill(A, () => { X.arc(0, 0, 1.42, PI, TAU); X.closePath(); })); if (z > 0.02) fill(A, () => { X.ellipse(0, 0.04 + (1 - z) * 0.9, 1.42, 1.42 * z, 0, 0, PI); X.closePath(); }); }; if (z > 0) { X.scale(1 + 0.12 * sin(z * PI), 1 - 0.12 * sin(z * PI)); } break; }
-      case 'lull': { // one bold spiral, made of half circles, on a flat wet foot
-        X.lineWidth = 0.23; X.strokeStyle = A; at(hit ? -1.8 : -1.42, hit ? -0.3 : -0.135, hit ? -2.2 : 0, () => { X.beginPath(); spiral(5, 0.22, 0.14); X.stroke(); }); fill(A, () => { X.moveTo(-3, 1); X.lineTo(0, 1); X.lineTo(0, 0.77); X.lineTo(-1.56, 0.77); X.closePath(); }); ball(); fx = 0.24; break; }
-      case 'puff': { // spikes that grow with every coin, and a fin
-        const n = 14, len = act > 0 ? 0.9 * act : 0.12 + 0.56 * pw + idle * 0.05 * sin(t * 2.4), w = 0.125; fill(A, () => { for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, l = 1 + (hit ? 0.1 + 0.75 * hash(i + 2) * (i % 3 ? 0.3 : 1) : len), v = hit ? (hash(i) - 0.5) * 0.35 : 0; if (abs(a - PI) < 0.3) continue; X.moveTo(cos(a - w) * 0.96, sin(a - w) * 0.96); X.lineTo(cos(a + v) * l, sin(a + v) * l); X.lineTo(cos(a + w) * 0.96, sin(a + w) * 0.96); } const y = idle * sin(t * 3) * 0.12; X.moveTo(-0.9, 0); X.lineTo(-1.72, -0.56 + y); X.lineTo(-1.72, 0.56 + y); X.closePath(); }); ball(); fx = 0.12; break; }
-      case 'mix': { // half of it already has another colour. The tongue lies rolled up in front, ready
-        X.lineWidth = 0.19; X.strokeStyle = A; const c = hit ? 0 : pw * (1 - min(1, act)); if (hit) { X.beginPath(); X.moveTo(0.5, 0.45); X.lineTo(1.15, 0.45); X.arc(1.15, 0.95, 0.5, -PI / 2, 0); X.lineTo(1.65, 1.6); X.stroke(); } else if (c > 0.02) { X.save(); X.translate(0.8, 0.5); X.scale(c, c); X.beginPath(); X.translate(0.95, -0.49); spiral(3, 0.19, 0.11); X.lineTo(-1.2, 0.49); X.stroke(); X.restore(); }
-        ball(); fill(A, () => { X.moveTo(0, -1); X.lineTo(-1, -1); X.lineTo(-1, 0); X.arc(0, 0, 1, PI, PI / 2, true); X.closePath(); }); fx = 0.46; break; }
-      case 'wisp': { // you, a sheet, and what stays behind
-        const lean = hit ? 0.9 : -cos(va) * vs * 0.6 + idle * sin(t * 1.5) * 0.06, hem = hit ? 1.5 : 1.8 - sin(va) * vs * 0.35, n = 3, sheet = c => fill(c, () => { X.moveTo(-1, 0); X.lineTo(1, 0); X.lineTo(1 + lean, hem); for (let i = 0; i < n; i++) { const a = 1 - i * 2 / n; X.lineTo(a - 1 / n + lean, hem - 0.36); X.lineTo(a - 2 / n + lean, hem); } X.closePath(); });
-        if (idle && !hit) { const c = mix(A, sh ? '#15151a' : SET.wisp.bg, 0.62); X.save(); X.translate(-0.85, 0.0); sheet(c); fill(c, () => X.arc(0, 0, 1, 0, TAU)); X.restore(); } sheet(A); ball(); break; }
-      case 'kit': { // two ears and a tail that never ends
-        const w = idle * sin(t * 1.8) * 0.25; if (!o.thread) { X.lineWidth = 0.28; X.strokeStyle = A; X.beginPath(); { X.moveTo(0, 0.86); X.lineTo(-1.2, 0.86); X.arc(-1.2, 0.36, 0.5, PI / 2, PI); X.lineTo(-1.7, -0.5); X.arc(-2.1, -0.5, 0.4, 0, -PI - w, true); } X.stroke(); }
-        fill(A, () => { for (const q of [-1, 1]) { X.moveTo(q * 0.99, -0.05); X.lineTo(q * (hit ? 1.25 : 0.99), hit ? -1.4 : -1.6); X.lineTo(q * 0.1, -0.95); X.closePath(); } }); ball(); break; }
-      default: ball();
-    }
-    if (front) front();
-    if (!sh && r * BALL > 7 && (k !== 'dot' || hit || o.eyes || !o.on)) {
-      const px = r * BALL, big = px < 26 ? 1.3 : 1, s = (k === 'mix' ? (big > 1 ? 0.15 : 0.17) : 0.2) * big, lx = max(-1, min(1, o.lx || 0)), ly = max(-1, min(1, o.ly || 0)), cx = fx + lx * (0.42 - fx * 0.35), cy = fy - 0.08 + ly * 0.3, g = (k === 'mix' ? 0.29 : big > 1 ? 0.37 : 0.31) * sqrt(1 - min(0.6, cx * cx)), shut = (t * 0.29 + q) % 1 < 0.03, [calmly, lean] = FACE[k], op = shut ? 0 : calmly + (1 - calmly) * (o.wake || 0), tilt = shut ? 0 : lean; X.fillStyle = hide > 0.45 ? W : E;
-      if (hit) { X.save(); X.beginPath(); X.arc(0, 0, 1, 0, TAU); X.clip(); const n = k === 'mix' ? 0.62 : 1; eye(fx - 0.36 * n, fy + 0.04, s * 1.3, 1); at(fx + 0.42 * n, fy - 0.12, -0.45, () => X.fillRect(-s * 1.1, -s * 0.28, s * 2.2, s * 0.56)); X.restore(); } else { eye(cx - g, cy, s, op, tilt); eye(cx + g, cy, s, k === 'mix' && !shut ? min(1, op * 1.6) : op, -tilt); }
+      case 'zip': { // a rabbit, and its ears are a magnet
+        const twitch = max(0, sin(t * 1.3)) ** 12 * sin(t * 26) * 0.09, ear = (q, a) => { const box = (y, h) => () => at(q * 0.67, -0.7, a, () => X.rect(-0.33, y, 0.66, h)); part(C.c, box(-1.25, 1.35)); part(C.e, box(-1.45, 0.5)); };
+        part(C.e, () => circ(-1, 0.72, 0.36)); part(C.c, () => circ(-0.67, -0.7, 0.33)); part(C.c, () => circ(0.67, -0.7, 0.33)); ear(-1, hit ? -0.8 : -dir * 0.5 - 0.05); ear(1, hit ? 0.8 : -dir * 0.62 + 0.05 + twitch); part(C.c, () => { X.moveTo(-1, -0.72); X.lineTo(-1, 0.02); X.arc(0, 0.02, 1, PI, 0, true); X.lineTo(1, -0.72); X.lineTo(0.34, -0.72); X.arc(0, -0.72, 0.34, 0, PI); X.closePath(); });
+        inner(WHITE, () => { X.rect(-0.235, 0.5, 0.22, 0.32); X.rect(0.015, 0.5, 0.22, 0.32); }); flush(); eyes(0, 0.08, 0.45, 0.39, C.c); break; }
+      case 'lull': { // a snail that is nearly asleep
+        const nod = hit ? 0 : sin(t * 1.1) * 0.07, ex = 1.12, ey = -0.62 + nod; part(C.c, () => { X.moveTo(-1.85, 1.1); X.lineTo(-0.9, 0.55); X.lineTo(0.3, 0.55); X.lineTo(0.72, 0); X.arc(1.12, 0.1, 0.4, PI, TAU); X.lineTo(1.52, 0.7); X.arc(1.12, 0.7, 0.4, 0, PI / 2); X.closePath(); });
+        for (const q of [-1, 1]) { part(C.c, () => { X.moveTo(ex + q * 0.2, 0.1); X.lineTo(ex + q * 0.42, ey); }, 0.22); part(C.c, () => circ(ex + q * 0.42, ey, 0.42)); }
+        part(C.d, () => circ(-0.32, -0.12, 1.08)); flush(); if (!sh) { X.strokeStyle = C.e; X.lineWidth = 0.26; X.lineCap = 'butt'; at(-0.28, -0.1, 0.5, () => { X.beginPath(); spiral(3, 0.235, 0.16); X.stroke(); }); }
+        eyes(ex, ey, 0.42, 0.43, C.c, 0.44 - 0.18 * wake); break; }
+      case 'kit': { // a cat on the end of a long ribbon
+        const w = hit ? 0 : sin(t * 1.9) * 0.2; if (!o.thread) { part(C.d, () => { X.moveTo(-0.2, 0.76); X.lineTo(-1.42, 0.76); X.arc(-1.42, 0.26, 0.5, PI / 2, PI); }, 0.42); part(C.c, () => { X.moveTo(-1.92, 0.27); X.lineTo(-1.92, -0.62); X.arc(-2.3, -0.62, 0.38, 0, -PI * 0.9 - w, true); }, 0.42); }
+        for (const q of [-1, 1]) { const s = hit ? 0.4 : 0; part(C.c, () => poly(q * 0.99, 0, q * (1.04 + s), -1.62 + s * 0.8, q * 0.12, -0.92)); inner(C.d, () => poly(q * 0.84, -0.62, q * (0.86 + s * 0.85), -1.2 + s * 0.6, q * 0.44, -0.84)); }
+        part(C.c, () => circ(0, 0, 1)); inner(C.e, () => { circ(-0.19, 0.6, 0.21); circ(0.19, 0.6, 0.21); }); inner(C.d, () => poly(-0.17, 0.4, 0.17, 0.4, 0, 0.6)); flush(); eyes(0, -0.06, 0.45, 0.42, C.c, 0.9, 0.16, 1); break; }
+      case 'nib': { // more mouth than anything else
+        const bite = max(o.bite || 0, hit ? 0 : max(0, sin(t * 1.5)) ** 14), h = hit ? 0.95 : 0.86 * (1 - 0.8 * min(1, bite)), W = 1.06, B = 1.32, y0 = -0.02, y1 = y0 + h; part(C.c, () => { X.arc(0, -0.22, W, PI, TAU); X.lineTo(W, y0); X.lineTo(B, y1); X.ellipse(0, y1, B, 0.54, 0, 0, PI); X.lineTo(-W, y0); X.closePath(); });
+        inner(C.d, () => poly(-W, y0, W, y0, B, y1, -B, y1)); inner(C.e, () => { X.ellipse(0, y1, 0.7, h * 0.42, 0, PI, TAU); X.closePath(); }); inner(WHITE, () => { const z = min(0.4, h * 0.5), s = W * 2 / 5, l = B * 2 / 5; for (let i = 0; i < 5; i++) poly(-W + i * s, y0, -W + (i + 1) * s, y0, -W + (i + 0.5) * s, y0 + z); for (const i of [0, 4]) poly(-B + i * l, y1, -B + (i + 1) * l, y1, -B + (i + 0.5) * l, y1 - z); });
+        flush(); eyes(0, -0.56, 0.45, 0.41, C.c, 0.8, 0.34); break; }
+      case 'tank': { // a turtle in a shell
+        const slow = hit ? 0 : sin(t * 1.4) * 0.05, hx = 1.38 + slow - wake * 0.16, hy = 0.02; part(C.c, () => { for (const x of [-0.95, 0.55]) { X.moveTo(x - 0.34, 0.5); X.lineTo(x - 0.34, 1.12); X.lineTo(x + 0.34, 1.12); X.lineTo(x + 0.34, 0.5); X.closePath(); } }); part(C.c, () => circ(hx, hy, 0.8)); part(C.c, () => poly(-1.3, 0.72, -1.95, 0.72, -1.3, 0.3));
+        part(C.d, () => { X.arc(-0.2, 0.42, 1.36, PI, TAU); X.closePath(); }); part(C.e, () => X.rect(-1.56, 0.42, 2.72, 0.34)); inner(C.e, () => { const P = []; for (let i = 0; i < 6; i++) P.push(-0.2 + cos(i * PI / 3) * 0.52, -0.22 + sin(i * PI / 3) * 0.52); poly(...P); }); flush();
+        eyes(hx + 0.1, hy - 0.1, 0.38, 0.37, C.c, 0.74); break; }
+      case 'puff': { // a fish that has blown itself up
+        const b = hit ? 1.08 : 1.26 + 0.05 * sin(t * 2.1), n = 13; part('#ffc61f', () => { const y = hit ? 0 : sin(t * 5) * 0.14; poly(-1.1, 0, -2.06, -0.66 + y, -1.8, 0, -2.06, 0.66 + y); });
+        part(C.c, () => { for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, l = b + 0.44 + (hit ? 0.3 * (hash(i + 2) - 0.4) : 0), w = 0.2; if (abs(a - PI) < 0.2) continue; X.moveTo(cos(a - w) * b * 0.96, sin(a - w) * b * 0.96); X.lineTo(cos(a) * l, sin(a) * l); X.lineTo(cos(a + w) * b * 0.96, sin(a + w) * b * 0.96); X.closePath(); } }); part(C.c, () => circ(0, 0, b));
+        inner(C.e, () => { X.arc(0, 0, b, 0.32, PI - 0.32); X.closePath(); }); flush(); if (!sh) { X.fillStyle = C.d; X.beginPath(); circ(0.08, hit ? 0.56 : 0.6, hit ? 0.25 : 0.22); X.fill(); } eyes(0.08, -0.12, hit ? 0.46 : 0.6, hit ? 0.38 : 0.45, C.c); break; }
+      case 'wisp': { // a ghost, and its twin
+        const w = hit ? 0 : t * 2.6, lean = -dir * 0.6, bob = hit ? 0 : sin(t * 1.7) * 0.13, bx = -1.12 - max(0, dir) * 0.3, by = -0.32 + bob, sheet = (c, x, y, p) => part(c, () => { const H = i => 1.62 + sin(w + p + i * 1.7) * 0.07; X.arc(x, y, 1, PI, TAU); X.lineTo(x + 1.06 + lean, y + H(0)); for (let i = 0; i < 3; i++) { const q = 1.06 - i * 0.707; X.lineTo(x + q - 0.353 + lean * 0.8, y + 1.2); X.lineTo(x + q - 0.707 + lean, y + H(i + 1)); } X.closePath(); });
+        sheet(C.e, bx, by, 2); flush(); if (!sh) { X.fillStyle = C.d; X.beginPath(); circ(bx - 0.46, by - 0.02, 0.18); circ(bx + 0.06, by - 0.02, 0.18); X.fill(); } sheet(C.c, 0, 0, 0); inner(C.d, () => X.ellipse(0.06, 0.68, 0.18, hit ? 0.34 : 0.24, 0, 0, TAU)); flush(); eyes(0.06, -0.02, 0.44, 0.42, C.c); break; }
+      case 'mix': { // a chameleon that cannot decide
+        const step = Math.floor(t / 1.4), own = i => MIXED[((i - step) % 4 + 4) % 4], w = hit ? 0 : sin(t * 1.2) * 0.1; part(own(3), () => { X.moveTo(-0.3, 0.76); X.lineTo(-1.5, 0.76); X.arc(-1.5, 0.12, 0.64, PI / 2, PI * 1.5); X.arc(-1.5, -0.1, 0.42, -PI / 2, PI * (0.7 + w)); }, 0.34);
+        const body = () => { X.moveTo(-1, -1.5); X.lineTo(0.34, -0.94); X.arc(0, 0, 1, -1.22, PI); X.closePath(); }; part(C.c, body); part(C.c, () => circ(0.86, -0.24, 0.42)); flush();
+        if (!sh) { X.save(); X.beginPath(); body(); X.clip(); for (let i = 0; i < 3; i++) { X.fillStyle = own(i); X.fillRect(-1.02 + i * 0.3, -1.6, 0.31, 2.7); } X.restore(); X.strokeStyle = C.d; X.lineWidth = 0.14; X.beginPath(); X.arc(0.5, 0.26, 0.42, 0.25, PI * 0.8); X.stroke(); }
+        if (hit || win || sh) eyes(0.42, -0.24, 0.45, 0.42, C.c); else { eye(0.02, -0.24, 0.43, C.c, 1, 0, clamp(lx + sin(t * 0.8) * 0.9, -1, 1), clamp(ly + cos(t * 0.8) * 0.9, -1, 1), 0, 0.4); eye(0.86, -0.24, 0.43, C.c, 1, 0, lx, ly); } break; }
     }
     X.restore();
   }
-  return { draw, on, BALL, ink: k => SET[k].ac, bg: k => SET[k].bg };
+  /** Nobody: the pure circle. On the end screen it has eyes, like half discs of the logo. */
+  function dot(x, y, r, o) {
+    const t = o.t || 0, hit = o.mood === 'hit', W = o.shade || o.body || WHITE, px = r * BALL; if (px <= 0) return; X.save(); X.translate(x, y); X.scale(px, px); X.fillStyle = W; X.beginPath(); circ(0, 0, 1); X.fill();
+    if (!o.shade && px > 7 && (hit || o.eyes || !o.on)) { X.fillStyle = lum(W) < 0.5 ? WHITE : INK; const s = px < 26 ? 0.26 : 0.2, half = (x, y, s, open) => { X.beginPath(); if (open < 0.12) X.rect(x - s, y - s * 0.13, s * 2, s * 0.26); else { const h = asin(clamp(open * 2 - 1, -1, 1)); X.arc(x, y, s, -h, PI + h); X.closePath(); } X.fill(); };
+      if (hit) { half(-0.36, 0.04, s * 1.3, 1); at(0.42, -0.12, -0.45, () => X.fillRect(-s * 1.1, -s * 0.28, s * 2.2, s * 0.56)); }
+      else { const cx = clamp(o.lx || 0, -1, 1) * 0.42, cy = -0.08 + clamp(o.ly || 0, -1, 1) * 0.3, g = (px < 26 ? 0.37 : 0.31) * sqrt(1 - min(0.6, cx * cx)), op = (t * 0.29 + 0.4) % 1 < 0.03 ? 0 : 0.6 + 0.4 * (o.wake || 0); half(cx - g, cy, s, op); half(cx + g, cy, s, op); } }
+    X.restore();
+  }
+  return { draw, on, BALL, ink: k => SET[k].c, bg: k => SET[k].bg, deep: k => SET[k].d };
 })();

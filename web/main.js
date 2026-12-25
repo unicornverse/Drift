@@ -44,13 +44,13 @@ const Game = {
   events() {
     const g = this.g, list = g.ev.splice(0); for (const e of list) { const key = this.now(); Uni.fx(e, g, key); switch (e.k) {
       case 'near': this.pop = Math.min(1, this.pop + 0.35); Snd.fx('near', g.near); buzz('tick'); break;
-      case 'coin': this.pop = Math.min(1, this.pop + 0.2); Snd.fx('pop', { how: 'gold', n: Math.min(12, e.n) }); buzz('tick'); break;
+      case 'coin': this.pop = Math.min(1, this.pop + 0.2); Snd.fx('coin', e.n); buzz('tick'); break;
       case 'breath': if (!key && !g.les) { this.base = (this.base + 1) % COLS.length; this.flood(g.p.x, g.p.y, null); } break; // a wave is behind you: a new colour
       case 'tool': Snd.fx('offer'); break;
-      case 'got': this.pop = 1; this.punch = 0.6; Snd.fx(e.tool === 'shield' ? 'saved' : 'unlock'); buzz('big'); if ((S.met[e.tool] || 0) < 3) { S.met[e.tool] = (S.met[e.tool] || 0) + 1; this.say(TOOLS[e.tool].name, ''); } break;
-      case 'blast': this.shake = 1; this.slow = 0.2; this.say('Blast', ''); Snd.fx('orb', 'blast'); buzz('hit'); break;
-      case 'clap': this.shake = 0.6; Snd.fx('boom'); buzz('big'); break;
-      case 'loop': this.punch = 0.7; Snd.fx('star', Math.min(9, 3 + e.n)); buzz('chain'); break;
+      case 'got': this.pop = 1; this.punch = 0.6; Snd.fx(e.tool === 'shield' ? 'guard' : 'magnet'); buzz(e.tool === 'shield' ? 'shell' : 'big'); if ((S.met[e.tool] || 0) < 3) { S.met[e.tool] = (S.met[e.tool] || 0) + 1; this.say(TOOLS[e.tool].name, ''); } break;
+      case 'blast': this.shake = 1; this.slow = 0.2; this.say('Blast', ''); Snd.fx('blast'); buzz('burst'); break;
+      case 'clap': this.shake = 0.6; Snd.fx('clap'); buzz('bite'); break;
+      case 'loop': this.punch = 0.7; Snd.fx('loop', e.n); buzz('tie'); break;
       case 'good': this.pop = 1; if (g.les.n !== 2) Snd.fx('pop', { how: 'gold', n: e.n }); buzz('chain'); break;
       case 'learned': Snd.fx('star', 5); buzz('big'); if (g.les.n !== 2) { this.base = (this.base + 1) % COLS.length; this.flood(e.x, e.y, null); } break;
       case 'oops': this.shake = 0.8; Snd.fx('saved'); buzz('hit'); break;
