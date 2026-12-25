@@ -37,7 +37,7 @@ const TOOLS = { magnet: { name: 'Magnet', d: [6, 7, 8, 9, 10], cost: [150, 300, 
 const GONE = { tug: 40, chip: 160, nut: 250, trey: 300, bub: 370, hoot: 700, penny: 800, dawn: 1000 };
 const PKEYS = Object.keys(PALS);
 /* POINTS: every score is multiplied by this, so that scores stay as large as they were with the old multiplier. LONG and WIDE: the light of the beam. */
-const POINTS = 12, LONG = 220, WIDE = 0.17;
+const POINTS = 20, LONG = 220, WIDE = 0.17;
 /* The practice: what is asked, and how many times. */
 const LESSONS = [{ say: 'Drag to move', sub: 'Go to the ring', of: 3 }, { say: 'Dodge black', sub: 'One hit ends a run', of: 4 }, { say: 'Grab coins', sub: 'They buy characters and places', of: 3 }, { say: 'Take an orb', sub: 'It changes everything', of: 1 }];
 const KEYS = Object.keys(ORBS);

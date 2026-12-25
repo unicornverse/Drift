@@ -37,7 +37,7 @@ The very first run is gentler: the first dart cannot hit, orbs appear after abou
 
 
 ## Score
-Everything is multiplied by `POINTS` (12), so scores stay about as large as before 2.0. There is no multiplier.
+Everything is multiplied by `POINTS` (20), so scores stay about as large as before 2.0. There is no multiplier.
 
 | What | Points before that |
 |---|---|
