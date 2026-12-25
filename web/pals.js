@@ -15,6 +15,7 @@ const Pal = (() => {
     wisp: { bg: '#17a59b', ac: '#c2f7e8', own: '#c8f7ea' },
     kit: { bg: '#e84f86', ac: '#6a0d45' },
   };
+  const FACE = { dot: [0.6, 0], zip: [0.95, 0], nib: [0.56, 0.42], tank: [0.5, 0], lull: [0.3, 0], puff: [0.7, -0.4], mix: [0.62, 0], wisp: [1, 0], kit: [0.52, 0.22] }; // how far each one opens its eyes, and how the lids lean: in is cross, out is worried
   const DEEP = { '#f4452a': '#8f0f2c', '#4a66ff': '#26249a', '#ee8a00': '#a02a10', '#ea4381': '#7d1050', '#0c9f78': '#0a4c55', '#8b55f2': '#41209a', '#0a8fcb': '#123f8c' }; // the deep tone of each of the seven base colours
   const MID = { zip: [-0.05, 0.62], nib: [0, 0.05], tank: [0, 0.2], lull: [0.92, 0.1], puff: [0.06, 0], mix: [-0.55, 0], wisp: [0.42, -0.4], kit: [0.62, 0.3] }; // moves the picture so that the whole of it is in the middle, only where the circle need not be exactly on x, y
 
@@ -41,11 +42,11 @@ const Pal = (() => {
     let fx = 0, fy = 0, front = null; // where the eyes rest, what lies on top of the circle
     switch (k) {
       case 'zip': { // two ears: one always listens. Speed lays them back
-        const low = hit ? 0 : 1 - pw, sway = idle * sin(t * 2.2) * 0.04, back = va + PI, sp = hit ? 0 : min(1, vs * 1.1 + act * 2), bent = !hit && sp < 0.3, l = 2.0 + 0.4 * min(1, act * 2), ear = (a, h, f) => at(cos(a) * 0.6, sin(a) * 0.6, a, () => { if (!f) return fill(A, () => blade(l, h)); const c = 0.98, g = -0.62; for (const z of [0, 1]) { X.save(); if (z) { X.translate(c, 0); X.transform(cos(2 * g), sin(2 * g), sin(2 * g), -cos(2 * g), 0, 0); X.translate(-c, 0); } X.save(); X.beginPath(); at(c, 0, g, () => X.rect(-4, -4, 8, 4 + z * 0.02)); X.clip(); fill(A, () => blade(l, h)); X.restore(); X.restore(); } });
-        ear(turn(hit ? -2.9 : -PI / 2 - 0.36 - low * 0.8 + sway, back - 0.24, sp), -0.44); ear(turn(hit ? -0.35 : -PI / 2 + 0.3 + low * 0.8 - sway, back + 0.24, sp), 0.44, bent); ball(); fx = 0.12; break; }
+        const low = hit ? 0.9 : 1 - pw, sway = idle * sin(t * 2.2) * 0.04, back = va + PI, sp = hit ? 0 : min(1, vs * 1.1 + act * 2), bent = sp < 0.3, l = 2.0 + 0.4 * min(1, act * 2), ear = (a, h, f) => at(cos(a) * 0.6, sin(a) * 0.6, a, () => { if (!f) return fill(A, () => blade(l, h)); const c = 0.98, g = -0.62; for (const z of [0, 1]) { X.save(); if (z) { X.translate(c, 0); X.transform(cos(2 * g), sin(2 * g), sin(2 * g), -cos(2 * g), 0, 0); X.translate(-c, 0); } X.save(); X.beginPath(); at(c, 0, g, () => X.rect(-4, -4, 8, 4 + z * 0.02)); X.clip(); fill(A, () => blade(l, h)); X.restore(); X.restore(); } });
+        ear(turn(-PI / 2 - 0.36 - low * 0.8 + sway, back - 0.24, sp), -0.44); ear(turn(-PI / 2 + 0.3 + low * 0.8 - sway, back + 0.24, sp), 0.44, bent); ball(); fx = 0.12; break; }
       case 'nib': { // a trap that stands open, and you are the bait
-        const open = hit ? 0 : (0.16 + 0.26 * pw + idle * 0.05 * sin(t * 1.7)) * (1 - min(1, act * 1.6)), H = PI / 2, jaw = q => at(0, 1.42, q * (hit ? (q > 0 ? 1.5 : 0.5) : open), () => { X.translate(0, -1.42); X.scale(q, 1); fill(A, () => { X.arc(0, 0, 1.52, H, -H, true); const o = q > 0 ? 0 : 0.29; for (let i = 0; i < 4; i++) { const a = -1.1 + o + i * 0.58; X.lineTo(cos(a) * 0.72, sin(a) * 0.72); X.lineTo(cos(a + 0.29) * 1.2, sin(a + 0.29) * 1.2); } X.lineTo(0, 1.2); X.closePath(); }); });
-        const both = () => { jaw(-1); jaw(1); if (!hit) fill(A, () => X.arc(0, 1.36, 0.17, 0, TAU)); }; if (act > 0.02) front = both; else both(); ball(); break; }
+        const open = hit ? 0.5 : (0.16 + 0.26 * pw + idle * 0.05 * sin(t * 1.7)) * (1 - min(1, act * 1.6)), H = PI / 2, jaw = q => at(0, 1.42, q * open, () => { X.translate(0, -1.42); X.scale(q, 1); fill(A, () => { X.arc(0, 0, 1.52, H, -H, true); const o = q > 0 ? 0 : 0.29; for (let i = 0; i < 4; i++) { const a = -1.1 + o + i * 0.58; X.lineTo(cos(a) * 0.72, sin(a) * 0.72); X.lineTo(cos(a + 0.29) * 1.2, sin(a + 0.29) * 1.2); } X.lineTo(0, 1.2); X.closePath(); }); });
+        const both = () => { jaw(-1); jaw(1); fill(A, () => X.arc(0, 1.36, 0.17, 0, TAU)); }; if (act > 0.02) front = both; else both(); ball(); break; }
       case 'tank': { // half a shell that waits above you. Hold still and it shuts
         const z = hide, lift = hit ? 0 : (1 - z) * (0.26 * pw - 0.04 + idle * 0.03 * sin(t * 1.6)); if (z < 1) fill(A, () => { for (const q of [-1, 1]) { X.moveTo(q * 0.62 - 0.34, 1.12); X.arc(q * 0.62, 1.12, 0.34, PI, TAU); X.closePath(); } }); ball(); fy = hit ? 0 : 0.36 * (1 - z);
         front = () => { at(hit ? 0.62 : 0, hit ? -0.9 : -0.04 - lift, hit ? 0.55 : 0, () => fill(A, () => { X.arc(0, 0, 1.42, PI, TAU); X.closePath(); })); if (z > 0.02) fill(A, () => { X.ellipse(0, 0.04 + (1 - z) * 0.9, 1.42, 1.42 * z, 0, 0, PI); X.closePath(); }); }; if (z > 0) { X.scale(1 + 0.12 * sin(z * PI), 1 - 0.12 * sin(z * PI)); } break; }
@@ -60,14 +61,14 @@ const Pal = (() => {
         const lean = hit ? 0.9 : -cos(va) * vs * 0.6 + idle * sin(t * 1.5) * 0.06, hem = hit ? 1.5 : 1.8 - sin(va) * vs * 0.35, n = 3, sheet = c => fill(c, () => { X.moveTo(-1, 0); X.lineTo(1, 0); X.lineTo(1 + lean, hem); for (let i = 0; i < n; i++) { const a = 1 - i * 2 / n; X.lineTo(a - 1 / n + lean, hem - 0.36); X.lineTo(a - 2 / n + lean, hem); } X.closePath(); });
         if (idle && !hit) { const c = mix(A, sh ? '#15151a' : SET.wisp.bg, 0.62); X.save(); X.translate(-0.85, 0.0); sheet(c); fill(c, () => X.arc(0, 0, 1, 0, TAU)); X.restore(); } sheet(A); ball(); break; }
       case 'kit': { // two ears and a tail that never ends
-        const w = idle * sin(t * 1.8) * 0.25; if (!o.thread) { X.lineWidth = 0.28; X.strokeStyle = A; X.beginPath(); if (hit) { X.moveTo(-0.2, 0.86); X.lineTo(-1.5, 0.86); X.lineTo(-1.15, 0.4); X.lineTo(-1.9, 0.4); X.lineTo(-1.5, -0.1); X.lineTo(-2.2, -0.1); } else { X.moveTo(0, 0.86); X.lineTo(-1.2, 0.86); X.arc(-1.2, 0.36, 0.5, PI / 2, PI); X.lineTo(-1.7, -0.5); X.arc(-2.1, -0.5, 0.4, 0, -PI - w, true); } X.stroke(); }
-        fill(A, () => { for (const q of [-1, 1]) { X.moveTo(q * 0.99, -0.05); X.lineTo(q * (hit ? 1.85 : 0.99), hit ? -0.62 : -1.6); X.lineTo(q * (hit ? 0.5 : 0.1), hit ? -0.8 : -0.95); X.closePath(); } }); ball(); break; }
+        const w = idle * sin(t * 1.8) * 0.25; if (!o.thread) { X.lineWidth = 0.28; X.strokeStyle = A; X.beginPath(); { X.moveTo(0, 0.86); X.lineTo(-1.2, 0.86); X.arc(-1.2, 0.36, 0.5, PI / 2, PI); X.lineTo(-1.7, -0.5); X.arc(-2.1, -0.5, 0.4, 0, -PI - w, true); } X.stroke(); }
+        fill(A, () => { for (const q of [-1, 1]) { X.moveTo(q * 0.99, -0.05); X.lineTo(q * (hit ? 1.25 : 0.99), hit ? -1.4 : -1.6); X.lineTo(q * 0.1, -0.95); X.closePath(); } }); ball(); break; }
       default: ball();
     }
     if (front) front();
     if (!sh && r * BALL > 7 && (k !== 'dot' || hit || o.eyes || !o.on)) {
-      const px = r * BALL, big = px < 26 ? 1.3 : 1, s = (k === 'mix' ? (big > 1 ? 0.15 : 0.17) : 0.2) * big, lx = max(-1, min(1, o.lx || 0)), ly = max(-1, min(1, o.ly || 0)), cx = fx + lx * (0.42 - fx * 0.35), cy = fy - 0.08 + ly * 0.3, g = (k === 'mix' ? 0.29 : big > 1 ? 0.37 : 0.31) * sqrt(1 - min(0.6, cx * cx)), shut = (t * 0.29 + q) % 1 < 0.03, op = shut ? 0 : 0.6 + 0.4 * (o.wake || 0); X.fillStyle = hide > 0.45 ? W : E;
-      if (hit) { X.save(); X.beginPath(); X.arc(0, 0, 1, 0, TAU); X.clip(); const n = k === 'mix' ? 0.62 : 1; eye(fx - 0.36 * n, fy + 0.04, s * 1.3, 1); at(fx + 0.42 * n, fy - 0.12, -0.45, () => X.fillRect(-s * 1.1, -s * 0.28, s * 2.2, s * 0.56)); X.restore(); } else { eye(cx - g, cy, s, op); eye(cx + g, cy, s, op); }
+      const px = r * BALL, big = px < 26 ? 1.3 : 1, s = (k === 'mix' ? (big > 1 ? 0.15 : 0.17) : 0.2) * big, lx = max(-1, min(1, o.lx || 0)), ly = max(-1, min(1, o.ly || 0)), cx = fx + lx * (0.42 - fx * 0.35), cy = fy - 0.08 + ly * 0.3, g = (k === 'mix' ? 0.29 : big > 1 ? 0.37 : 0.31) * sqrt(1 - min(0.6, cx * cx)), shut = (t * 0.29 + q) % 1 < 0.03, [calmly, lean] = FACE[k], op = shut ? 0 : calmly + (1 - calmly) * (o.wake || 0), tilt = shut ? 0 : lean; X.fillStyle = hide > 0.45 ? W : E;
+      if (hit) { X.save(); X.beginPath(); X.arc(0, 0, 1, 0, TAU); X.clip(); const n = k === 'mix' ? 0.62 : 1; eye(fx - 0.36 * n, fy + 0.04, s * 1.3, 1); at(fx + 0.42 * n, fy - 0.12, -0.45, () => X.fillRect(-s * 1.1, -s * 0.28, s * 2.2, s * 0.56)); X.restore(); } else { eye(cx - g, cy, s, op, tilt); eye(cx + g, cy, s, k === 'mix' && !shut ? min(1, op * 1.6) : op, -tilt); }
     }
     X.restore();
   }

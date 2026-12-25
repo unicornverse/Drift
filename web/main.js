@@ -1,6 +1,6 @@
 "use strict";
 { // here, because the lists are not known yet in core.js. Friends of 1.1 and 1.2 that are gone give their coins back, once
-  const back = [...new Set(S.pals)].filter(k => GONE[k]); for (const k of back) S.coins += GONE[k]; S.pals = [...new Set(S.pals)].filter(k => PKEYS.includes(k)); if (!S.pals.includes(S.pal)) S.pal = null; if (back.length) keep();
+  const back = [...new Set(S.pals)].filter(k => Object.hasOwn(GONE, k)); for (const k of back) S.coins += GONE[k]; S.pals = [...new Set(S.pals)].filter(k => PKEYS.includes(k)); if (!S.pals.includes(S.pal)) S.pal = null; if (back.length) keep();
 }
 /* The heart: joins rules (Drift), looks (Uni), sound (Snd) and screens (UI). */
 const Game = {
@@ -95,7 +95,7 @@ const Game = {
     if (g && UI.screen !== 'home') {
       const key = this.now(), L = Uni.look(key), s = String(Math.floor(g.score)), px = fit('0'.repeat(Math.max(2, s.length)), V.W * 0.34, V.W * 0.84) * (1 + this.pop * 0.05), st = { pop: this.pop, born: this.born, dt: live };
       if (g.les) UI.lesson(g, dt, L); else if (!over || this.endT < 0.1) text(s, V.W / 2, V.H * 0.40, px, L.ink || WHITE, (this.beat ? 0.34 : 0.18) + this.pop * 0.08);
-      Uni.under(g, key, V.t, live); if (!over) { this.caption(L); for (const o of g.orbs) Uni.orb(o, V.t); Uni.mate(g, V.t, live); UI.guide(g, key, L); } Uni.danger(g, key, V.t, L, null); if (!over) { Uni.you(g, key, V.t, L, st); Uni.over(g, key, V.t, live); }
+      Uni.under(g, key, V.t, live); if (!over) { if (UI.screen !== 'pause') this.caption(L); for (const o of g.orbs) Uni.orb(o, V.t); Uni.mate(g, V.t, live); UI.guide(g, key, L); } Uni.danger(g, key, V.t, L, null); if (!over) { Uni.you(g, key, V.t, L, st); Uni.over(g, key, V.t, live); }
     }
     X.restore();
     if (cam) { const k = clamp((this.endT - 0.1) / 0.26, 0, 1); if (k > 0) { X.fillStyle = cam.bg; disc(cam.x, cam.y, far(cam.x, cam.y) * k * k); } } // the field goes, its colour stays
