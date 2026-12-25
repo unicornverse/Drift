@@ -172,13 +172,13 @@ class Drift {
     if (k === 'mirror') this.twin = { x: W - p.x, y: p.y };
     if (k === 'reverse') this.won = 0;
     if (k === 'storm') this.boltT = 0.3;
-    if (k === 'hole') this.hole = { x: clamp(o.x, 50, W - 50), y: clamp(o.y, 110, this.H - 60), t: 0, ate: 9 };
+    if (k === 'hole') this.hole = { x: clamp(o.x, 50, W - 50), y: clamp(o.y + (this.demo ? 0 : o.y > this.H / 2 ? -115 : 115), 110, this.H - 60), t: 0, ate: 9 };
     if (k === 'beat') { this.beatT = 0.4; this.beatN = 0; this.pulse = null; }
     if (k === 'beam') this.ray = -Math.PI / 2;
     if (k === 'ice') { // more glide in and freeze along a winding line, close enough together for one break to run through all of it
-      const side = p.x < W / 2 ? 1 : -1; let x = clamp(p.x + side * 85, 40, W - 40), y = clamp(p.y - 30, 120, this.H - 80), h = side > 0 ? -0.5 : 3.6; this.icy = 0.9; // the first one waits right beside you
+      const side = p.x < W / 2 ? 1 : -1; let x = clamp(p.x + side * 85, 40, W - 40), y = clamp(p.y - 30, this.H * 0.3, this.H - 80), h = side > 0 ? -0.5 : 3.6; this.icy = 0.9; // the first one waits right beside you
       for (let i = clamp(28 - this.darts.length, 14, 22); i > 0; i--) { const [ex, ey] = this.edge(i % 4, 0), D = Math.hypot(x - ex, y - ey); this.dart(ex, ey, Math.atan2(y - ey, x - ex), 170 * this.size, this.rnd(6, 8), { drift: 0.9, dv: D / 0.9, ice: 1 });
-        for (let j = 0; j < 9; j++) { h += this.rnd(-0.6, 0.6) + (j ? 1 : 0); const nx = x + Math.cos(h) * 64, ny = y + Math.sin(h) * 64; if (nx > 25 && nx < W - 25 && ny > 85 && ny < this.H - 35) { x = nx; y = ny; break; } } } }
+        for (let j = 0; j < 9; j++) { h += this.rnd(-0.6, 0.6) + (j ? 1 : 0); const nx = x + Math.cos(h) * 64, ny = y + Math.sin(h) * 64; if (nx > 25 && nx < W - 25 && ny > this.H * 0.3 && ny < this.H - 35) { x = nx; y = ny; break; } } } }
   }
   endOrb(k) {
     const { on, p } = this; delete on[k]; delete this.full[k]; if (!this.safe) this.grace = Math.max(this.grace, ORBS[k].safe ? 0.8 : 0.6);
