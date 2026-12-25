@@ -63,6 +63,7 @@ const UI = (() => {
   function dart(x, y, a, r, c) { X.save(); X.translate(x, y); X.rotate(a); X.fillStyle = c; X.beginPath(); X.arc(0, 0, r, -1.76, 1.76); X.lineTo(-r * 5.2, 0); X.closePath(); X.fill(); X.restore(); }
   /** The colours of one orb: its disc and the sign on it. */
 const SIGN = { gold: '#ffc928', space: '#ffb38a' };
+Object.assign(SIGN, { storm: '#ffe23d', hole: '#7a1838', beam: '#ffdf85' });
   function orbInk(k) { const L = Uni.look(k), plain = k === 'blast' || k === 'shield' || !L.bg, bg = plain ? L.orb : L.bg; return { bg, c: plain ? WHITE : SIGN[k] || L.you }; }
   function orbDisc(k, x, y, r, edge) { const q = orbInk(k); if (edge) { X.fillStyle = WHITE; disc(x, y, r + edge); } X.fillStyle = q.bg; disc(x, y, r); Uni.sign(k, x, y, r * 0.48, q.c, q.bg); }
   /** How a universe looks; orbs that act at once have none and borrow the colour of the day. */
@@ -215,7 +216,7 @@ const SIGN = { gold: '#ffc928', space: '#ffb38a' };
   }
 
   // ---------- the collection ----------
-  function cells() { const top = head() + backR() + 12 * u(), bot = floor(), c = V.W > V.H * 0.95 ? 5 : 2, rows = Math.ceil(KEYS.length / c), ph = (bot - top) / rows, pw = Math.min((V.W - M() * 2) / c, ph * 1.55), r = Math.min(ph * 0.33, pw * 0.36, 78); return KEYS.map((k, i) => ({ k, x: V.W / 2 + (i % c - (c - 1) / 2) * pw, y: top + ph * (Math.floor(i / c) + 0.5) - 13 * u(), r, label: r + 19 * u(), ph, pw })); }
+  function cells() { const top = head() + backR() + 12 * u(), bot = floor(), c = V.W > V.H * 0.95 ? 5 : 3, rows = Math.ceil(KEYS.length / c), ph = (bot - top) / rows, pw = Math.min((V.W - M() * 2 + 12) / c, ph * 1.35), r = Math.min(ph * 0.31, pw * 0.37, 78); return KEYS.map((k, i) => ({ k, x: V.W / 2 + (i % c - (c - 1) / 2) * pw, y: top + ph * (Math.floor(i / c) + 0.5) - 13 * u(), r, label: r + 19 * u(), ph, pw })); }
   function orbs(dt) {
     if (det && det.o >= 1 && !det.close) { detail(dt); return; } // the collection is fully covered
     if (det && det.close && det.o <= dt / 0.3) det = null;
