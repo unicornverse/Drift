@@ -1,0 +1,50 @@
+# How the code is put together
+
+The parts of `web/` talk to each other only as written here. Keep this file true when you change an API.
+
+One-finger Android arcade game, plain JavaScript on one 2D canvas, no libraries, no network. You drag a white dot (moves one to one with the finger) through black darts, walls with a gap and circular blasts on one flat bold colour. Every few seconds two orbs appear; taking one changes the universe and its rule for a few seconds.
+
+## What the owner has told us. This binds everyone
+- Loved: the flat, bold, poster look; pure dodging; universes that change everything; clean and minimal.
+- Hated: anything confusing or unexplained, dull or "AI slop" art, clutter, things that stop the flow, everything happening at once, being too hard.
+- Wants: "a complete real game", best sound, music, interaction, animation, UI, design; relaxing AND tense AND "one more go".
+- Original work only. Do not imitate a named game, character or tune. No lives, coins to buy, ads, streaks, guilt.
+- Words on screen: few, plain, sentence case, never smaller than 13 px. No emoji.
+
+## Look
+Flat colour fields (COLS), INK for danger, WHITE for you. Font "Unb" (Unbounded 700) for all text. No gradients, glows, drop shadows or neon in the base world. Motion is springy, short and purposeful; nothing cuts. A phone is about 412 x 892 points; everything must also work at 320 x 568 and 480 x 1040. Respect V.top (camera cutout) and V.bottom. Touch targets at least 48.
+
+## Files, joined in this order into ONE block scope (so top-level names are shared: do not declare names that other files use)
+`core.js` (read it first), `game.js`, `sound.js`, `universes.js`, `screens.js`, `main.js`.
+Each file may declare at top level only the names given below. Everything else goes inside those objects or functions.
+
+### game.js -> `clamp`, `ORBS`, `KEYS`, `LEVELS`, `MODES`, `Drift` (no drawing, no DOM, also runs in Node)
+`ORBS[key] = { name, say, d: seconds (0 = instant), need: orbs taken in life before it unlocks, safe?: 1 }`, keys in unlock order: slow, gold, blast, giant, ice, reverse, shield, space, mirror, ribbon.
+`MODES = { easy: { name, say }, medium: {...}, hard: {...} }`.
+`new Drift(W, H, { mode, pool, first, level, teach })`. `pool`: unlocked keys. `first`: key to offer first. `level(key)` 0..3. `teach`: true on the very first run (extra gentle start).
+Fields to draw from: `p {x,y}`, `r`, `t`, `score`, `mult` 1..9, `darts [{x,y,a,r,vx,vy,near}]`, `walls [{y,gap,gw,v}]`, `booms [{x,y,t,R,done,T}]` (blast happens at t = T), `stars [{x,y,t}]` (live 6 s), `orbs [{k,x,y,t,life}]`, `trail [{x,y,t}]` (ribbon), `twin {x,y}|null` (mirror), `on {key: seconds left}`, `full {key: seconds it started with}`, `shield 0|1`, `grace`, `safe`, `wave {n, kind, t, breath}`, `over`, `by` (what hit you), `taken`, `used {key: n}`, `ev []`.
+Methods: `move(dx, dy)`, `step(dt)`, `offer()`, `take({k,x,y})`.
+Events pushed to `ev`: `near{a,x,y}` `star{x,y,n}` `through` `warn{x,y}` `boom{x,y,R}` `fan` `wave{n,kind}` `breath` `offer` `orb{orb,x,y,both}` `orbEnd{orb}` `pop{x,y,n,how}` (n counts pops in a row, resets after 1.2 s; how = 'gold','ice','giant','reverse','ribbon','mirror','blast','shield') `saved{x,y}` `over{x,y}`.
+
+### sound.js -> `Snd` (Web Audio, everything synthesised, no files)
+`Snd.start()` (from a touch; safe to call often), `Snd.suspend()`, `Snd.resume()`, `Snd.tick(state)` every frame with `{ scene: 'menu'|'play'|'pause'|'over', heat: 0..1, mult: 1..9, uni: key|null, breath: bool }`, `Snd.fx(name, arg)`, reads `S.music` and `S.sound` live.
+fx names: `near(n)`, `star(mult)`, `through`, `warn`, `boom`, `fan`, `wave(n)`, `offer`, `orb(key)`, `both`, `orbEnd(key)`, `pop({how,n})`, `saved`, `hit`, `best`, `unlock`, `tap`, `back`, `toggle(on)`, `slide`, `count(3|2|1|0)`, `score` (small tick while a number counts up), `start`.
+
+### universes.js -> `Uni`
+`Uni.look(key|null) -> { bg, bad, you, ink, orb }` (null = base world, bg given by the caller).
+`Uni.back(key|null, baseColor, t, g)` paints the whole screen (0,0,V.W,V.H). `Uni.under(g, key, t, dt)` draws between background and danger. `Uni.danger(g, key, t, look, dead)` draws all booms, walls and darts in that universe's style. `Uni.you(g, key, t, look, st)` draws trail, dot, twin, shield, moons (one small moon per multiplier above 1), power timers. `Uni.over(g, key, t, dt)` effects above everything. `Uni.fx(event, g, key)` is told every game event so it can add particles, shards, cracks. `Uni.sign(key, x, y, r, color, back)` the orb's icon. `Uni.orb(o, t)` an orb on the field with its name. `Uni.reset()`.
+`st = { pop: 0..1 (just scored), born: 0..1, dt }`.
+
+### screens.js -> `UI`
+Draws and handles every screen except the field of play: `home`, `play` (only the pause button and first-run teaching), `pause`, `settings`, `scores`, `orbs`, `over`. `UI.draw(dt)`, `UI.down(x, y) -> true if it used the touch`, `UI.move(x, y)`, `UI.up(x, y)`, `UI.go(screen)`, `UI.screen`, `UI.back() -> true if handled` (Android back button).
+It calls main through `Game`: `Game.start(x, y)`, `Game.pause()`, `Game.resume()`, `Game.restart()`, `Game.quit()` (to home), `Game.share()`, `Game.canShare()`, `Game.col()` (current base colour), `Game.g` (current Drift), `Game.result = { score, time, mode, best, isBest, rank (1..10 or 0), news (key unlocked or null), goal: { k, v, of, left, level: bool } | null, orbs }`.
+
+### main.js -> `Game` and the loop 
+
+`Game`: `start`, `restart`, `pause`, `resume`, `quit`, `bank` (keeps score and orbs of a run left early), `finish` (saves scores, orbs, unlocks, works out the next goal), `events` (turns rule events into sound, vibration, words and effects), `step`, `draw`, `caption`, `share`.
+Drawing order in play: background and spreading universes, score, `Uni.under`, caption, orbs, danger, you, `Uni.over`, `UI`. **Danger is always drawn above words and orbs.** Do not change that.
+The page calls Android through `window.Native`: `buzz(kind)` (tick, chain, soft, big, hit) and `share(pngBase64, text)`. Android calls `window.onBack()`, which returns true when the game used the back button.
+For tests: `window.__d` holds Game, UI, S, V, Snd, Uni. Setting `window.__shots = 1` before load stops the frame loop, so you can step it by hand.
+
+## What is saved
+One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (total ever taken), use (times each orb was taken), fresh (a new orb not yet offered), mode, music, sound, buzz, scores (top 10 per mode, `{ s: score, d: date }`), taught. Every field is checked on load, so a damaged save cannot stop the game. Best scores from older versions (`drift.uni`, `drift.me`, `drift.best`) are brought over.

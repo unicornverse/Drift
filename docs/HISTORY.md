@@ -1,0 +1,32 @@
+# History: what was tried and what the owner said
+
+Read this before suggesting ideas. Do not bring back something that was refused.
+
+## Before Drift
+Several other prototypes came first (space, music, runner, hold-hands and fish games). They were refused for looking generic, being confusing, being hard to understand, or being too much like games that already exist. Then five tiny toys were made. The owner loved Drift, Tower, Pins and Jar, and chose Drift because it felt the freshest.
+
+## Drift
+| Version | Idea | What the owner said | Lesson |
+|---|---|---|---|
+| 0.1 | Flat colour, one dot, darts, walls, blasts, stars | "It's good" | This is the core. Protect it. Code kept in `docs/first-version/` |
+| 0.2 | Earn 12 dot shapes | Alright, but could be much better | Rewards beside the game are weaker than rewards inside it |
+| 0.3 | Journey through landscapes with calm stops | It breaks the flow, nobody will know what it is | Never stop the run, never change things without a clear reason |
+| 0.4 | Survive until sunrise | Did not like it | Do not add a story or an end to a run |
+| Side test | Ribbon, Liquid, Slow and Beat as four whole games | Liquid was good, but people will not play this way | Keep the first version and add elements to it |
+| 0.5 | Orbs that change the universe | Good, but wants it refined: too hard, all at once, needs real screens | The right direction |
+| 1.0 | Waves with breaths, 10 full universes, three modes, all screens, new music | Waiting for an opinion | |
+
+## What the owner has asked for again and again
+Minimal. Smooth. Relaxing and also tense. Addictive in an honest way. The best possible UI, sound, music, animation and interaction. No mistakes in the UI. Art that does not look like AI art. A complete game, like a real one from the store.
+
+## Problems found and fixed in 1.0
+Worth knowing, so they do not come back:
+- A finger put down during the 3-2-1 was ignored.
+- The title was measured before the font had loaded and ran off the screen. `UI.go('home')` must come after the font.
+- Going home from pause threw the run away.
+- Danger was hidden under captions and orbs.
+- Blast and Shield orbs were black, the colour of danger.
+- "Play again" could fire before a new unlock had been shown.
+- Changing the screen size could leave the dot outside the screen.
+- A damaged save stopped the game.
+- An error in one frame stopped the whole loop. The next frame is now asked for first.

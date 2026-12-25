@@ -1,0 +1,31 @@
+"use strict";
+/* Shared by every file: the screen, small drawing helpers, what is saved. */
+const cv = document.getElementById('c'), X = cv.getContext('2d', { alpha: false });
+const INK = '#0c0c10', WHITE = '#ffffff', TAU = 6.283185307, COLS = ['#f4452a', '#4a66ff', '#ee8a00', '#ea4381', '#0c9f78', '#8b55f2', '#0a8fcb'];
+const V = { W: 0, H: 0, D: 1, Q: 1, top: 0, bottom: 0, t: 0 }; // size in points, pixel ratio, quality, safe edges, seconds since start
+const lerp = (a, b, k) => a + (b - a) * k, ease = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
+const spring = k => { k = clamp(k, 0, 1); return 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); }; // 0..1 with a small overshoot
+const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+const rgb = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/[\d.]+/g).slice(0, 3).map(Number);
+const mix = (a, b, k) => { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k))})`; };
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const disc = (x, y, r) => { X.beginPath(); X.arc(x, y, Math.max(0, r), 0, TAU); X.fill(); };
+const ring = (x, y, r, w, a = 0, b = TAU) => { X.lineWidth = w; X.beginPath(); X.arc(x, y, Math.max(0, r), a, b); X.stroke(); };
+const pillPath = (x, y, w, h, r = h / 2) => { X.beginPath(); X.roundRect(x - w / 2, y - h / 2, w, h, r); }; // centred on x, y
+const face = px => `700 ${px}px Unb, system-ui, sans-serif`;
+function text(s, x, y, px, color, a = 1, align = 'center') { if (a <= 0.004) return; const g = X.globalAlpha; X.globalAlpha = g * Math.min(1, a); X.fillStyle = color; X.font = face(px); X.textAlign = align; X.textBaseline = 'middle'; X.fillText(s, x, y); X.globalAlpha = g; }
+const fit = (s, px, max) => { X.font = face(px); const w = X.measureText(s).width; return w > max ? px * max / w : px; }; // the size at which s is not wider than max
+function star(x, y, r, rot = 0) { X.save(); X.translate(x, y); X.rotate(rot); X.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, b = a + Math.PI / 4, c = a + Math.PI / 2; if (!i) X.moveTo(r, 0); X.quadraticCurveTo(Math.cos(b) * r * 0.16, Math.sin(b) * r * 0.16, Math.cos(c) * r, Math.sin(c) * r); } X.fill(); X.restore(); }
+
+const store = { get(k, d) { try { const v = localStorage.getItem('drift.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('drift.' + k, JSON.stringify(v)); } catch (e) {} } };
+/* Everything that is kept between visits. */
+const S = Object.assign({ runs: 0, orbs: 0, use: {}, fresh: null, mode: 'medium', music: true, sound: true, buzz: true, scores: { easy: [], medium: [], hard: [] }, taught: false }, (() => {
+  const v = store.get('full', null); if (v) return v; const u = store.get('uni', null) || {}, best = Math.max(store.get('best', 0), (store.get('me', {}) || {}).best || 0, u.best || 0); // bring the best score and orbs from older versions
+  return best || u.orbs ? { runs: u.runs || 1, orbs: u.orbs || 0, use: u.use || {}, scores: { easy: [], medium: best ? [{ s: best, d: 0 }] : [], hard: [] }, taught: true } : {}; })());
+{ // a damaged save must never stop the game: every field goes back to something sensible
+  const num = v => Number.isFinite(v) && v >= 0 ? v : 0, obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}; S.runs = num(S.runs); S.orbs = num(S.orbs); if (!['easy', 'medium', 'hard'].includes(S.mode)) S.mode = 'medium';
+  const u = obj(S.use), sc = obj(S.scores); S.use = {}; for (const k in u) if (num(u[k])) S.use[k] = u[k]; S.scores = {}; for (const m of ['easy', 'medium', 'hard']) S.scores[m] = (Array.isArray(sc[m]) ? sc[m] : []).filter(e => e && num(e.s)).map(e => ({ s: e.s, d: num(e.d) })).sort((a, b) => b.s - a.s).slice(0, 10);
+  for (const k of ['music', 'sound', 'buzz']) S[k] = S[k] !== false; S.taught = !!S.taught; if (typeof S.fresh !== 'string') S.fresh = null;
+}
+const keep = () => store.set('full', S), bestOf = m => (S.scores[m][0] || { s: 0 }).s;
+const buzz = k => { if (!S.buzz) return; try { if (window.Native) Native.buzz(k); else if (navigator.vibrate) navigator.vibrate({ tick: 7, chain: 14, soft: 22, big: [20, 30, 20, 30, 70], hit: [45, 30, 80] }[k]); } catch (e) {} };

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The white dot slipping past black darts. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#0C0C10" android:pathData="M44,40a7,7 0,1 1,-9.500 9.500L10,18Z" />
+    <path android:fillColor="#0C0C10" android:pathData="M69,66a6,6 0,1 1,8 -8L99,87Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,54m-11,0a11,11 0,1 1,22 0a11,11 0,1 1,-22 0" />
+</vector>

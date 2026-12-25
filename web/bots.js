@@ -1,0 +1,52 @@
+/* Automatic players that measure how hard the game is. node bots.js [runs] [only this mode] */
+const { Drift, KEYS, ORBS, MODES, clamp } = require('./game.js'), W = 412, H = 892, RUNS = +process.argv[2] || 80, ONLY = process.argv[3];
+const START = KEYS.slice(0, 3), MOVES = [...Array(16).keys()].map(k => [Math.cos(k * Math.PI / 8) * 330, Math.sin(k * Math.PI / 8) * 330]).concat([[0, 0]]);
+
+/* How good it is to be moving by cx, cy: danger a little ahead costs, orbs, stars and coins attract. */
+function worth(g, cx, cy, hunt) {
+  const p = g.p; let v = 0, x, y;
+  for (const T of [0.1, 0.2, 0.35, 0.5]) {
+    x = clamp(p.x + cx * Math.min(T, 0.25), 10, W - 10); y = clamp(p.y + cy * Math.min(T, 0.25), 60, H - 10); if (hunt) continue;
+    for (const q of g.darts) { const e = Math.hypot(q.x + q.vx * T - x, q.y + q.vy * T - y); if (e < 34) v -= (34 - e) * 3; }
+    for (const w of g.walls) { const e = Math.abs(w.y + w.v * T - y); if (w.y < p.y + 30 && e < 160) v -= Math.max(0, Math.abs(x - w.gap) - w.gw / 2 + 22) * (e < 40 ? 4 : 0.5); }
+    for (const m of g.booms) if (!m.done) { const e = Math.hypot(m.x - x, m.y - y); if (e < m.R + 22) v -= (m.R + 22 - e) * 2; }
+  }
+  if (hunt && g.darts.length) v -= Math.min(...g.darts.map(q => Math.hypot(q.x - x, q.y - y))) * 0.06;
+  for (const s of g.stars) v -= Math.hypot(s.x - x, s.y - y) * 0.02;
+  if (g.orbs[0]) v -= Math.hypot(g.orbs[0].x - x, g.orbs[0].y - y) * 0.05;
+  return v - Math.hypot(x - W / 2, y - H * 0.6) * 0.012;
+}
+/* react: seconds between decisions. noise: how wrong each judgement can be. */
+const player = (react, noise) => { let next = 0, m = [0, 0]; return g => { next -= 1 / 60; if (next <= 0) { next = react; const hunt = g.safe && Object.keys(g.on).some(k => ORBS[k].safe && g.on[k] > 0.7); let best = -1e9; for (const c of MOVES) { const v = worth(g, c[0], c[1], hunt) + Math.random() * noise; if (v > best) { best = v; m = c; } } } g.move(m[0] / 60, m[1] / 60); }; };
+const PLAYERS = {
+  beginner: () => player(0.3, 120), average: () => player(0.2, 40), good: () => player(0.08, 0),
+  random: () => { let a = 0; return g => { if (Math.random() < 0.05) a = Math.random() * 6.28; g.move(Math.cos(a) * 4, Math.sin(a) * 4); }; }, idle: () => () => {}, corner: () => g => g.move(-9, 9), top: () => g => g.move(0, -9),
+};
+function play(who, mode, pool, cap = 300) { const g = new Drift(W, H, { mode, pool }), act = PLAYERS[who](); g.kills = 0; while (!g.over && g.t < cap) { act(g); g.step(1 / 60); for (const e of g.ev) if (e.k === 'pop') g.kills++; g.ev.length = 0; } return g; }
+const at = (a, f) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * f)], thirds = (a, k) => [0.25, 0.5, 0.75].map(f => Math.round(at(a.map(g => g[k]), f))).join(' / ');
+
+const deaths = {}, lived = {};
+for (const mode in MODES) if (!ONLY || ONLY === mode) for (const [name, pool] of [['3 orbs', START], ['10 orbs', KEYS]]) for (const who of ['beginner', 'average', 'good', 'random', 'idle', 'corner', 'top']) {
+  if (name === '10 orbs' && 'randomidlecornertop'.includes(who)) continue;
+  const a = Array.from({ length: RUNS }, () => play(who, mode, pool));
+  console.log(mode.padEnd(7), who.padEnd(9), name.padEnd(8), 'secs', thirds(a, 't').padEnd(17), 'score', thirds(a, 'score').padEnd(22), 'orbs', thirds(a, 'taken').padEnd(13), 'pops', thirds(a, 'kills'));
+  if (mode === 'medium' && ['beginner', 'average', 'good'].includes(who)) for (const g of a) { const kinds = g.wave.kind.split('+'); if (g.over) for (const k of kinds) deaths[k] = (deaths[k] || 0) + 1 / kinds.length; for (const m of g.past) for (const k of m.split('+')) lived[k] = (lived[k] || 0) + 1 / m.split('+').length; }
+}
+const sum = Object.values(deaths).reduce((a, b) => a + b, 0);
+if (sum) { console.log('\nmedium, per wave kind: share of deaths, and deaths for each wave of it met'); for (const k in lived) console.log(k.padEnd(7), (Math.round((deaths[k] || 0) / sum * 100) + '%').padStart(4), ((deaths[k] || 0) / lived[k]).toFixed(2).padStart(7)); }
+
+/* Every orb alone and with each other one, held for 60 s on two screen sizes: its events come, nothing throws, no number breaks. */
+let bad = 0; const made = {};
+for (const a of KEYS) for (const b of KEYS) for (const [w, h] of [[412, 892], [320, 568]]) {
+  const g = new Drift(w, h, { mode: 'hard', pool: KEYS }), act = PLAYERS.average(), saw = {}; let next = 0;
+  try {
+    for (let i = 0; i < 3600; i++) {
+      if ((next -= 1 / 60) <= 0) { next = 10; for (const k of [a, b]) g.take({ k, x: 100, y: 200 }); }
+      act(g); if (g.by) { g.over = false; g.by = null; } g.step(1 / 60);
+      for (const e of g.ev) { saw[e.k + (e.orb || '')] = 1; if (e.k === 'pop') { made[e.how] = (made[e.how] || 0) + 1; if (!e.how) throw Error('pop without how'); } if ([e.x, e.y].some(v => v !== undefined && !isFinite(v))) throw Error('bad event ' + JSON.stringify(e)); } g.ev.length = 0;
+      if (![g.score, g.p.x, ...g.darts.flatMap(d => [d.x, d.y, d.a]), ...g.walls.flatMap(d => [d.y, d.gap, d.gw])].every(isFinite)) throw Error('a number broke');
+    }
+    for (const k of [a, b]) if (!saw['orb' + k] || (ORBS[k].d && !saw['orbEnd' + k])) throw Error('missing event of ' + k);
+  } catch (e) { bad++; console.log('FAIL', a, b, w, e.message); }
+}
+console.log('\npairs:', KEYS.length ** 2 * 2, 'runs,', bad, 'failed. pops', JSON.stringify(made));
