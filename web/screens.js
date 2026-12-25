@@ -101,7 +101,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     pcells().forEach((q, i) => {
       const e = at(1 + (q.row + q.col) * 0.6, 40), P = who(q.k), mine = owns(q.k), can = !mine && P.cost <= S.coins, here = me() === q.k, id = 'p' + i, px = z(15), ly = Math.min(q.y + q.ph / 2 - px * 1.3, q.y + q.r * 1.3 + px), cy = q.y - px * 0.9, x0 = Math.round(q.x - q.pw / 2), y0 = Math.round(q.y - q.ph / 2), w = Math.round(q.x + q.pw / 2) - x0, h = Math.round(q.y + q.ph / 2) - y0, bg = pbg(q.k);
       X.save(); X.globalAlpha *= e.a; X.fillStyle = mine ? bg : (q.row + q.col) % 2 ? '#1c1c23' : '#15151a'; X.fillRect(x0, y0 + e.y, w, h + (q.last ? V.bottom + 40 : 0)); if (here) { X.strokeStyle = WHITE; X.lineWidth = 6; X.strokeRect(x0 + 3, y0 + 3 + e.y, w - 6, h - 6); }
-      const hop = can && !calm ? -Math.abs(Math.sin(V.t * 3 + i)) * 4 * u() : 0; held(id, q.x, cy, () => Pal.draw(q.k, q.x, cy + e.y + hop, q.r * (q.k === 'puff' ? 0.86 : q.k === 'dot' ? 0.7 : 1) * (inn ? 0.6 + 0.4 * e.k : e.k), mine ? { t: V.t + i, edge: q.k === 'dot' ? 0 : 0.12 } : { shade: can ? '#ffc928' : '#4d4d5a', edge: 0, t: 0.8 }));
+      const hop = can && !calm ? -Math.abs(Math.sin(V.t * 3 + i)) * 4 * u() : 0; held(id, q.x, cy, () => Pal.draw(q.k, q.x, cy + e.y + hop, q.r * (q.k === 'nib' || q.k === 'lull' ? 0.88 : 1) * (inn ? 0.6 + 0.4 * e.k : e.k), mine ? { t: V.t + i, edge: q.k === 'dot' ? 0 : 0.12 } : { shade: can ? '#ffc928' : '#4d4d5a', edge: 0, t: 0.8 }));
       if (mine) T(P.name, q.x, ly + e.y, px, on(bg)); else purse(q.x - (px * 0.95 + wide(String(P.cost), px)) / 2 + px * 0.2, ly + e.y, P.cost, px, WHITE, can ? 1 : 0.75);
       X.restore(); hit(id, q.x, q.y, q.pw, q.ph, () => { tap(); pick = q.k; pickT = 0; gotT = 9; go('pal'); }); });
   }
@@ -115,7 +115,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     const k = pick; if (!k) return; if (inn) { pickT += dt; gotT += dt; } const W = V.W, m = M(), P = who(k), bg = pbg(k), c = on(bg), mine = owns(k), left = P.cost - S.coins, bot = floor(), bh = 60 * u(), by = bot - bh / 2, top = head() + backR(), e = at(0.5), a = e.a * ease(pickT / 0.2), v = clamp(pickT / 0.35, 0, 1), sl = calm ? 0 : (1 - spring(v)) * W * 0.3 * (pal.dir || 0);
     const sy = by - bh / 2 - 34 * u(), ny = sy - 44 * u(), r = 40 * u(), py = ny - 30 * u() - r, y1 = py - r - 14 * u(), y0 = top + 26 * u(), jump = gotT < 0.9 && !calm ? -Math.abs(Math.sin(gotT * 7)) * 30 * (1 - gotT / 0.9) : 0;
     if (inn) scene('pal', k, y0, y1, null, bg, dt, a); pursed(W - m, head(), S.coins, z(17), c, e.a);
-    X.save(); X.globalAlpha *= a; Pal.draw(k, W / 2 + sl, py + e.y + jump, r * (k === 'dot' ? 0.75 : 1), { t: V.t, edge: 0.12, lx: Math.sin(V.t * 0.9), ly: Math.cos(V.t * 0.7) * 0.6, bite: k === 'nib' ? Math.max(0, Math.sin(V.t * 1.7) - 0.7) * 3 : 0 }); X.restore();
+    X.save(); X.globalAlpha *= a; Pal.draw(k, W / 2 + sl, py + e.y + jump, r, { t: V.t, edge: 0.12, lx: Math.sin(V.t * 0.9), ly: Math.cos(V.t * 0.7) * 0.6, bite: k === 'nib' ? Math.max(0, Math.sin(V.t * 1.7) - 0.7) * 3 : 0 }); X.restore();
     if (gotT < 0.9 && !calm) for (let i = 0; i < 18; i++) { const b = i / 18 * TAU + hash(i) * 0.4, q = ease(gotT / 0.9), d = r * (1.2 + q * (1.4 + hash(i + 4))); Uni.chip(W / 2 + Math.cos(b) * d, py + Math.sin(b) * d, 9 * u() * (1 - gotT / 0.9), gotT * 9 + i); }
     T(P.name, W / 2 + sl * 0.6, ny + e.y, size(P.name, 40 * u(), W - m * 2), c, a); T(P.say, W / 2 + sl * 0.4, sy + e.y, size(P.say, z(17), W - m * 2), c, a);
     const e2 = at(1.6), w = W - m * 2, can = !mine && left <= 0, here = me() === k, dark = mine || can, s = here ? 'Play' : mine ? 'Choose' : can ? 'Unlock' : left + ' more', px = z(18), cost = can ? String(P.cost) : ''; X.save(); X.globalAlpha *= e2.a;
@@ -157,7 +157,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   }
   function homeDot() { const L = homeL(), q = calm ? 0 : 1, t = V.t, ax = clamp(V.W * 0.11, 0, 80), ay = Math.max(0, Math.min(24, (L.lo - L.hi) / 2 - L.r * 1.55 - 4)); home0.x = Math.sin(t * 0.9) * ax * q; home0.y = Math.sin(t * 1.7 + 0.6) * ay * q; return { x: L.cx + home0.x, y: L.cy + home0.y, r: L.r * (1 + 0.045 * q * Math.sin(t * 3)), g: 1, c: WHITE }; }
   /** Where a friend sits in its tile: x (of the width), y and size (of the height). Always a little cropped, never the eyes. A new friend without a line here gets a place that suits most. */
-  const POSE = { zip: [0.47, 0.78, 0.33], mix: [0.48, 0.78, 0.34], nib: [0.64, 0.76, 0.41], lull: [0.5, 0.73, 0.375], tank: [0.65, 0.8, 0.43], puff: [0.6, 0.79, 0.42] }, POSE0 = [0.63, 0.74, 0.4];
+  const POSE = { zip: [0.56, 0.62, 0.36], tank: [0.62, 0.64, 0.37], nib: [0.6, 0.72, 0.37], lull: [0.5, 0.72, 0.34], mix: [0.52, 0.71, 0.38], kit: [0.52, 0.71, 0.36] }, POSE0 = [0.62, 0.7, 0.4];
   const near = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 80; };
   /** A flat block with a picture in it. */
   function tile(id, x, y, w, h, r, bg, n, art) {
@@ -174,8 +174,8 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     const n = S.pals.length, k = S.pals.includes(S.pal) ? S.pal : n ? 'dot' : null, own = k && k !== 'dot' ? Pal.bg(k) : col(), bg = !k ? mix(own, INK, 0.42) : near(own, col()) ? mix(own, INK, 0.45) : own, who = k || PKEYS.reduce((a, b) => PALS[b].cost < PALS[a].cost ? b : a), P = POSE[who] || POSE0, t = V.t, p = pr.pals ? pr.pals.v : 0;
     tile('pals', L.m, L.ty, L.w1, L.th, 27 * u(), bg, 3, (x, y) => {
       const X0 = x + L.w1 * P[0], low = 1 - Math.min(1, L.th / (185 * u())), Y0 = y + L.th * (P[1] + low * 0.35), r = L.th * P[2] * (1 - low), glance = Math.sin(t * 0.9) + 0.5 * Math.sin(t * 2.3), lx = clamp(glance * 1.6, -1, 1), ly = lerp(clamp(Math.sin(t * 0.6 + 1) * 1.3, -1, 0.8), -1, clamp(p, 0, 1));
-      if (k) { Pal.draw(k, X0, Y0, r * (1 + 0.08 * p), { t, edge: 0.09, lx, ly, bite: p }); if (k === 'dot') { X.fillStyle = INK; const shut = (t * 0.23) % 1 < 0.03; for (const q of [-1, 1]) { X.beginPath(); X.ellipse(X0 + r * (q * 0.24 + lx * 0.14), Y0 - r * 0.1 + r * ly * 0.12, r * 0.095, r * (shut ? 0.02 : 0.14), 0, 0, TAU); X.fill(); } } }
-      else { for (let i = 0; i < 2; i++) Pal.draw(who, X0, Y0, r, { shade: INK, edge: 0, t: 0.8 }); const ex = X0 + r * (who === 'zip' ? 0.66 : 0), ey = Y0 + r * (who === 'zip' ? -0.2 : -0.1), shut = (t * 0.23) % 1 < 0.03; for (const q of [-1, 1]) { X.fillStyle = WHITE; X.beginPath(); X.ellipse(ex + q * r * 0.25, ey, r * 0.2, r * (shut ? 0.03 : 0.22), 0, 0, TAU); X.fill(); if (!shut) { X.fillStyle = INK; disc(ex + r * (q * 0.25 + lx * 0.08), ey + r * ly * 0.08, r * 0.115); } } }
+      if (k) Pal.draw(k, X0, Y0, r * (1 + 0.08 * p), { t, lx, ly, wake: p });
+      else Pal.draw(who, X0, Y0, r, { t, body: INK, ink: INK, lx, ly, wake: p }); // nobody yet: two eyes in the dark
       tileName(x, y, L.w1, 'Characters', (n + 1) + ' of ' + CAST.length, canGet() ? 'New one' : '', on(bg));
     });
   }
