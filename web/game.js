@@ -29,7 +29,7 @@ const PALS = {
   puff: { name: 'Puff', say: 'Fill up on coins, then burst', cost: 750 },
   mix: { name: 'Mix', say: 'Move at danger, your tongue grabs it', cost: 1050 },
   wisp: { name: 'Wisp', say: 'Your ghost follows and strikes', cost: 1400 },
-  kit: { name: 'Kit', say: 'Draw a circle around danger', cost: 1800 },
+  kit: { name: 'Kit', say: 'Curl around danger to tie it up', cost: 1800 },
 };
 /* The friends of 1.1 and 1.2 that are gone, and what they cost: whoever has one gets the coins back. */
 const GONE = { tug: 40, chip: 160, nut: 250, trey: 300, bub: 370, hoot: 700, penny: 800, dawn: 1000 };
@@ -62,7 +62,7 @@ class Drift {
     this.seen = []; this.past = []; this.kinds = []; this.next = {}; this.ate = 0; this.eatT = 0; this.cracks = []; this.feedT = 0; this.offerT = 0; this.giftT = 0; this.quiet = 0; this.icy = 0; this.starT = teach ? 3 : 1.5; this.won = 0; this.last = null;
     this.did = {}; this.pal = pal; this.demo = demo; this.knows = knows; this.coins = 0; this.rowT = 0; this.rowN = 0;
     /* pw: how full the trick is, 0..1. act: seconds it still works. hide: in the shell. path: where you have been. */
-    this.pw = { nib: 0, puff: 0 }[pal] === 0 ? 0 : 1; this.act = 0; this.hide = false; this.still = 0; this.path = []; this.echo = null; this.v = 0; this.dir = 0; this.tongue = null; this.loop = null;
+    this.pw = { nib: 0, puff: 0 }[pal] === 0 ? 0 : 1; this.act = 0; this.hide = false; this.still = 0; this.path = []; this.echo = null; this.v = 0; this.dir = 0; this.tongue = null; this.loop = null; this.ready = this.pw >= 1; this.rest = null;
     this.les = lesson ? { n: -1, got: 0, of: 0, t: 0, done: 0.01, next: 0, spot: null, oops: 0 } : null;
   }
   rnd(a, b) { return a + Math.random() * (b - a); }
@@ -72,7 +72,7 @@ class Drift {
   move(dx, dy) { if (this.over) return; const p = this.p; p.x = clamp(p.x + dx, 10, this.W - 10); p.y = clamp(p.y + dy, 60, this.H - 10); if (this.twin) { this.twin.x = this.W - p.x; this.twin.y = p.y; } }
 
   /* Coins: kept for ever, they unlock characters. */
-  coin(n) { this.coins += n; if (this.pal === 'puff' && this.pw < 1) this.pw = Math.min(1, this.pw + n / 9); }
+  coin(n) { this.coins += n; if (this.pal === 'puff' && this.pw < 1) this.pw = Math.min(1, this.pw + n / 13); }
   /* A row of small coins along a curve: one sweep of the finger takes them all. */
   row() {
     const { W, H, p } = this, n = 6, id = ++this.rowN, side = p.x < W / 2 ? 1 : -1, y = clamp(p.y + this.rnd(-160, 160), 170, H - 130), bend = this.rnd(-70, 70), gap = Math.min(40, W * 0.09), x = W / 2 + side * W * 0.04;
@@ -125,7 +125,7 @@ class Drift {
     const { W, H, p, M } = this, h = this.heat, g = this.gapT(), v = this.speed(), soft = this.wave.n <= 2 ? 1.25 : 1;
     if (kind === 'rain') { this.shoot(0, v * this.rnd(0.85, 1.2), 0.32); return g * soft; }
     if (kind === 'sides') { this.shoot(Math.random() < 0.5 ? 1 : 3, v * this.rnd(0.85, 1.15), 0.34); return g * soft; }
-    if (kind === 'swim') { this.shoot(this.one([0, 1, 3]), v * 0.82, 0.25, 7, { swim: this.rnd(0, 6.28) }); return g * 1.35; }
+    if (kind === 'swim') { this.shoot(this.one([0, 1, 3]), v * 0.82, 0.25, 7, { swim: this.rnd(0, 6.28) }); return g * 1.65; }
     if (kind === 'cross') { // straight lanes, two at a time, now across (from the side further from you), now down
       this.flip = !this.flip; const back = p.x < W / 2, c = (this.flip ? p.y : p.x) + this.rnd(-70, 70);
       for (const o of [-45, 45]) { const u = c + o; if (this.flip) this.dart(back ? W + 12 : -12, clamp(u, 70, H - 15), back ? Math.PI : 0, v * 0.95, 7); else this.dart(clamp(u, 15, W - 15), -12, Math.PI / 2, v * 0.95, 7); } return g * 2.1; }
@@ -218,24 +218,35 @@ class Drift {
 
   /* ---- the trick of your character. Never a button: it reads how you move ---- */
   trick(dt, d_) {
-    const { p, pal, W } = this; if (!pal) return; const T = this.t, P = this.path, l = P[P.length - 1]; this.act = Math.max(0, this.act - dt);
-    if (!l || T - l.t > 0.016) P.push({ x: p.x, y: p.y, t: T }); while (P.length && T - P[0].t > (pal === 'kit' ? 2.3 : 1.9)) P.shift();
+    const { p, pal, W } = this; if (!pal) return; let P = this.path; const T = this.t, l = P[P.length - 1]; this.act = Math.max(0, this.act - dt);
+    if (!l || T - l.t > 0.016) P.push({ x: p.x, y: p.y, t: T }); while (P.length && T - P[0].t > 1.9) P.shift();
     let q = P[0] || p; for (let i = P.length - 1; i >= 0; i--) if (T - P[i].t > 0.09) { q = P[i]; break; } const mx = p.x - q.x, my = p.y - q.y, far = Math.hypot(mx, my); this.v = q.t < T ? far / (T - q.t) : 0; if (far > 4) this.dir = Math.atan2(my, mx);
     const say = (k, x, y, more) => this.ev.push({ k: 'trick', pal, x, y, ...more }), seen = o => !o.gone && !o.done, fill = s => { this.pw = Math.min(1, this.pw + dt / s); };
-    if (pal === 'zip') { if (this.act <= 0) fill(2.6); if (this.pw >= 1 && this.v > 620 && far > 50) { this.pw = 0; this.act = 0.38; say('leap', p.x, p.y); } }
-    if (pal === 'tank') { this.still = far < 5 ? this.still + dt : 0; if (!this.hide) { fill(3.2); if (this.still > 0.22 && this.pw > 0.45 && !this.safe) { this.hide = true; say('hide', p.x, p.y); } } else { this.pw = Math.max(0, this.pw - dt / 1.5); if (far > 9 || this.pw <= 0) { this.hide = false; this.grace = Math.max(this.grace, 0.12); } } }
-    if (pal === 'lull') for (const d of this.darts) if (d.in && !d.gone && !this.safe) { let on = false; for (let i = 0; i < P.length - 7; i += 2) if (Math.hypot(P[i].x - p.x, P[i].y - p.y) > 42 && Math.abs(P[i].x - d.x) < 17 && Math.abs(P[i].y - d.y) < 17) { on = true; break; }
-      if (on && !d.stuck) say('stick', d.x, d.y); if (on || d.stuck) { d.stuck = (d.stuck || 0) + dt; d.x -= d.vx * d_ * 0.8; d.y -= d.vy * d_ * 0.8; if (d.stuck > 0.4) this.kill(d, 'pal', 3); } } // what melts cannot hurt you
-    if (pal === 'puff' && this.pw >= 1) { this.pw = 0; this.act = 0.4; this.burst(p.x, p.y, 175); this.grace = Math.max(this.grace, 0.5); say('burst', p.x, p.y, { R: 175 }); }
-    if (pal === 'mix') { fill(1.9); if (this.tongue && (this.tongue.t += dt) > 0.26) this.tongue = null;
-      if (this.pw >= 1 && this.v > 45 && !this.safe) { let b = null, D = 140; for (const o of [...this.darts, ...this.booms]) if (seen(o) && (o.in || o.R)) { const dx = o.x - p.x, dy = o.y - p.y, e = Math.hypot(dx, dy), a = Math.atan2(dy, dx) - this.dir; if (e < D && Math.cos(a) > 0.72) { D = e; b = o; } } if (b) { this.pw = 0; this.tongue = { x: b.x, y: b.y, t: 0 }; this.kill(b, 'pal', 15); say('tongue', b.x, b.y); } } }
+    /* Zip: a flick, not a dodge. Looked at over 0.05 s, because a flick is over in a tenth of a second. The demos play on a small stage, so less is enough there. Where it lands it stamps the ground free. */
+    if (pal === 'zip') { const was = this.act; let k = P[0] || p; for (let i = P.length - 1; i >= 0; i--) if (T - P[i].t > 0.05) { k = P[i]; break; } const v = Math.hypot(p.x - k.x, p.y - k.y) / Math.max(0.05, T - k.t);
+      if (was <= 0) fill(2.6); if (this.pw >= 1 && v > (this.demo ? 550 : 1300) && far > (this.demo ? 35 : 70) && !this.safe) { this.pw = 0; this.act = 0.4; this.air = 1; say('leap', p.x, p.y); }
+      if (this.air && this.act <= 0) { this.air = 0; this.grace = Math.max(this.grace, 0.35); for (const d of this.darts) if (Math.hypot(d.x - p.x, d.y - p.y) < 80) this.kill(d, 'pal', 10); } }
+    /* Tank: rest is the middle of a trembling finger, spot is where it hid. The shell only wears out while danger is near, so resting costs nothing. */
+    if (pal === 'tank') { const c = this.rest || (this.rest = { x: p.x, y: p.y }), k = Math.min(1, dt / 0.07); c.x += (p.x - c.x) * k; c.y += (p.y - c.y) * k; this.still = Math.hypot(p.x - c.x, p.y - c.y) < 4.5 ? this.still + dt : 0;
+      const near = this.hide && (this.darts.some(d => d.in && Math.abs(d.x - p.x) < 130 && Math.abs(d.y - p.y) < 130) || this.walls.some(w => Math.abs(w.y - p.y) < 90) || this.booms.some(b => !b.done && Math.hypot(b.x - p.x, b.y - p.y) < b.R + 20));
+      if (!this.hide) { fill(3.2); if (this.still > 0.15 && this.pw > 0.45 && !this.safe) { this.hide = true; this.spot = { x: p.x, y: p.y }; say('hide', p.x, p.y); } } else { if (near) this.pw = Math.max(0, this.pw - dt / 1.5); else fill(3.2); if (Math.hypot(p.x - this.spot.x, p.y - this.spot.y) > 13 || this.pw <= 0 || this.safe) { this.hide = false; this.still = 0; this.grace = Math.max(this.grace, 0.25); } } }
+    /* Lull: what runs into the trail cuts it off there, so you have to keep drawing it. */
+    if (pal === 'lull') for (const d of this.darts) if (d.in && !d.gone && !this.safe) { if (!d.stuck) { for (let i = 0; i < P.length - 7; i++) if (Math.abs(P[i].x - d.x) < 17 && Math.abs(P[i].y - d.y) < 17 && Math.hypot(P[i].x - p.x, P[i].y - p.y) > 42) { d.stuck = 0.001; say('stick', d.x, d.y); this.path = P = P.slice(i + 1); break; } }
+      if (d.stuck) { d.stuck += dt; d.x -= d.vx * d_ * 0.8; d.y -= d.vy * d_ * 0.8; if (d.stuck > 0.4) this.kill(d, 'pal', 5); } } // what melts cannot hurt you
+    /* Puff: once full it waits for danger to come close, so no burst goes to waste. */
+    if (pal === 'puff' && this.pw >= 1 && !this.safe && (this.darts.some(d => d.in && !d.gone && Math.hypot(d.x - p.x, d.y - p.y) < 80) || this.booms.some(b => seen(b) && b.T - b.t < 0.25 && Math.hypot(b.x - p.x, b.y - p.y) < b.R + 12) || this.walls.some(w => Math.abs(w.y - p.y) < 34 && Math.abs(p.x - w.gap) > w.gw / 2 - 10))) { this.pw = 0; this.act = 0.4; this.burst(p.x, p.y, 175); this.grace = Math.max(this.grace, 0.5); say('burst', p.x, p.y, { R: 175 }); }
+    /* Mix: the thing you move at, not just the nearest: being off the line counts as being further away. */
+    if (pal === 'mix') { fill(2.1); if (this.tongue && (this.tongue.t += dt) > 0.26) this.tongue = null;
+      if (this.pw >= 1 && this.v > (this.demo ? 60 : 110) && far > (this.demo ? 5 : 9) && !this.safe) { let b = null, D = 140; for (const o of [...this.darts, ...this.booms]) if (seen(o) && (o.in || o.R)) { const dx = o.x - p.x, dy = o.y - p.y, e = Math.hypot(dx, dy), c = Math.cos(Math.atan2(dy, dx) - this.dir), z = e * (1 + (1 - c) * 2.5); if (e < 140 && c > 0.8 && z < D) { D = z; b = o; } } if (b) { this.pw = 0; this.tongue = { x: b.x, y: b.y, t: 0 }; this.kill(b, 'pal', 15); this.grace = Math.max(this.grace, 0.3); say('tongue', b.x, b.y); } } }
     if (pal === 'wisp') { let e = null; for (const o of P) if (T - o.t > 1) e = o; else break; this.echo = e && { x: e.x, y: e.y }; if (e) { for (const d of this.darts) if (d.in && !d.gone && !this.safe && Math.hypot(d.x - e.x, d.y - e.y) < d.r + 15) { this.kill(d, 'pal', 10); say('echo', d.x, d.y); } for (const b of this.booms) if (seen(b) && T - b.at > 0.25 && Math.hypot(b.x - e.x, b.y - e.y) < b.R * 0.4) { this.kill(b, 'pal', 15); say('echo', b.x, b.y); } } }
-    if (pal === 'kit') { fill(1); if (this.loop && (this.loop.t += dt) > 0.45) this.loop = null;
-      if (this.pw >= 1) for (let i = P.length - 14; i >= 0 && T - P[i].t < 2.2; i--) if (Math.hypot(P[i].x - p.x, P[i].y - p.y) < 24) { const Q = P.slice(i); let A = 0; Q.forEach((a, j) => { const b = Q[(j + 1) % Q.length]; A += a.x * b.y - b.x * a.y; }); if (Math.abs(A) / 2 < 2600) continue;
-        const cx = Q.reduce((a, b) => a + b.x, 0) / Q.length, cy = Q.reduce((a, b) => a + b.y, 0) / Q.length; for (let a = 0; a < Q.length; a++) { const x = Q[a].x - cx, y = Q[a].y - cy, l = Math.hypot(x, y) || 1, z = 1 + 42 / l; Q[a] = { x: cx + x * z, y: cy + y * z }; } // the catch is a little wider than what you drew
-        const inside = o => { let c = false; for (let a = 0, b = Q.length - 1; a < Q.length; b = a++) if ((Q[a].y > o.y) !== (Q[b].y > o.y) && o.x < (Q[b].x - Q[a].x) * (o.y - Q[a].y) / (Q[b].y - Q[a].y) + Q[a].x) c = !c; return c; };
-        const got = [...this.darts.filter(d => d.in), ...this.booms].filter(o => seen(o) && inside(o)); for (const o of got) this.kill(o, 'pal', 15); for (const c of this.stars) if (inside(c)) { c.x = p.x; c.y = p.y; } this.pw = 0; this.loop = { Q, t: 0 }; this.grace = Math.max(this.grace, 0.5); if (got.length) say('loop', p.x, p.y, { R: 60 }); this.path = []; break; } }
+    /* Kit: how far you have gone round each thing near you (sw), seen from that thing. Flying past you it does half a turn by itself, so curl in behind it, or draw a whole circle: a good half turn ties it up, and with it all that is close. */
+    if (pal === 'kit') { fill(1); if (this.loop && (this.loop.t += dt) > 0.45) this.loop = null; let c = null;
+      for (const o of [...this.darts, ...this.booms]) if (seen(o) && (o.in || o.R)) { const x = p.x - o.x, y = p.y - o.y, D = Math.hypot(x, y); if (D > 160) { o.wa = null; continue; } const a = Math.atan2(y, x); if (o.wa == null) o.sw = 0; else { const e = a - o.wa; o.sw += e - Math.round(e / 6.283185307) * 6.283185307; } o.wa = a; if (Math.abs(o.sw) > 3.05 && this.pw >= 1 && !this.safe && !c) c = o; }
+      if (c) { const R = this.demo ? 75 : 105, Q = Array.from({ length: 48 }, (_, i) => ({ x: c.x + Math.cos(i * 0.1309) * R, y: c.y + Math.sin(i * 0.1309) * R })); let n = 0; for (const o of [...this.darts, ...this.booms]) if (seen(o) && (o.in || o.R) && Math.hypot(o.x - c.x, o.y - c.y) < R) { this.kill(o, 'pal', 15); n++; }
+        this.pw = 0; this.loop = { Q, t: 0 }; this.grace = Math.max(this.grace, 0.7); this.coin(n); say('loop', c.x, c.y, { R, n }); } }
+    const full = this.pw >= 1; if (full && !this.ready && pal !== 'lull' && pal !== 'wisp') this.ev.push({ k: 'full', pal, x: p.x, y: p.y }); this.ready = full; // once each time it fills up
   }
+  bite(o) { this.pw = 0; this.act = 0.35; this.grace = Math.max(this.grace, 0.45); this.kill(o, 'pal', 20); this.ev.push({ k: 'trick', pal: 'nib', x: o.gw ? this.p.x : o.x, y: o.y }); }
   burst(x, y, R) { for (const d of this.darts) if (Math.hypot(d.x - x, d.y - y) < R) this.kill(d, 'pal', 8); for (const b of this.booms) if (!b.done && Math.hypot(b.x - x, b.y - y) < R) this.kill(b, 'pal', 15); for (const w of this.walls) if (Math.abs(w.y - y) < R * 0.7) this.kill(w, 'pal', 5); }
 
   /* ---- one moment ---- */
@@ -252,7 +263,7 @@ class Drift {
     if (this.giftT > 0) { this.giftT -= dt; if (this.giftT <= 0 && !this.orbs.length && !this.wave.breath) this.offer(true); }
     for (const o of this.orbs) o.t += dt; const o = this.orbs.find(o => o.t > 0.15 && Math.hypot(o.x - p.x, o.y - p.y) < 38); if (o) { this.take(o); return; } if (this.orbs.length && this.orbs[0].t > this.orbs[0].life) this.orbs = [];
     if (on.ribbon > 0) { const l = this.trail[this.trail.length - 1]; if (!l || Math.hypot(l.x - p.x, l.y - p.y) > 3) this.trail.push({ x: p.x, y: p.y, t: T }); while (this.trail.length && T - this.trail[0].t > 1.5) this.trail.shift(); } else if (this.trail.length) this.trail.splice(0, 6);
-    const cut = on.ribbon > 0 ? this.trail.slice(0, -5) : []; let by = null; const hit = o => { if (this.grace > 0 || safe || this.hide || (this.pal === 'zip' && this.act > 0)) return; if (this.pal === 'nib' && this.pw >= 1) { this.pw = 0; this.act = 0.35; this.grace = 0.45; this.kill(o, 'pal', 20); this.ev.push({ k: 'trick', pal: 'nib', x: p.x, y: p.y }); return; } by = by || o; };
+    const cut = on.ribbon > 0 ? this.trail.slice(0, -5) : []; let by = null; const hit = o => { if (this.grace > 0 || safe || this.hide || (this.pal === 'zip' && this.act > 0)) return; if (this.pal === 'nib' && this.pw >= 1) return this.bite(o); by = by || o; };
     if (ice) { this.icy -= dt; if (this.icy < 0 && on.ice > 0.8 && !this.demo && !this.darts.length && !this.walls.length) on.ice = 0.8; } // all broken: no waiting
     /* ice: a break runs on to what is near */
     if (this.cracks.length) { const now = []; this.cracks = this.cracks.filter(c => (c.t -= dt) > 0 || (now.push(c), false)); for (const c of now) { for (const d of this.darts) if (Math.hypot(d.x - c.x, d.y - c.y) < 80) this.kill(d, 'ice'); for (const b of this.booms) if (!b.done && Math.hypot(b.x - c.x, b.y - c.y) < 80) this.kill(b, 'ice'); for (const w of this.walls) if (Math.abs(w.y - c.y) < 60) this.kill(w, 'ice', 6); } }
@@ -274,7 +285,7 @@ class Drift {
       if (twin && Math.hypot(d.x - twin.x, d.y - twin.y) < d.r + 15) { this.kill(d, 'mirror', 12); continue; }
       if (cut.some(q => Math.abs(q.x - d.x) < 20 && Math.hypot(q.x - d.x, q.y - d.y) < d.r + 11)) { this.kill(d, 'ribbon'); continue; }
       if (this.hide && D < d.r + 21) { const a = Math.atan2(d.y - p.y, d.x - p.x); d.a = a; d.vx = Math.cos(a) * d.s; d.vy = Math.sin(a) * d.s; d.swim = null; d.near = true; if (!d.off) { d.off = 1; this.add(5); this.ev.push({ k: 'bounce', x: d.x, y: d.y }); } continue; }
-      if (D < d.r + this.r - 3) { if (!d.miss && !d.stuck) hit(d); } else if (!d.near && D < d.r + (space ? 50 : this.r + 16)) { d.near = true; if (!safe || space) { this.near++; this.add(5); this.ev.push({ k: 'near', x: d.x, y: d.y, a: Math.atan2(d.y - p.y, d.x - p.x) }); if (this.pal === 'nib') this.pw = Math.min(1, this.pw + 0.17); } }
+      if (D < d.r + this.r - 3) { if (!d.miss && !d.stuck) hit(d); } else if (!d.near && D < d.r + (space ? 50 : this.r + 16)) { d.near = true; if (!safe || space) { this.near++; this.add(5); this.ev.push({ k: 'near', x: d.x, y: d.y, a: Math.atan2(d.y - p.y, d.x - p.x) }); if (this.pal === 'nib') { if (this.pw >= 1 && !safe) this.bite(d); else this.pw = Math.min(1, this.pw + 0.25); } } }
     }
     if (on.tiny > 0) this.add(5 * (this.near - near0)); // close passes count double
     this.darts = this.darts.filter(d => !d.gone && !(d.x < -40 && d.vx <= 0 || d.x > W + 40 && d.vx >= 0 || d.y < -40 && d.vy <= 0 || d.y > H + 40 && d.vy >= 0));

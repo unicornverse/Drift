@@ -28,4 +28,4 @@ const S = Object.assign({ runs: 0, orbs: 0, use: {}, fresh: null, coins: 0, pals
   for (const k of ['music', 'sound', 'buzz']) S[k] = S[k] !== false; S.taught = !!S.taught; S.school = S.school === undefined ? S.taught : !!S.school; S.coins = Math.floor(num(S.coins)); S.pals = Array.isArray(S.pals) ? S.pals : []; S.met = obj(S.met); S.quest = obj(S.quest); if (typeof S.fresh !== 'string') S.fresh = null;
 }
 const keep = () => store.set('full', S), bestOf = m => (S.scores[m][0] || { s: 0 }).s;
-const buzz = k => { if (!S.buzz) return; try { if (window.Native) Native.buzz(k); else if (navigator.vibrate) navigator.vibrate({ tick: 7, chain: 14, soft: 22, big: [20, 30, 20, 30, 70], hit: [45, 30, 80] }[k]); } catch (e) {} };
+const buzz = k => { if (!S.buzz) return; try { if (window.Native) Native.buzz(k); else if (navigator.vibrate) navigator.vibrate({ tick: 7, chain: 14, soft: 22, big: [20, 30, 20, 30, 70], hit: [45, 30, 80], leap: [8, 40, 16], bite: [16, 30, 26], shell: 18, melt: 5, burst: [40, 20, 20, 20, 10], tongue: [6, 25, 14], ghost: 8, tie: [6, 20, 6, 20, 6, 20, 24] }[k]); } catch (e) {} };

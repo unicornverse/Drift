@@ -63,7 +63,8 @@ const Game = {
       case 'boom': this.shake = Math.max(this.shake, 0.45); Snd.fx('boom'); buzz('soft'); break;
       case 'fan': Snd.fx('fan'); break; case 'wave': Snd.fx('wave', e.n); break; case 'offer': if (S.fresh && S.fresh !== g.first) { S.fresh = null; keep(); } Snd.fx('offer'); break;
       case 'orb': { const k = e.orb, n = (S.use[k] || 0) + (g.used[k] || 0); this.pop = 1; this.punch = 1; this.slow = 0.14; this.say(ORBS[k].name, n <= 4 ? ORBS[k].say : e.both ? 'Both at once' : ''); Snd.fx('orb', k); if (e.both) Snd.fx('both'); buzz('big'); if (k === 'blast') this.shake = 1; if (ORBS[k].d) this.flood(e.x, e.y, k, k === 'ice' ? 0.95 : 0.7); break; }
-      case 'trick': this.pop = 1; Snd.fx({ zip: 'fan', nib: 'saved', tank: 'tap', puff: 'boom', mix: 'fan', kit: 'both' }[e.pal] || 'near', 3); buzz(e.pal === 'lull' || e.pal === 'wisp' ? 'tick' : 'chain'); if (e.pal === 'puff') this.shake = 0.6; break;
+      case 'trick': this.pop = 1; Snd.fx('trick', e.pal); buzz({ zip: 'leap', nib: 'bite', tank: 'shell', lull: 'melt', puff: 'burst', mix: 'tongue', wisp: 'ghost', kit: 'tie' }[e.pal]); if (e.pal === 'puff') this.shake = 0.6; break;
+      case 'full': Snd.fx('trickReady', e.pal); break;
       case 'bounce': Snd.fx('warn'); buzz('tick'); break;
       case 'bolt': Snd.fx('bolt'); break;
       case 'beat': Snd.fx('beat', e.n); buzz('tick'); break;
