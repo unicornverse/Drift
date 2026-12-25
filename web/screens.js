@@ -18,7 +18,7 @@ const UI = (() => {
   // ---------- the grid every screen shares ----------
   const u = () => clamp(Math.min(V.W / 412, V.H / 892), 0.8, 1.5), M = () => clamp(V.W * 0.06, 20, 48), z = n => Math.max(13, n * u());
   const col = () => inn ? Game.col() : colWas, head = () => V.top + M() * 0.7 + 26 * u(), floor = () => V.H - V.bottom - M() * 0.8, backR = () => 24 * u();
-  const uses = k => S.use[k] || 0, lvl = k => LEVELS.filter(n => uses(k) >= n).length, have = k => S.orbs >= ORBS[k].need;
+  const uses = k => S.use[k] || 0, have = k => S.orbs >= ORBS[k].need;
 
   // ---------- text, buttons, motion ----------
   const note = (kind, id, x, y, w, h, a) => { const m = X.getTransform(), k = 1 / V.D; log.push({ kind, id, x: (x * m.a + m.e) * k, y: (y * m.d + m.f) * k, w: w * m.a * k, h: h * m.d * k, a, inn, screen: cur }); };
@@ -153,14 +153,6 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     pal.turn = d => { const i = CAST.indexOf(k); pick = CAST[(i + d + CAST.length) % CAST.length]; pickT = 0; gotT = 9; pal.dir = d; Snd.fx('slide'); buzz('tick'); };
     hit('back', m + backR(), head(), backR() * 2 + 12, backR() * 2 + 12, () => api.back());
   }
-  /** The first times you are in a universe where you must do something: a dotted way to what you should do. Under all danger. */
-  function guide(g, key, L) {
-    if (g.les || g.over) return; const k = key; if (!['gold', 'giant', 'ice', 'reverse', 'mirror', 'ribbon'].includes(k) || !(g.on[k] > 1) || (S.use[k] || 0) + (g.used[k] || 0) > 3 || (g.did[k] || 0) >= 2) return;
-    const from = k === 'mirror' ? g.twin : g.p; if (!from) return; let b = null, D = 1e9; for (const d of g.darts) if (d.in && !d.gone && !(d.drift > 0)) { const e = Math.hypot(d.x - from.x, d.y - from.y); if (e < D) { D = e; b = d; } } if (!b || D < 30) return; X.save(); X.strokeStyle = L.you || WHITE; X.lineCap = 'round'; X.lineWidth = 4; X.setLineDash([1, 11]); X.lineDashOffset = -V.t * 40;
-    if (k === 'ribbon') { const ax = b.x + Math.cos(b.a) * 62, ay = b.y + Math.sin(b.a) * 62, s = Math.sign((from.x - ax) * -Math.sin(b.a) + (from.y - ay) * Math.cos(b.a)) || 1, ex = ax + Math.sin(b.a) * 80 * s, ey = ay - Math.cos(b.a) * 80 * s; X.beginPath(); X.moveTo(from.x, from.y); X.quadraticCurveTo(ax - Math.sin(b.a) * 30 * s, ay + Math.cos(b.a) * 30 * s, ex, ey); X.stroke(); X.setLineDash([]); ring(ex, ey, 9 + 2 * Math.sin(V.t * 6), 4); }
-    else { X.beginPath(); X.moveTo(from.x, from.y); X.lineTo(b.x, b.y); X.stroke(); X.setLineDash([]); ring(b.x, b.y, b.r + 15 + 2.5 * Math.sin(V.t * 6), 4); } X.restore();
-  }
-
   // ---------- the practice: big words on the field, under all danger ----------
   function lesson(g) {
     const L = g.les, f = field(), n = L.n, q = LESSONS[Math.min(n, 3)]; if (n < 0 || n > 3) return; const y = Math.max(V.top + 118 * u(), V.H * 0.19), max = V.W - M() * 2, good = L.done > 0, bad = L.oops > 0, s = good ? ['Good', 'Nice', 'Lovely', 'Yes'][n] : bad ? 'Ouch' : q.say, sub = good ? '' : bad ? 'Stay away from black' : q.sub, k = calm ? 1 : spring(clamp((good ? 1 - L.done : bad ? 1.6 - L.oops : L.t) / 0.3, 0, 1)), px = size(q.say, 54 * u(), max);
@@ -266,7 +258,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     // erase: quiet, and only on the second tap
     if (inn) { erase = Math.max(0, erase - dt); erased = Math.max(0, erased - dt); } const e2 = at(3.6), s = erased > 0 ? 'All erased' : erase > 0 ? 'Tap again to erase' : 'Erase scores and progress', yy = ey + e2.y; X.save(); X.globalAlpha *= e2.a; block(0, yy, W, eh + V.bottom + 40, INK); if (erase > 0) block(0, yy, W * erase / 3.2, eh + V.bottom + 40, '#c4281a');
     held('erase', W / 2, yy + eh / 2, () => T(s, m, yy + eh / 2, size(s, z(15), W - m * 2), WHITE, erase > 0 || erased > 0 ? 1 : 0.8, 'left')); X.restore();
-    hit('erase', W / 2, ey + eh / 2, W, eh, () => { if (erased > 0) return; if (erase > 0) { erase = 0; erased = 2.4; Object.assign(S, { runs: 0, orbs: 0, use: {}, fresh: null, scores: { easy: [], medium: [], hard: [] }, taught: false, school: false, coins: 0, pals: [], pal: null, met: {}, quest: {} }); keep(); Snd.fx('toggle', false); buzz('soft'); } else { erase = 3.2; tap(); } });
+    hit('erase', W / 2, ey + eh / 2, W, eh, () => { if (erased > 0) return; if (erase > 0) { erase = 0; erased = 2.4; Object.assign(S, { runs: 0, orbs: 0, use: {}, fresh: null, scores: { easy: [], medium: [], hard: [] }, taught: false, school: false, coins: 0, pals: [], pal: null, places: [], place: null, magnet: 0, met: {} }); keep(); Snd.fx('toggle', false); buzz('soft'); } else { erase = 3.2; tap(); } });
   }
 
   const ghost = () => ({ p: { x: V.W / 2, y: V.H / 2 }, on: {}, full: {}, t: V.t, darts: [], walls: [], booms: [], stars: [], orbs: [], trail: [], twin: null, shield: 0, grace: 0, mult: 1, used: {}, ev: [] });
@@ -306,12 +298,12 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
     const D = det, W = V.W, H = V.H, m = M(); if (inn) D.t += dt; if (D.close) { D.o -= dt / 0.3; if (D.o <= 0) { det = null; return; } } else D.o = Math.min(1, D.o + dt / 0.48); if (inn) hits = [];
     const cell = cells()[KEYS.indexOf(D.k)], ox = D.close ? cell.x : D.x, oy = D.close ? cell.y : D.y, r0 = D.close ? cell.r : D.r, k = D.close ? 1 - ease(1 - D.o) : ease(D.o), far = Math.hypot(Math.max(ox, W - ox), Math.max(oy, H - oy)) + 10, back = key => { const L = look(key); X.fillStyle = L.bg || col(); X.fillRect(0, 0, W, H); X.save(); if (key === 'space') { X.translate(W, 0); X.scale(-1.24, 1.24); } if (key === 'beam') X.scale(1.36, 1.36); /* keeps the moon and the lighthouse away from the words */ Uni.back(key, col(), V.t, ghost()); X.restore(); };
     X.save(); if (D.under && D.o < 1 && !D.close) { back(D.under); } X.beginPath(); X.arc(ox, oy, lerp(r0, far, k), 0, TAU); X.clip(); back(D.k);
-    const L = look(D.k), bg = L.bg || col(), big = L.ink && contrast(L.ink, bg) >= 2.9 ? L.ink : say3(bg), O = ORBS[D.k], U = u(), top = head() + backR(), n = uses(D.k), lv = lvl(D.k), ps = z(20), said = lines(O.say, ps, W - m * 2), lh = ps * 1.28, name = size(O.name, 92 * U, W - m * 2 - 112 * U), ny = top + 20 * U + 92 * U * 0.42, sy = ny + 92 * U * 0.42 + 28 * U, fh = 56 * U, py = V.H - V.bottom - fh / 2, y0 = sy + lh * (said.length - 0.5) + 12 * U, y1 = py - fh / 2 - 8 * U;
+    const L = look(D.k), bg = L.bg || col(), big = L.ink && contrast(L.ink, bg) >= 2.9 ? L.ink : say3(bg), O = ORBS[D.k], U = u(), top = head() + backR(), n = uses(D.k), ps = z(20), said = lines(O.say, ps, W - m * 2), lh = ps * 1.28, name = size(O.name, 92 * U, W - m * 2 - 112 * U), ny = top + 20 * U + 92 * U * 0.42, sy = ny + 92 * U * 0.42 + 28 * U, fh = 56 * U, py = V.H - V.bottom - fh / 2, y0 = sy + lh * (said.length - 0.5) + 12 * U, y1 = py - fh / 2 - 8 * U;
     const s = i => D.close ? { a: clamp(D.o * 2 - 1, 0, 1), k: 1, y: 0 } : (v => ({ a: clamp(v * 2, 0, 1), k: calm ? 1 : spring(v), y: calm ? 0 : (1 - spring(v)) * 24 }))(clamp((D.t - 0.08 - i * 0.045) / 0.3, 0, 1));
     if (inn && !D.close && k > 0.5) scene('orb', D.k, y0, y1, O.d ? D.k : null, bg, dt, clamp(D.t * 3 - 0.6, 0, 1));
     let e = s(1); T(O.name, m - name * 0.05, ny + e.y, name, big, e.a, 'left'); e = s(2); said.forEach((v, i) => T(v, m, sy + lh * i + e.y, ps, big, e.a, 'left'));
     // how often you took it: three steps, each makes it last longer
-    e = s(3); X.globalAlpha = e.a; block(0, py - fh / 2 + e.y, W, fh + V.bottom + 40, INK); X.globalAlpha = 1; const more = lv < 3 ? LEVELS[lv] - n : 0; T(lv ? 'Level ' + lv : n ? 'Used ' + n + (n === 1 ? ' time' : ' times') : 'Not used yet', m, py + e.y, z(16), WHITE, e.a, 'left'); T(more ? more + ' more: lasts longer' : 'Lasts longest', W - m, py + e.y, z(14), WHITE, e.a * 0.8, 'right');
+    e = s(3); X.globalAlpha = e.a; block(0, py - fh / 2 + e.y, W, fh + V.bottom + 40, INK); X.globalAlpha = 1; T(n ? 'Used ' + n + (n === 1 ? ' time' : ' times') : 'Not used yet', m, py + e.y, z(16), WHITE, e.a, 'left');
     // to the neighbours
     const A = KEYS.filter(have), i = A.indexOf(D.k); if (A.length > 1 && inn && !D.close) steps(ny + 92 * U * 0.1, big, s(2.5).a, d => open(A[(i + d + A.length) % A.length], { x: d < 0 ? 0 : W, y: ny, r: 0 }, d));
     X.restore(); if (D.close && D.o < 0.4) { X.save(); X.globalAlpha *= 1 - D.o / 0.4; orbDisc(D.k, cell.x, cell.y, cell.r); X.restore(); }
@@ -329,7 +321,7 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   const figures = s => once('fig' + s, () => { X.font = face(200); X.textAlign = 'left'; X.textBaseline = 'alphabetic'; let e = 0; const list = [...s].map((ch, i) => { const m = X.measureText(ch), l = -m.actualBoundingBoxLeft / 200, r = m.actualBoundingBoxRight / 200, x = e + (i ? 0.034 - (SIDE_R[s[i - 1]] || 0) : 0) - l - (SIDE_L[ch] || 0); e = x + r; return { ch, x }; }); return { list, w: e - (SIDE_R[s[s.length - 1]] || 0) }; });
   /** What the poster shows under the score. The first one is big: something you just won, or what is nearest. The others are one quiet line each. */
   function wishes(R) {
-    const w = R.rows.map(G => ({ ...G, now: G.t === 'quest' ? !!G.won : G.t === 'pal' ? !!G.ready && G.from < G.of : false, near: G.ready ? 0.5 : G.v / G.of })); if (R.news) w.push({ t: 'news', k: R.news, now: true, near: 9 });
+    const w = R.rows.map(G => ({ ...G, now: G.t === 'quest' ? !!G.won : G.t === 'pal' ? !!G.ready && G.from < G.of : false, near: G.ready ? 0.5 : G.v / G.of })).filter(G => G.t !== 'place'); if (R.news) w.push({ t: 'news', k: R.news, now: true, near: 9 });
     const rank = G => (G.t === 'news' ? 30 : G.t === 'pal' && G.now ? 20 : G.now ? 10 : 0) + G.near; w.sort((a, b) => rank(b) - rank(a)); return w;
   }
   function overL() {
@@ -482,5 +474,5 @@ Object.assign(SIGN, { storm: '#ffe23d', hole: '#2a1a86', beam: '#ffdf85' });
   document.addEventListener('visibilitychange', () => { press = null; if (document.hidden && cur === 'count') go('pause'); });
   const read = { screen: () => cur === 'count' ? 'pause' : cur, view: () => cur, counting: () => cur === 'count', hits: () => hits };
   for (const k in read) Object.defineProperty(api, k, { get: read[k] });
-  return Object.assign(api, { draw, down, move, up, back, go, lesson, guide });
+  return Object.assign(api, { draw, down, move, up, back, go, lesson });
 })();
