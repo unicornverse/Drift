@@ -88,7 +88,7 @@ const Game = {
   share() {
     if (!this.canShare() || !this.result) return; const c = document.createElement('canvas'), W = c.width = 1080, H = c.height = 1350, o = c.getContext('2d'), R = this.result, f = p => { o.font = `700 ${p}px Unb, sans-serif`; }, T = (s, x, y, p, col, al = 'center') => { f(p); o.fillStyle = col; o.textAlign = al; o.textBaseline = 'middle'; o.fillText(s, x, y); };
     o.fillStyle = this.col(); o.fillRect(0, 0, W, H); o.fillStyle = INK; for (let i = 0; i < 15; i++) { const a = i / 15 * TAU + hash(i) * 0.25, r = 420 + hash(i + 3) * 190, x = W / 2 + Math.cos(a) * r, y = 610 + Math.sin(a) * r, s = 15 + hash(i + 7) * 12; o.save(); o.translate(x, y); o.rotate(a + Math.PI + (hash(i + 5) - 0.5) * 0.6); o.beginPath(); o.arc(0, 0, s, -1.76, 1.76); o.lineTo(-s * 5.2, 0); o.closePath(); o.fill(); o.restore(); }
-    const s = String(R.score); let p = 300; f(p); p = Math.min(p, p * 720 / o.measureText(s).width); T(s, W / 2, 610, p, WHITE); T(MODES[R.mode].name + (R.isBest ? ', new best' : ''), W / 2, 610 + p * 0.5 + 60, 38, WHITE); o.fillStyle = WHITE; o.beginPath(); o.arc(110, 1240, 22, 0, TAU); o.fill(); T('Drift', 156, 1243, 64, WHITE, 'left');
+    const s = String(R.score); let p = 300; f(p); p = Math.min(p, p * 720 / o.measureText(s).width); T(s, W / 2, 610, p, WHITE); T(MODES[R.mode].name + (R.isBest ? ', new best' : ''), W / 2, 610 + p * 0.5 + 60, 38, WHITE); logoMark(112, 1240, 36, INK, WHITE, o); T('Drift', 168, 1243, 64, WHITE, 'left');
     try { Native.share(c.toDataURL('image/png').split(',')[1], 'Drift: ' + R.score); } catch (e) {}
   },
 };

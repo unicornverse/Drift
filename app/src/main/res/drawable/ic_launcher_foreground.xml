@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The white dot slipping past black darts. -->
+<!-- A black D. The white dot has drifted into it and left its curved path behind. Built on a unit of 2.6: bowl 9, dot 4, path edges 10 and 26, stem 8. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#0C0C10" android:pathData="M44,40a7,7 0,1 1,-9.500 9.500L10,18Z" />
-    <path android:fillColor="#0C0C10" android:pathData="M69,66a6,6 0,1 1,8 -8L99,87Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M54,54m-11,0a11,11 0,1 1,22 0a11,11 0,1 1,-22 0" />
+    <path android:fillColor="#0C0C10" android:pathData="M32.7,31.3L53.5,31.3A23.4,23.4 0 0 1 53.5,78.1L49.233,78.1A26,26 0 0 0 63.9,54.7L43.1,54.7A67.6,67.6 0 0 1 38.921,78.1L32.7,78.1Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M43.1,54.7A10.4,10.4 0 1 1 63.9,54.7A10.4,10.4 0 1 1 43.1,54.7Z" />
 </vector>
