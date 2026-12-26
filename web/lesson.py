@@ -25,9 +25,11 @@ async def main():
                 await pg.wait_for_function("__d.Game.g.les.oops>1.0",timeout=15000); await pg.wait_for_timeout(150); await shot(pg); held=1; continue
             if a[2] not in seen and a[2]<6: seen.add(a[2]); await pg.wait_for_timeout(700); await shot(pg)
             if a[2]==3 and not await pg.evaluate("__d.Game.g.uses"): # two short taps, as a person does it
-                await pg.wait_for_timeout(500); await pg.mouse.up()
+                await pg.wait_for_timeout(500); await pg.mouse.up(); x,y=W/2,H*.7; await pg.mouse.move(x,y) # the pointer may have left the screen
                 for _ in range(2): await pg.mouse.down(); await pg.wait_for_timeout(50); await pg.mouse.up(); await pg.wait_for_timeout(70)
-                await pg.mouse.down(); print('double tap',await pg.evaluate("[__d.Game.g.uses,__d.Game.g.les.n]")); await shot(pg)
+                await pg.mouse.down(); held+=1
+                if held==2: print('double tap',await pg.evaluate("[__d.Game.g.uses,__d.Game.g.les.n]")); await shot(pg)
+                if held>6: print('  !! the double tap never works'); break
             d=max(1,(a[0]**2+a[1]**2)**.5); k=min(1,14/d); x+=a[0]*k; y+=a[1]*k; await pg.mouse.move(x,y); await pg.wait_for_timeout(16)
         await pg.wait_for_timeout(350); await shot(pg); print('after practice',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les,__d.Game.g.coins,__d.S.school,__d.S.taught]")); await pg.context.close()
         pg=await new({'runs':9,'orbs':20,'taught':True,'coins':330,'pals':['tug','zip','bad'],'pal':'zip','places':['storm','bad'],'magnet':9,'mode':'medium','scores':{'easy':[],'medium':[{'s':18400,'d':1}],'hard':[]}}); st="[__d.S.coins,__d.S.pals.join(),__d.S.pal,JSON.stringify(__d.S.up.fire)]"; print('coins back: 330 + 40 + 100 + 600 + 3500 =',await pg.evaluate(st)); await pg.evaluate("__d.S.coins=230"); await shot(pg)
@@ -39,7 +41,7 @@ async def main():
         for coins,name in [(9,'goal'),(530,'ready')]:
             await pg.evaluate("n=>{const g=__d.Game.g;g.on={};g.bomb=0;g.coins=n;g.score=900;g.shield=0;g.grace=0;g.darts=[];for(let i=0;i<3;i++)g.darts.push({x:g.p.x,y:g.p.y,vx:0,vy:0,a:0,r:9,in:true})}",coins); await pg.wait_for_timeout(2600); await shot(pg); print(name,await pg.evaluate("[__d.UI.view,JSON.stringify(__d.Game.result&&__d.Game.result.rows)]"))
             if name=='goal': await pg.mouse.move(W/2,H*.95); await pg.mouse.down(); await pg.mouse.up(); await pg.wait_for_timeout(800)
-        await tap(pg,'meet'); await shot(pg); print('meet',await pg.evaluate("__d.UI.view")); await tap(pg,'back'); await tap(pg,'settings'); await tap(pg,'how'); print('how',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les]")); r=await pg.evaluate("__d.S.runs"); await tap(pg,'pause'); await tap(pg,'restart'); print('again',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les]")); await tap(pg,'skip'); print('skip',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les]"),'runs unchanged',r==await pg.evaluate("__d.S.runs"))
+        await tap(pg,'meet'); await shot(pg); print('meet',await pg.evaluate("__d.UI.view")); await tap(pg,'back'); await tap(pg,'back'); await tap(pg,'settings'); await tap(pg,'how'); print('how',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les]")); r=await pg.evaluate("__d.S.runs"); await tap(pg,'pause'); await tap(pg,'restart'); print('again',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les]")); await tap(pg,'skip'); print('skip',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les]"),'runs unchanged',r==await pg.evaluate("__d.S.runs"))
         print('ERR',errs[:5]); await b.close(); c=8; I=Image.new('RGB',(c*250,((len(S)+c-1)//c)*(250*H//W+8)),'white')
         for i,f in enumerate(S): I.paste(Image.open(f).convert('RGB').resize((244,244*H//W)),(i%c*250,i//c*(250*H//W+8)))
         I.save(OUT+'.png')
