@@ -208,7 +208,7 @@ class Drift {
     for (const q of m.arms) { const was = q.t < q.T; q.t += d_; const u = q.t - q.T; if (was && u >= 0) this.ev.push({ k: 'armUp', x: q.x, y: m.y, up: q.up }); q.v = u < 0 ? 0 : u < 0.17 ? 1 - Math.pow(1 - u / 0.17, 3) : u < 0.36 ? 1 : Math.max(0, 1 - (u - 0.36) / 0.4); q.done = u > 0.78; } if (m.arms.some(q => q.done)) m.arms = m.arms.filter(q => !q.done);
   }
   /* Does it touch you? */
-  caught() { const m = this.maw, { p, r } = this; if (!m) return null; if (p.y + r - 4 > m.y) return { x: p.x, y: p.y + 14, a: -Math.PI / 2, r: 11, maw: 1 }; for (const q of m.arms) if (q.v > 0.1 && Math.abs(q.x - p.x) < 15 + r - 3 && p.y + r > m.y - q.up * q.v) return { x: q.x, y: p.y + 14, a: -Math.PI / 2, r: 11, maw: 1 }; return null; }
+  caught() { const m = this.maw, { p, r } = this; if (!m) return null; if (p.y + r - 4 > m.y) return { x: p.x, y: p.y + 14, a: -Math.PI / 2, r: 11, maw: 1 }; for (const q of m.arms) if (q.v > 0.1 && Math.abs(q.x - p.x) < 7 + 9 * Math.min(1, Math.max(0, p.y - (m.y - q.up * q.v)) / 70) + r - 3 && p.y + r > m.y - q.up * q.v) return { x: q.x, y: p.y + 14, a: -Math.PI / 2, r: 11, maw: 1 }; return null; }
 
   /* The clock of waves and breaths. d_ is the world's time, which orbs slow or stop. */
   flow(dt, d_) {
