@@ -1,0 +1,168 @@
+package com.jigar.drift
+
+import android.annotation.TargetApi
+import android.content.Context
+import android.media.AudioAttributes
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.SystemClock
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.VibrationEffect.Composition.PRIMITIVE_CLICK
+import android.os.VibrationEffect.Composition.PRIMITIVE_LOW_TICK
+import android.os.VibrationEffect.Composition.PRIMITIVE_QUICK_FALL
+import android.os.VibrationEffect.Composition.PRIMITIVE_QUICK_RISE
+import android.os.VibrationEffect.Composition.PRIMITIVE_SLOW_RISE
+import android.os.VibrationEffect.Composition.PRIMITIVE_THUD
+import android.os.VibrationEffect.Composition.PRIMITIVE_TICK
+import android.os.Vibrator
+
+/**
+ * Everything the player feels. The game says a word ("crash"), this turns it into the best thing the phone can do:
+ * the crisp ready-made touches of newer phones, or a hand-tuned pattern on the others.
+ * It works on its own thread, so the game never waits. A stronger feeling always wins over a weaker one, and small ones never pile up into a buzz.
+ */
+class Haptics(context: Context) {
+    /** One ready-made touch: which, how strong (0..1), and how many milliseconds after the one before. */
+    private class Touch(val id: Int, val scale: Float, val delay: Int = 0)
+
+    /**
+     * rank: a running feeling is only replaced by one of the same or a higher rank.
+     * wave: pairs of milliseconds and strength (0..255), for phones without the ready-made touches.
+     * touches: the same feeling for newer phones, null where the pattern is always the better one.
+     */
+    private class Feel(val rank: Int, val wave: IntArray, val touches: List<Touch>?) {
+        val length: Long get() { var ms = 0; for (i in wave.indices step 2) ms += wave[i]; return ms.toLong() }
+    }
+
+    private val vibrator: Vibrator? = context.getSystemService(Vibrator::class.java)?.takeIf { it.hasVibrator() }
+    private val strengths = vibrator?.hasAmplitudeControl() == true
+    private val handler: Handler? = if (vibrator == null) null else Handler(HandlerThread("haptics").apply { start() }.looper)
+    private val ready = HashMap<String, VibrationEffect>()
+    private var busyUntil = 0L
+    private var busyRank = -1
+    private var lastSmall = 0L
+    private var lastCoin = 0L
+
+    /** Returns at once. Unknown words feel like a light tick. */
+    fun play(word: String) {
+        handler?.post { runCatching { feel(word) } }
+    }
+
+    fun stop() {
+        handler?.post { busyUntil = 0L; runCatching { vibrator?.cancel() } }
+    }
+
+    fun close() {
+        handler?.looper?.quitSafely()
+    }
+
+    private fun feel(word: String) {
+        val now = SystemClock.uptimeMillis()
+        var name = OLD[word] ?: if (word in FEELS) word else "tick"
+        if (name == "coin") { // the first coin of a row is felt, the others are only a breath
+            val row = now - lastCoin < 400
+            if (row && now - lastCoin < 90) return
+            lastCoin = now
+            if (row) name = "coins"
+        }
+        val f = FEELS.getValue(name)
+        if (now < busyUntil && f.rank < busyRank) return
+        if (f.rank == 0) {
+            if (now - lastSmall < 45) return
+            lastSmall = now
+        }
+        val effect = ready.getOrPut(name) { build(name, f) }
+        busyUntil = now + f.length
+        busyRank = f.rank
+        send(effect)
+    }
+
+    private fun send(effect: VibrationEffect) {
+        val v = vibrator ?: return
+        if (Build.VERSION.SDK_INT >= 33) {
+            v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA))
+        } else {
+            @Suppress("DEPRECATION")
+            v.vibrate(effect, GAME)
+        }
+    }
+
+    private fun build(name: String, f: Feel): VibrationEffect {
+        if (Build.VERSION.SDK_INT >= 30 && f.touches != null) compose(f.touches)?.let { return it }
+        if (Build.VERSION.SDK_INT >= 29) when (name) {
+            "tick", "ui", "near" -> return VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+            "chain" -> return VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+        }
+        return pattern(f.wave)
+    }
+
+    /** Null when this phone does not know every one of the touches. */
+    @TargetApi(30)
+    private fun compose(touches: List<Touch>): VibrationEffect? {
+        // two of them came with Android 12: before that their nearest relative is used
+        val ids = IntArray(touches.size) { i ->
+            val id = touches[i].id
+            if (Build.VERSION.SDK_INT >= 31) id else if (id == PRIMITIVE_THUD) PRIMITIVE_CLICK else if (id == PRIMITIVE_LOW_TICK) PRIMITIVE_TICK else id
+        }
+        if (vibrator?.areAllPrimitivesSupported(*ids) != true) return null
+        val c = VibrationEffect.startComposition()
+        touches.forEachIndexed { i, t -> c.addPrimitive(ids[i], t.scale, t.delay) }
+        return c.compose()
+    }
+
+    private fun pattern(wave: IntArray): VibrationEffect {
+        val n = wave.size / 2
+        if (strengths) return VibrationEffect.createWaveform(LongArray(n) { wave[it * 2].toLong() }, IntArray(n) { wave[it * 2 + 1] }, -1)
+        // a phone that only knows on and off: a weaker part becomes a shorter one
+        val times = ArrayList<Long>()
+        times.add(0L) // starts with a pause of nothing, then on, off, on, off
+        for (i in 0 until n) {
+            val ms = wave[i * 2]
+            val on = if (wave[i * 2 + 1] == 0) 0 else (ms * wave[i * 2 + 1] / 255).coerceAtLeast(minOf(ms, 7))
+            times.add(on.toLong())
+            times.add((ms - on).toLong())
+        }
+        return VibrationEffect.createWaveform(times.toLongArray(), -1)
+    }
+
+    private companion object {
+        val GAME: AudioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+
+        val FEELS: Map<String, Feel> = mapOf(
+            // small: at most one every 45 ms, and anything else goes over them
+            "tick" to Feel(0, intArrayOf(8, 90), listOf(Touch(PRIMITIVE_TICK, 0.5f))),
+            "ui" to Feel(0, intArrayOf(7, 70), listOf(Touch(PRIMITIVE_TICK, 0.4f))),
+            "coin" to Feel(0, intArrayOf(7, 80), listOf(Touch(PRIMITIVE_TICK, 0.45f))),
+            "coins" to Feel(0, intArrayOf(5, 40), listOf(Touch(PRIMITIVE_TICK, 0.2f))),
+            "near" to Feel(0, intArrayOf(10, 130), listOf(Touch(PRIMITIVE_TICK, 0.85f))),
+            // it has seen you: two quick taps, like a glance
+            "lock" to Feel(1, intArrayOf(6, 60, 55, 0, 8, 110), listOf(Touch(PRIMITIVE_TICK, 0.3f), Touch(PRIMITIVE_TICK, 0.6f, 55))),
+            "arm" to Feel(1, intArrayOf(12, 40, 60, 0, 12, 60, 45, 0, 14, 90), listOf(Touch(PRIMITIVE_LOW_TICK, 0.4f), Touch(PRIMITIVE_LOW_TICK, 0.6f, 60), Touch(PRIMITIVE_LOW_TICK, 0.9f, 45))),
+            "leap" to Feel(1, intArrayOf(12, 60, 14, 170), listOf(Touch(PRIMITIVE_QUICK_RISE, 0.35f), Touch(PRIMITIVE_TICK, 0.8f))),
+            "soft" to Feel(1, intArrayOf(22, 90, 14, 40), listOf(Touch(PRIMITIVE_LOW_TICK, 0.9f))),
+            "chain" to Feel(1, intArrayOf(13, 150), listOf(Touch(PRIMITIVE_CLICK, 0.6f))),
+            // two shadows smash: a round knock and the drop that jumps out of it
+            "crash" to Feel(2, intArrayOf(20, 230, 14, 90, 26, 0, 8, 110), listOf(Touch(PRIMITIVE_CLICK, 0.9f), Touch(PRIMITIVE_LOW_TICK, 0.7f, 20), Touch(PRIMITIVE_TICK, 0.6f, 35))),
+            "ready" to Feel(2, intArrayOf(8, 90, 65, 0, 11, 160), listOf(Touch(PRIMITIVE_TICK, 0.5f), Touch(PRIMITIVE_CLICK, 0.5f, 65))),
+            "maw" to Feel(2, intArrayOf(90, 20, 90, 40, 100, 70, 90, 45, 90, 20), listOf(Touch(PRIMITIVE_SLOW_RISE, 0.45f), Touch(PRIMITIVE_THUD, 0.35f))),
+            "boost" to Feel(3, intArrayOf(18, 60, 18, 130, 24, 230), listOf(Touch(PRIMITIVE_QUICK_RISE, 0.7f), Touch(PRIMITIVE_CLICK, 0.9f))),
+            "shield" to Feel(3, intArrayOf(16, 180, 30, 80, 30, 35), listOf(Touch(PRIMITIVE_CLICK, 0.7f), Touch(PRIMITIVE_QUICK_FALL, 0.5f, 10))),
+            // the five powers: a pop, a crackle, a wave that comes and goes, two boulders, a handful of coins
+            "dot" to Feel(3, intArrayOf(24, 240, 30, 0, 12, 110), listOf(Touch(PRIMITIVE_CLICK, 1f), Touch(PRIMITIVE_TICK, 0.6f, 40))),
+            "fire" to Feel(3, intArrayOf(26, 230, 22, 0, 10, 170, 26, 0, 9, 120, 34, 0, 8, 80), listOf(Touch(PRIMITIVE_QUICK_RISE, 0.8f), Touch(PRIMITIVE_CLICK, 0.8f), Touch(PRIMITIVE_TICK, 0.7f, 28), Touch(PRIMITIVE_TICK, 0.45f, 38), Touch(PRIMITIVE_TICK, 0.25f, 52))),
+            "water" to Feel(3, intArrayOf(40, 40, 40, 90, 50, 150, 50, 90, 60, 35), listOf(Touch(PRIMITIVE_SLOW_RISE, 0.4f), Touch(PRIMITIVE_QUICK_FALL, 0.6f))),
+            "stone" to Feel(3, intArrayOf(38, 255, 60, 0, 34, 190, 40, 80, 40, 35), listOf(Touch(PRIMITIVE_CLICK, 1f), Touch(PRIMITIVE_THUD, 1f), Touch(PRIMITIVE_THUD, 0.5f, 50))),
+            "gilt" to Feel(3, intArrayOf(7, 90, 32, 0, 7, 110, 32, 0, 8, 140, 32, 0, 8, 170, 36, 0, 16, 230), listOf(Touch(PRIMITIVE_TICK, 0.4f), Touch(PRIMITIVE_TICK, 0.55f, 34), Touch(PRIMITIVE_TICK, 0.7f, 34), Touch(PRIMITIVE_TICK, 0.85f, 34), Touch(PRIMITIVE_CLICK, 0.9f, 40))),
+            "big" to Feel(3, intArrayOf(18, 120, 30, 0, 20, 170, 30, 0, 34, 240), listOf(Touch(PRIMITIVE_QUICK_RISE, 0.8f), Touch(PRIMITIVE_CLICK, 1f))),
+            "best" to Feel(3, intArrayOf(12, 120, 80, 0, 14, 170, 80, 0, 30, 240, 40, 60), listOf(Touch(PRIMITIVE_CLICK, 0.5f), Touch(PRIMITIVE_CLICK, 0.7f, 80), Touch(PRIMITIVE_CLICK, 1f, 80), Touch(PRIMITIVE_QUICK_FALL, 0.5f))),
+            "saved" to Feel(4, intArrayOf(32, 255, 36, 0, 40, 130, 40, 60), listOf(Touch(PRIMITIVE_CLICK, 1f), Touch(PRIMITIVE_THUD, 0.8f, 30))),
+            // you crash: a hard thump, a tiny gap, a deep rumble that dies away. Always the pattern, because only it can fade like this
+            "hit" to Feel(5, intArrayOf(38, 255, 34, 0, 60, 190, 60, 135, 70, 90, 80, 52, 90, 26), null),
+        )
+
+        /** Words of older versions. */
+        val OLD: Map<String, String> = mapOf("shell" to "shield", "burst" to "fire", "melt" to "water", "tie" to "gilt", "bite" to "crash", "tongue" to "lock", "ghost" to "tick")
+    }
+}

@@ -3,46 +3,29 @@ package com.jigar.drift
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.graphics.Color
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
-import android.os.VibrationEffect
-import android.os.Vibrator
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
+import android.webkit.WebViewClient
 
 /** Shows the game (assets/index.html) full screen. The game itself is written in web/ and built into that one file. */
 class MainActivity : Activity() {
     private lateinit var web: WebView
 
-    /** Called from the game. Short, crisp taps: a different feel for a near miss, a star and a hit. */
-    inner class Native {
-        private val v = getSystemService(Vibrator::class.java)
+    private lateinit var haptics: Haptics
 
+    /** What the game can call. */
+    inner class Native {
+        /** A feeling by its name, see Haptics. Returns at once. */
         @JavascriptInterface
-        fun buzz(kind: String) {
-            if (v == null || !v.hasVibrator()) return
-            val fx = when (kind) {
-                "tick" -> VibrationEffect.createOneShot(9, 90)
-                "chain" -> VibrationEffect.createOneShot(14, 150)
-                "soft" -> VibrationEffect.createOneShot(26, 120)
-                // one feeling for the trick of each character
-                "leap" -> VibrationEffect.createWaveform(longArrayOf(0, 8, 40, 16), intArrayOf(0, 90, 0, 160), -1)
-                "bite" -> VibrationEffect.createWaveform(longArrayOf(0, 16, 30, 26), intArrayOf(0, 200, 0, 230), -1)
-                "shell" -> VibrationEffect.createOneShot(18, 110)
-                "melt" -> VibrationEffect.createOneShot(6, 60)
-                "burst" -> VibrationEffect.createWaveform(longArrayOf(0, 40, 20, 20, 20, 10), intArrayOf(0, 255, 0, 150, 0, 70), -1)
-                "tongue" -> VibrationEffect.createWaveform(longArrayOf(0, 6, 25, 14), intArrayOf(0, 80, 0, 190), -1)
-                "ghost" -> VibrationEffect.createOneShot(9, 70)
-                "tie" -> VibrationEffect.createWaveform(longArrayOf(0, 6, 20, 6, 20, 6, 20, 24), intArrayOf(0, 80, 0, 100, 0, 120, 0, 200), -1)
-                "hit" -> VibrationEffect.createWaveform(longArrayOf(0, 45, 40, 80), intArrayOf(0, 255, 0, 170), -1)
-                else -> VibrationEffect.createWaveform(longArrayOf(0, 18, 30, 22, 30, 90), intArrayOf(0, 120, 0, 170, 0, 255), -1)
-            }
-            runCatching { v.vibrate(fx) }
-        }
+        fun buzz(kind: String) = haptics.play(kind)
 
         /** Opens Android's own share sheet with the picture of the run. Nothing is sent until the player picks an app. */
         @JavascriptInterface
@@ -61,6 +44,8 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        haptics = Haptics(applicationContext)
+        volumeControlStream = AudioManager.STREAM_MUSIC // the volume keys always change the game, also while it is silent
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // the fastest screen mode at the current resolution (90 or 120 Hz where the phone has it)
         @Suppress("DEPRECATION") val screen = windowManager.defaultDisplay
@@ -77,6 +62,15 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(244, 69, 42))
             overScrollMode = View.OVER_SCROLL_NEVER
             isHapticFeedbackEnabled = false
+            // Android 15 may slow a view down when it thinks little moves. A game wants the full rate
+            if (Build.VERSION.SDK_INT >= 35) requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
+            // if the system throws the page away to save memory, start again instead of closing the app
+            webViewClient = object : WebViewClient() {
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    if (!isFinishing && !isDestroyed) recreate()
+                    return true
+                }
+            }
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true // best score
             settings.mediaPlaybackRequiresUserGesture = false
@@ -104,7 +98,7 @@ class MainActivity : Activity() {
         }
     }
 
-    override fun onPause() { web.onPause(); super.onPause() }
+    override fun onPause() { haptics.stop(); web.onPause(); super.onPause() }
     override fun onResume() { super.onResume(); web.onResume() }
-    override fun onDestroy() { web.destroy(); super.onDestroy() }
+    override fun onDestroy() { web.destroy(); haptics.close(); super.onDestroy() }
 }
