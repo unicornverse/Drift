@@ -1,6 +1,6 @@
 "use strict";
 /* Shared by every file: the screen, small drawing helpers, what is saved. */
-const cv = document.getElementById('c'), X = cv.getContext('2d', { alpha: false });
+const cv = document.getElementById('c'); let X = cv.getContext('2d', { alpha: false }); // X is let: sprite() lends it to a small canvas for a moment
 const INK = '#0c0c10', WHITE = '#ffffff', TAU = 6.283185307, COLS = ['#f4452a', '#4a66ff', '#ee8a00', '#ea4381', '#0c9f78', '#8b55f2', '#0a8fcb'];
 const V = { W: 0, H: 0, D: 1, Q: 1, top: 0, bottom: 0, t: 0 }; // size in points, pixel ratio, quality, safe edges, seconds since start
 const lerp = (a, b, k) => a + (b - a) * k, ease = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
@@ -16,6 +16,16 @@ const face = px => `700 ${px}px Unb, system-ui, sans-serif`;
 function text(s, x, y, px, color, a = 1, align = 'center') { if (a <= 0.004) return; const g = X.globalAlpha; X.globalAlpha = g * Math.min(1, a); X.fillStyle = color; X.font = face(px); X.textAlign = align; X.textBaseline = 'middle'; X.fillText(s, x, y); X.globalAlpha = g; }
 const fit = (s, px, max) => { X.font = face(px); const w = X.measureText(s).width; return w > max ? px * max / w : px; }; // the size at which s is not wider than max
 function star(x, y, r, rot = 0) { X.save(); X.translate(x, y); X.rotate(rot); X.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, b = a + Math.PI / 4, c = a + Math.PI / 2; if (!i) X.moveTo(r, 0); X.quadraticCurveTo(Math.cos(b) * r * 0.16, Math.sin(b) * r * 0.16, Math.cos(c) * r, Math.sin(c) * r); } X.fill(); X.restore(); }
+
+/* Drawing once and stamping many times is what keeps this smooth on a phone. sprite: a picture w x h points, its middle at 0, 0, made by paint() with the same helpers as everything else (they all draw on X), kept until 220 newer ones came.
+   key must hold everything that changes the picture. q: sharpness, above 1 if it will be shown larger. stamp: puts it on the screen, turned and stretched. */
+const SPR = new Map();
+function sprite(key, w, h, paint, q = 1) {
+  const D = V.D * q, id = key + '@' + D.toFixed(2); let s = SPR.get(id); if (s) return s;
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * D)); c.height = Math.max(1, Math.ceil(h * D)); const old = X; X = c.getContext('2d'); X.setTransform(D, 0, 0, D, c.width / 2, c.height / 2); X.lineJoin = X.lineCap = 'round';
+  try { paint(); } finally { X = old; } s = { c, w: c.width / D, h: c.height / D }; SPR.set(id, s); if (SPR.size > 220) SPR.delete(SPR.keys().next().value); return s;
+}
+function stamp(s, x, y, a = 0, sx = 1, sy = sx) { if (!a && sx === 1 && sy === 1) { X.drawImage(s.c, x - s.w / 2, y - s.h / 2, s.w, s.h); return; } X.save(); X.translate(x, y); if (a) X.rotate(a); X.scale(sx, sy); X.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h); X.restore(); }
 
 const store = { get(k, d) { try { const v = localStorage.getItem('drift.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('drift.' + k, JSON.stringify(v)); } catch (e) {} } };
 /* Everything that is kept between visits. */
