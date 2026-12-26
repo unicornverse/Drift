@@ -7,7 +7,7 @@ HAND="""()=>{const G=__d.Game;window.__h=setInterval(()=>{const g=G.g;if(!g||!G.
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']); pg=await b.new_page(viewport={'width':412,'height':892},device_scale_factor=1.5); errs=[]
-        pg.on('pageerror',lambda e:errs.append(str(e)[:300])); pg.on('console',lambda m:m.type=='error' and errs.append(m.text[:200])); await pg.add_init_script("if(!localStorage['drift.full'])localStorage['drift.full']='{\"school\":true,\"pals\":[\"nib\"],\"pal\":\"nib\",\"coins\":140}'"); await pg.add_init_script("window.Native={buzz(){},share(a,t){window.__share=a}}"); await pg.goto('file://'+__import__('os').path.abspath('../app/src/main/assets/index.html')+''); await pg.wait_for_timeout(900); S=[]
+        pg.on('pageerror',lambda e:errs.append(str(e)[:300])); pg.on('console',lambda m:m.type=='error' and errs.append(m.text[:200])); await pg.add_init_script("if(!localStorage['drift.full'])localStorage['drift.full']='{\"school\":true,\"pals\":[\"fire\"],\"pal\":\"fire\",\"coins\":140}'"); await pg.add_init_script("window.Native={buzz(){},share(a,t){window.__share=a}}"); await pg.goto('file://'+__import__('os').path.abspath('../app/src/main/assets/index.html')+''); await pg.wait_for_timeout(900); S=[]
         async def shot(l): f=f'{OUT}{len(S)}.png'; await pg.screenshot(path=f); S.append((f,l))
         await shot('first launch'); await pg.mouse.move(206,600); await pg.mouse.down(); await pg.mouse.up(); await pg.evaluate("window.__god=1"); await pg.evaluate(f"({HAND})()"); await pg.wait_for_timeout(1500); await shot('start'); await pg.wait_for_timeout(5000); await shot('teach'); await pg.wait_for_timeout(5000); await shot('play')
         print(await pg.evaluate("[__d.UI.screen,__d.Game.g.t,__d.Game.g.taken,JSON.stringify(__d.Game.g.wave)]"))
@@ -15,12 +15,12 @@ async def main():
             await pg.evaluate(f"(()=>{{const g=__d.Game.g;g.on={{}};g.orbs=[];g.t=Math.max(g.t,40);g.take({{k:'{k}',x:g.p.x,y:g.p.y}})}})()"); await pg.wait_for_timeout(420); await shot(k+' .4s'); await pg.wait_for_timeout(1700); await shot(k+' 2s'); await pg.wait_for_timeout(600)
         for k in ['magnet','shield']:
             await pg.evaluate(f"(()=>{{const g=__d.Game.g;g.on={{}};g.twin=null;g.orbs=[];g.tools=[];g.toolN='{k}'=='shield'?2:0;g.shield=0;g.bomb=0;g.tool();g.row();g.row()}})()"); await pg.wait_for_timeout(500); await shot(k+' lies'); await pg.evaluate(f"__d.Game.g.get('{k}')"); await pg.wait_for_timeout(500); await shot(k+' works')
-        for k in ['storm','tiny','beat','hole','space']:
-            await pg.evaluate(f"(()=>{{const G=__d.Game;__d.S.place='{k}';G.g.on={{}};G.g.orbs=[];G.uni='{k}';G.wash=[]}})()"); await pg.wait_for_timeout(1500); await shot('place '+k)
-        await pg.evaluate("__d.S.place=null"); await pg.evaluate("__d.Game.pause()"); await pg.wait_for_timeout(700); await shot('pause'); await pg.evaluate("__d.Game.resume()"); await pg.wait_for_timeout(200)
+        for k in ['dot','fire','water','stone','gilt']:
+            await pg.evaluate(f"(()=>{{const g=__d.Game.g;g.on={{}};g.twin=null;g.orbs=[];g.act=0;g.pal='{k}';g.pw=1;for(let i=0;i<9;i++)g.dart(40+i*40,60+i%3*40,1.57,150,7,{{in:true}})}})()"); await pg.wait_for_timeout(400); await pg.evaluate("__d.Game.g.use()"); await pg.wait_for_timeout(260); await shot('power '+k); await pg.wait_for_timeout(1500)
+        await pg.evaluate("__d.Game.pause()"); await pg.wait_for_timeout(700); await shot('pause'); await pg.evaluate("__d.Game.resume()"); await pg.wait_for_timeout(200)
         await pg.evaluate("(()=>{window.__god=0;const g=__d.Game.g;g.on={};g.shield=0;g.bomb=0;g.grace=0;g.score=1840;for(let i=0;i<3;i++)g.darts.push({x:g.p.x,y:g.p.y,vx:0,vy:0,a:0,r:9})})()"); await pg.wait_for_timeout(350); await shot('hit'); await pg.wait_for_timeout(2600); await shot('over'); print('over',await pg.evaluate("[__d.UI.screen,JSON.stringify(__d.Game.result)]"))
         await pg.evaluate("__d.Game.quit()"); await pg.wait_for_timeout(900); await shot('home')
-        for s in ['pals','scores','orbs','settings']: await pg.evaluate(f"__d.UI.go('{s}')"); await pg.wait_for_timeout(900); await shot(s)
+        for s in ['pals','pal','scores','orbs','settings']: await pg.evaluate(f"__d.UI.go('{s}')"); await pg.wait_for_timeout(900); await shot(s)
         print('ERR',list(dict.fromkeys(errs))[:6]); await b.close()
     n=len(S); c=9; W=Image.new('RGB',(c*232,((n+c-1)//c)*510),'white'); d=ImageDraw.Draw(W)
     for i,(f,l) in enumerate(S): W.paste(Image.open(f).convert('RGB').resize((226,489)),((i%c)*232,(i//c)*510+16)); d.text(((i%c)*232+3,(i//c)*510+2),l,fill='black')
