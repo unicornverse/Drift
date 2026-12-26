@@ -15,7 +15,7 @@ const Pal = (() => {
   const MOVE = { dot: [0.12, 0.05], fire: [0.09, 0.3], water: [0.13, 0.2], stone: [0, 0], gilt: [0.09, 0.13] }; // how far it stretches along its way, how far its top is left behind
   const BEAT = { dot: [1, 1], fire: [8, 11], water: [8, 5], stone: [1, 1], gilt: [8, 3] }; // how many frames its body has, how many of them a second
   /* On the pages: how big and how far down, for each form. Every one stands on the same floor, and grows up from it. */
-  const FIT = { dot: [[0.86, 0.37], [0.94, 0.22], [0.96, 0.16], [0.95, 0.02]], fire: [[0.84, 0.32], [0.8, 0.34], [0.74, 0.39], [0.7, 0.42]], water: [[0.84, 0.32], [0.88, 0.28], [0.84, 0.3], [0.82, 0.29]], stone: [[0.86, 0.39], [0.9, 0.26], [0.86, 0.25], [0.86, 0.23]], gilt: [[0.88, 0.32], [0.88, 0.1], [0.82, 0.13], [0.82, 0.22]] };
+  const FIT = { dot: [[0.86, 0.37], [0.94, 0.22], [0.96, 0.16], [0.95, 0.02]], fire: [[0.84, 0.32], [0.8, 0.34], [0.74, 0.39], [0.7, 0.42]], water: [[0.84, 0.32], [0.88, 0.28], [0.84, 0.3], [0.82, 0.29]], stone: [[0.86, 0.39], [0.9, 0.26], [0.86, 0.25], [0.86, 0.23]], gilt: [[0.88, 0.32], [0.88, 0.2], [0.84, 0.1], [0.8, 0.0]] };
 
   const lum = c => { const [r, g, b] = rgb(c); return (r * 0.3 + g * 0.59 + b * 0.11) / 255; }, far = (a, b) => { const p = rgb(a), q = rgb(b); return hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }, al = (c, a) => { const [r, g, b] = rgb(c); return `rgba(${r},${g},${b},${a})`; };
   /** The colour of the bits that fly off k: its own, unless danger or the ground looks like it. */
@@ -55,7 +55,7 @@ const Pal = (() => {
     fire: [[0, 0.32, 0.36, 0.155, 1], [0, 0.28, 0.31, 0.15, 0.86], [0, 0.22, 0.27, 0.15, 0.74], [0, 0.16, 0.26, 0.16, 0.78]],
     water: [[0, 0.24, 0.36, 0.23, 1], [0, 0.2, 0.33, 0.235, 0.9], [0, 0.18, 0.3, 0.225, 0.8], [-0.04, 0.2, 0.29, 0.215, 0.7]],
     stone: [[0, 0.12, 0.36, 0.2, 0.62], [0, 0.14, 0.33, 0.2, 0.6], [0, 0.22, 0.31, 0.195, 0.58], [-0.04, 0.16, 0.29, 0.18, 0.56]],
-    gilt: [[0, 0.18, 0.35, 0.18, 0.5], [0, 0.18, 0.32, 0.18, 0.46], [0, -0.24, 0.29, 0.175, 0.44], [0.02, -0.86, 0.29, 0.185, 0.46]],
+    gilt: [[0, 0.18, 0.35, 0.18, 0.5], [0.01, 0.1, 0.33, 0.185, 0.48], [0.01, 0.02, 0.31, 0.185, 0.47], [0.01, -0.03, 0.3, 0.19, 0.46]],
   };
   const LOOKS = ['calm', 'blink', 'wide', 'fierce', 'happy', 'scared'];
   /** The face, its middle at 0, 0. look: calm, blink, wide, fierce, happy or scared. gx, gy: where the pupils go. */
@@ -78,8 +78,13 @@ const Pal = (() => {
     fire: [[0, '#ff4a22', 0.5, '#ff6a22', 1, '#ff9a2a'], [0, '#f0322a', 0.45, '#ff5a1e', 1, '#ff962a'], [0, '#d9234a', 0.45, '#f5461f', 1, '#ff8f24'], [0, '#c01a78', 0.3, '#de2450', 0.6, '#f54a20', 1, '#ff8a1f']],
     water: [[0, '#8fe0ff', 0.45, '#4aa8ff', 1, '#2f86f6'], [0, '#7ed6ff', 0.45, '#3b99fd', 1, '#2470ee'], [0, '#6fd0ff', 0.45, '#2f8bfb', 1, '#1f5fe4'], [0, '#7fe3ff', 0.32, '#2f9bfb', 0.66, '#2468ea', 1, '#2a3fc4']],
     stone: [[0, '#c6c9e2', 0.55, '#9496bb', 1, '#7573a0'], [0, '#bec1de', 0.55, '#8b8db5', 1, '#67658f'], [0, '#b0b3d6', 0.55, '#7f80ab', 1, '#5b5886'], [0, '#a9adda', 0.45, '#7a7bb0', 0.8, '#5f5c93', 1, '#4f4a80']],
-    gilt: [[0, '#ffe27a', 0.5, '#ffc62e', 1, '#f59a10'], [0, '#ffe07a', 0.5, '#ffbd22', 1, '#ea8a0a'], [0, '#ffe58e', 0.45, '#ffba20', 1, '#e07c08'], [0, '#fff2b8', 0.3, '#ffd048', 0.62, '#fba616', 1, '#d8740a']],
+    gilt: [[0, '#ffe27a', 0.5, '#ffc62e', 1, '#f59a10'], [0, '#ffe27a', 0.5, '#ffc22a', 1, '#f59a14'], [0, '#ffdf70', 0.5, '#ffbb20', 1, '#f08e0c'], [0, '#ffdc66', 0.5, '#ffb41a', 1, '#ea820a']],
   };
+  /* Gold is a bloom: six fat round petals of one melt, none quite like the next. HEART: how far out the middle of a petal lies, and how big round it is. */
+  const HEART = [null, [0.52, 0.61], [0.76, 0.55], [0.96, 0.56]], PLUMP = [1, 1.05, 0.97, 1.05, 1.01, 0.95], TURN = -PI / 2 + 0.2, SIXTH = TAU / 6;
+  const fold = form => { const [c, q] = HEART[form]; return c * cos(SIXTH / 2) + Math.sqrt(q * q - c * c / 4); }; // where two petals meet
+  const petals = (form, p) => { const P = [], [c, q] = HEART[form], v = fold(form), b = Math.atan2(v / 2, v * cos(SIXTH / 2) - c); for (let i = 0; i < 6; i++) { const a = TURN + i * SIXTH, k = PLUMP[i] * (1 + 0.018 * sin(p + i * SIXTH)), x = cos(a) * c * k, y = sin(a) * c * k; P.push([cos(a - SIXTH / 2) * v, sin(a - SIXTH / 2) * v, 0.75]); for (const j of [-0.8, -0.42, 0, 0.42, 0.8]) P.push([x + cos(a + b * j) * q * k, y + sin(a + b * j) * q * k]); } return P; };
+  const reach = (form, a) => { if (!form) return 0.97; const [c, q] = HEART[form], d = ((a - TURN) % SIXTH + SIXTH * 1.5) % SIXTH - SIXTH / 2; return c * cos(d) + Math.sqrt(q * q - Math.pow(c * sin(d), 2)); };
   const COAT = {
     dot(P, form) {
       const C = Q.body, own = C === WHITE; flesh(P, C, () => {
@@ -99,11 +104,14 @@ const Pal = (() => {
         fill('rgba(60,55,105,0.22)', () => { [[0.78, 0.34, 0.09], [0.6, 0.56, 0.055], [-0.84, 0.5, 0.07]].forEach(([x, y, r]) => oval(x, y, r, r * 0.8)); });
       });
     },
-    gilt(P, form, top, G) {
-      flesh(P, down(top, 1.15, ...TONE.gilt[form]), () => {
-        if (form < 3) { skirt(P, '#b34a00', 0.55, -0.25, -0.32); pool(0.5, 0.75, 0.75, '#fff0a0', 0.6, 1, 0.55); }
-        else { skirt(P, '#b85200', 0.5, -0.2, -0.24, 7); if (G) pool(-0.35, 0.12, 0.85, '#ffe58a', 0.75, 1.1, 0.7); { const n = Q.fine > 1.4 ? 14 : 6; if (G) for (let i = 0; i < n; i++) fill(al('#be5400', 0.8 / n), () => curve(G.map(([x, y], j) => { const b = G[(j + G.length - 1) % G.length], c = G[(j + 1) % G.length], nx = c[1] - b[1], ny = b[0] - c[0], l = hypot(nx, ny) || 1, q = (0.5 - i / (n - 1)) * 0.17; return [x + nx / l * q, y + ny / l * q]; }))); } }
-        skirt(P, '#fff8d8', 0.8, 0.09, 0.12, 6);
+    gilt(P, form, top, p = 0) {
+      flesh(P, form ? down(-1.35, 1.35, ...TONE.gilt[form]) : down(top, 1.15, ...TONE.gilt[0]), () => {
+        if (!form) { skirt(P, '#b34a00', 0.55, -0.25, -0.32); pool(0.5, 0.75, 0.75, '#fff0a0', 0.6, 1, 0.55); skirt(P, '#fff8d8', 0.8, 0.09, 0.12, 6); return; }
+        const k = [0, 0.5, 0.85, 1][form], [c, q] = HEART[form], v = fold(form);
+        for (let i = 0; i < 6; i++) { const a = TURN + i * SIXTH, x = cos(a) * c, y = sin(a) * c; pool(x + 0.14, y + 0.18, q * 1.1, '#f07c00', 0.55 * k); pool(x - 0.1, y - 0.12, q * 0.8, '#fff09a', k); } // every petal is its own soft ball
+        for (let i = 0; i < 6; i++) { X.save(); X.rotate(TURN + (i + 0.5) * SIXTH); pool(v * 0.95, 0, 0.5, '#d45200', k, 1, 0.3); X.restore(); } // deep amber in the folds
+        skirt(P, '#c85000', 0.62, -0.15, -0.19); skirt(P, '#ffd27a', 0.7, -0.035, -0.045, 3); skirt(P, '#fffbe2', 0.9, 0.06, 0.08, 6); // shade, the light that comes back from below, the light from above
+        X.save(); if (Q.hr) X.translate(-Q.fx * 0.16, -Q.fy * 0.16); X.fillStyle = glow(0.04, 0.06, 0.98, 0, 'rgba(214,92,0,0)', 0.6, 'rgba(214,92,0,0)', 0.76, `rgba(214,92,0,${0.55 * k})`, 1, 'rgba(214,92,0,0)'); X.fillRect(-1, -1, 2.1, 2.1); X.globalAlpha *= [0, 0.6, 0.9, 1][form]; X.fillStyle = glow(-0.22, -0.3, 1.1, 0, '#fff3ac', 0.4, '#ffdc5c', 0.7, '#ffc32c', 1, '#f59a10'); X.beginPath(); circ(0, 0, 0.71); X.fill(); X.restore(); // the middle is a low cushion, and holds the face
       });
     },
   };
@@ -129,28 +137,29 @@ const Pal = (() => {
 
   // ---------- the five, each at four ages ----------
   const wag = (P, p, a, f = 2.2, w = 1) => P.map(([x, y, s]) => { const h0 = max(0, -y - 0.35), h = h0 / (1 + h0 * 0.35); return [x + a * h * h * 0.55 * sin(p * w + y * f) + a * h * 0.35 * sin(p * w), y - h * a * 0.5 * sin(p * 2 + x * 2.4), s]; }); // the higher, the further it moves
+  const flip = P => P.map(([x, y, s]) => [-x, y, s]).reverse(); // Fire curls to the left, Water to the right
   const BODY = {
     dot(form, p) {
       const own = Q.body === WHITE, P = PEARL[form]; COAT.dot(P, form);
       if (!Q.sh && own && form > 2) shine(-0.52, -0.74, 0.2, 0.09, -0.65, 0.95);
     },
     fire(form, p) {
-      const P = wag([
+      const P = flip(wag([
         [[0, 1.0], [-0.7, 0.76], [-1.02, 0.12], [-0.86, -0.48], [-0.42, -0.86], [-0.08, -1.2], [0.16, -1.56, 0.5], [0.34, -1.12], [0.74, -0.68], [1.02, 0.0], [0.76, 0.72]],
         [[0, 1.02], [-0.74, 0.76], [-1.06, 0.1], [-1.0, -0.5], [-0.98, -1.06, 0.5], [-0.66, -0.84], [-0.34, -1.02], [-0.04, -1.5], [0.34, -2.0, 0.5], [0.44, -1.4], [0.8, -0.84], [1.06, -0.1], [0.8, 0.72]],
         [[0, 1.04], [-0.8, 0.8], [-1.16, 0.12], [-1.1, -0.5], [-1.0, -0.98], [-1.0, -1.4, 0.4], [-0.68, -1.14], [-0.5, -1.42], [-0.38, -1.94], [-0.06, -2.4], [0.44, -2.62], [0.56, -2.46, 0.1], [0.36, -2.16], [0.44, -1.6], [0.8, -1.06], [1.12, -0.5], [1.18, 0.12], [0.8, 0.8]],
         [[0, 1.06], [-0.84, 0.84], [-1.24, 0.16], [-1.2, -0.5], [-0.94, -1.1], [-0.82, -1.7], [-0.58, -2.3], [-0.06, -2.82], [0.62, -2.98], [1.14, -2.66], [1.18, -2.14, 0.3], [0.94, -2.38], [0.6, -2.4], [0.38, -2.08], [0.42, -1.6], [0.78, -1.06], [1.14, -0.5], [1.24, 0.16], [0.84, 0.84]],
-      ][form], p, [0.13, 0.17, 0.2, 0.13][form]);
+      ][form], p, [0.13, 0.17, 0.2, 0.13][form]));
       const top = [-1.5, -1.95, -2.4, -2.6][form];
       COAT.fire(P, form, top);
-      if (Q.sh) return; const n = wag([
+      if (Q.sh) return; const n = flip(wag([
         [[0, 0.9], [-0.56, 0.74], [-0.78, 0.26], [-0.6, -0.2], [-0.18, -0.46], [0.1, -0.78, 0.3], [0.3, -0.42], [0.66, -0.14], [0.78, 0.3], [0.56, 0.74]],
         [[0, 0.92], [-0.56, 0.74], [-0.78, 0.24], [-0.62, -0.24], [-0.24, -0.6], [0.16, -1.1, 0.35], [0.36, -0.58], [0.68, -0.2], [0.78, 0.28], [0.56, 0.74]],
         [[0, 0.94], [-0.56, 0.76], [-0.8, 0.22], [-0.66, -0.3], [-0.34, -0.72], [0, -1.34, 0.35], [0.26, -0.8], [0.64, -0.3], [0.8, 0.24], [0.58, 0.76]],
         [[0, 0.94], [-0.6, 0.76], [-0.84, 0.2], [-0.7, -0.38], [-0.44, -0.9], [-0.3, -1.44], [0.06, -1.86], [0.0, -1.36, 0], [0.32, -0.78], [0.74, -0.24], [0.84, 0.26], [0.58, 0.78]],
-      ][form], p + 0.9, [0.16, 0.2, 0.22, 0.16][form]), t = [-0.75, -1.1, -1.3, -1.6][form];
+      ][form], p + 0.9, [0.16, 0.2, 0.22, 0.16][form])), t = [-0.75, -1.1, -1.3, -1.6][form];
       fill(down(t, 0.95, 0, form > 2 ? 'rgba(255,120,40,0)' : 'rgba(255,150,50,0.25)', 0.36, '#ffa534', 0.66, '#ffd257', 1, '#fff0b0'), () => curve(n)); pool(0, 0.5, 0.7, '#fff6cf', 0.8, 1.05, 0.7);
-      if (form > 1) { const u = (p / TAU) % 1, x = form > 2 ? 0.86 + 0.12 * sin(p) : 0.62 + 0.1 * sin(p), y = (form > 2 ? -1.72 : -2.72) - u * 0.4, r = 0.13 * sin(PI * min(1, u * 0.85 + 0.15)); fill(form > 2 ? '#c8234f' : '#f0382a', () => circ(x, y, r)); } // one spark lets go
+      if (form > 1) { const u = (p / TAU) % 1, x = form > 2 ? 0.86 + 0.12 * sin(p) : 0.62 + 0.1 * sin(p), y = (form > 2 ? -1.72 : -2.72) - u * 0.4, r = 0.13 * sin(PI * min(1, u * 0.85 + 0.15)); fill(form > 2 ? '#c8234f' : '#f0382a', () => circ(-x, y, r)); } // one spark lets go
     },
     water(form, p) {
       const P = wag([
@@ -175,22 +184,17 @@ const Pal = (() => {
       if (form === 3) { const N = SNOW[+!Q.half]; flesh(N, down(Q.half ? -1.15 : -1.85, -0.3, 0, '#ffffff', 0.6, '#eef2ff', 1, '#cdd6fb'), () => { skirt(N, '#8a94dd', 0.63, -0.14, -0.18); }); }
     },
     gilt(form, p) {
-      const u = p / TAU, hang = 0.16 + 0.2 * (0.5 - 0.5 * cos(p)), dr = (x, l, w) => [[x + w * 1.9, 0.92], [x + w * 0.95, 1.06], [x + w * 0.9, 1.06 + l * 0.6], [x + w * 0.55, 1.1 + l], [x - w * 0.55, 1.1 + l], [x - w * 0.9, 1.06 + l * 0.6], [x - w * 0.95, 1.06], [x - w * 1.9, 0.94]];
-      const P = [
-        [[0, 0.96], [-0.66, 0.88], [-1.06, 0.42], [-1.02, -0.18], [-0.62, -0.7], [0.02, -0.92], [0.66, -0.7], [1.04, -0.18], [1.06, 0.42], [0.66, 0.88]],
-        [[0.8, 0.84], ...dr(-0.3, hang, 0.17), [-0.88, 0.8], [-1.16, 0.3], [-1.06, -0.3], [-0.76, -0.82], [-0.36, -1.22], [0.04, -1.36], [0.42, -1.2], [0.78, -0.82], [1.06, -0.3], [1.16, 0.3]],
-        [[0.94, 0.86], ...dr(0.46, 0.5 - hang, 0.15), ...dr(-0.42, hang + 0.12, 0.19), [-1.04, 0.8], [-1.3, 0.24], [-1.16, -0.36], [-0.88, -0.86], [-0.76, -1.3], [-0.42, -1.68], [0.02, -1.8], [0.46, -1.66], [0.78, -1.28], [0.9, -0.84], [1.18, -0.34], [1.3, 0.26]],
-        [[0, 1.14], [-0.82, 1.06], [-1.36, 0.64], [-1.44, 0.06], [-1.16, -0.42], [-0.86, -0.72], [-0.88, -1.1], [-0.76, -1.56], [-0.38, -1.88], [0.06, -1.94], [0.5, -1.82], [0.82, -1.48], [0.9, -1.06], [0.9, -0.7], [1.18, -0.4], [1.46, 0.08], [1.38, 0.66], [0.84, 1.06]],
-      ][form], top = [-0.9, -1.35, -1.8, -1.95][form];
-      COAT.gilt(P, form, top, [[1.12, -0.26], [1.28, 0.1], [1.2, 0.56], [0.76, 0.88], [0.1, 0.98], [-0.55, 0.92], [-0.9, 0.8], [-0.5, 0.78], [0.1, 0.68], [0.66, 0.44], [0.96, 0.08]]);
-      if (Q.sh) return; const y = [-0.4, -0.62, -1.06, -1.26][form]; X.strokeStyle = 'rgba(255,255,255,0.95)'; line(0.13, () => { const x = [-0.68, -0.62, -0.5, -0.52][form]; X.moveTo(x - 0.12, y + 0.42); X.quadraticCurveTo(x - 0.06, y + 0.1, x + 0.18, y - 0.1); }); shine([-0.3, -0.24, -0.12, -0.2][form], y - 0.26, 0.07, 0.055, -0.4);
+      const P = form ? petals(form, p) : [[0, 0.96], [-0.66, 0.88], [-1.06, 0.42], [-1.02, -0.18], [-0.62, -0.7], [0.02, -0.92], [0.66, -0.7], [1.04, -0.18], [1.06, 0.42], [0.66, 0.88]];
+      COAT.gilt(P, form, -0.9, p); if (Q.sh) return;
+      if (form) { const [x, y, q] = [[-0.6, -0.64, 0.9], [-0.68, -0.74, 1], [-0.86, -0.86, 1.1]][form - 1]; shine(x, y, 0.19 * q, 0.085 * q, -0.75); shine(x + 0.24 * q, y - 0.14 * q, 0.05 * q, 0.045 * q, 0); }
+      else { X.strokeStyle = 'rgba(255,255,255,0.95)'; line(0.13, () => { X.moveTo(-0.8, 0.02); X.quadraticCurveTo(-0.74, -0.3, -0.5, -0.5); }); shine(-0.3, -0.66, 0.07, 0.055, -0.4); }
     },
   };
 
   // ---------- how each is struck ----------
   const bell = (a, m, w) => { let d = (a - m) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; d /= w; return exp(-d * d); };
   /** A soft body that keeps the shape of what struck it. f(a): how far it reaches at angle a. */
-  const struck = (f, wide = 1) => { const P = []; for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, r = f(a); let x = cos(a) * r * wide, y = sin(a) * r; const dx = x - Q.hx, dy = y - Q.hy, d = hypot(dx, dy) || 1; if (d < Q.hr) { x = Q.hx + dx / d * Q.hr; y = Q.hy + dy / d * Q.hr; } P.push([x, y]); } return P; };
+  const struck = (f, wide = 1, n = 48) => { const P = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, r = f(a); let x = cos(a) * r * wide, y = sin(a) * r; const dx = x - Q.hx, dy = y - Q.hy, d = hypot(dx, dy) || 1; if (d < Q.hr) { x = Q.hx + dx / d * Q.hr; y = Q.hy + dy / d * Q.hr; } P.push([x, y]); } return P; };
   /** The same with things thrown out of it. L: [where (from what struck it), how far, half as wide at the foot, how far the tip is swept on, y of the tip]. tip: 'fire' pointed, else round. */
   const thrown = (L, base, tip) => { const P = [], put = (a, r) => { let x = cos(a) * r, y = sin(a) * r; const dx = x - Q.hx, dy = y - Q.hy, d = hypot(dx, dy) || 1; if (d < Q.hr) { x = Q.hx + dx / d * Q.hr; y = Q.hy + dy / d * Q.hr; } P.push([x, y]); }; const M = L.slice().sort((a, b) => a[0] - b[0]);
     M.forEach(([c, h, w, sw, dy], i) => { const a = Q.f + c, j = 0.03 * sin(Q.t * 7 + i * 2), at = (b, r, k, s) => P.push([cos(b) * r, sin(b) * r + dy * k, s]); h += 0.05 * sin(Q.t * 6 + i * 1.7); put(a - w, base(a - w)); at(a - w * 0.42 + sw * 0.4 + j, 1 + h * 0.52, 0.3); if (tip === 'fire') at(a + sw + j, 1 + h, 1, 0.45); else { const b = tip / (1 + h); at(a + sw - b, 1 + h * 0.93, 0.9); at(a + sw + j, 1 + h + tip * 0.5, 1); at(a + sw + b, 1 + h * 0.93, 0.9); } at(a + w * 0.42 + sw * 0.4 + j, 1 + h * 0.48, 0.3); const e = Q.f + (i + 1 < M.length ? M[i + 1][0] - M[i + 1][2] : M[0][0] - M[0][2] + TAU), b0 = a + w, n = max(1, Math.round((e - b0) / 0.2)); for (let q = 0; q < n; q++) put(b0 + (e - b0) * q / n, base(b0 + (e - b0) * q / n)); });
@@ -235,8 +239,7 @@ const Pal = (() => {
     },
     /* Too soft. The dent keeps the exact shape of what struck it. */
     gilt(form) {
-      const { t, f } = Q, w = Q.hr > 1.7 ? 1.35 : 0.9, P = struck(a => 0.98 + 0.13 * bell(a, f - w, 0.32) + 0.13 * bell(a, f + w, 0.32) + 0.14 * bell(a, f + PI / 2 + 0.2, 0.55) + 0.14 * bell(a, f - PI / 2 - 0.2, 0.55), 1.03); // two slow drops hang under it
-      const low = [0, 1].map(i => { const x = i ? 0.3 : -0.32, W = i ? 0.14 : 0.18, l = (i ? 0.33 : 0.48) + 0.03 * sin(t * 2 + i), y = Math.max(...P.filter(p => abs(p[0] - x) < 0.3).map(p => p[1])) - 0.03; return [[x + W * 1.8, y - 0.03], [x + W * 0.95, y + 0.12], [x + W * 0.85, y + l * 0.62], [x + W * 0.55, y + l], [x - W * 0.55, y + l], [x - W * 0.85, y + l * 0.62], [x - W * 0.95, y + 0.12], [x - W * 1.8, y - 0.03]]; }); { const o = P.findIndex(p => p[0] < 0.3 + 0.24 && p[1] > 0.5), q = P.filter(p => !(p[1] > 0.5 && low.some(d => p[0] < d[0][0] + 0.02 && p[0] > d[7][0] - 0.02))); let j = q.findIndex(p => p[1] > 0.4 && p[0] < low[1][7][0]); if (o >= 0 && j >= 0) { q.splice(j, 0, ...low[1]); j = q.findIndex(p => p[1] > 0.4 && p[0] < low[0][7][0]); if (j < 0) j = q.length; q.splice(j, 0, ...low[0]); P.splice(0, P.length, ...q); } } COAT.gilt(P, form, -1.1);
+      const { t, f } = Q, w = Q.hr > 1.7 ? 1.35 : 0.9, P = struck(a => lerp(reach(form, a), min(reach(form, a), 0.95), min(1, 1.5 * bell(a, f, 0.55))) + (form ? 0.4 : 1) * (0.13 * bell(a, f - w, 0.32) + 0.13 * bell(a, f + w, 0.32) + bulge(a, 0.14, 0.6)), 1, 96); COAT.gilt(P, form, -1.1, t);
       X.save(); X.beginPath(); curve(P); X.clip(); dent('#a84400', 0.95); line(0.055, () => { X.strokeStyle = 'rgba(255,250,224,0.9)'; X.arc(Q.hx, Q.hy, Q.hr + 0.07, f + PI + 0.12, f + PI + (Q.hr > 1.7 ? 0.14 : 0.75)); }); X.restore(); if (hypot(-0.8 - Q.hx, -0.1 - Q.hy) > Q.hr + 0.4) line(0.11, () => { X.strokeStyle = 'rgba(255,255,255,0.95)'; X.moveTo(-0.84, 0.16); X.quadraticCurveTo(-0.88, -0.06, -0.8, -0.24); });
       flee(0.02, 0.2, SET.gilt.i); stare(-0.3, -0.02, 0.23, 0.095); X.beginPath(); lid(0.3, 0.02, 0.18, -0.03, -0.1); X.fill(); line(0.06, () => { X.moveTo(0.14, -0.24); X.lineTo(0.46, -0.17); }); line(0.065, () => { X.moveTo(-0.15, 0.36); X.quadraticCurveTo(-0.06, 0.28, 0.03, 0.36); X.quadraticCurveTo(0.12, 0.43, 0.22, 0.34); }); X.restore();
     },
@@ -244,7 +247,7 @@ const Pal = (() => {
 
   // ---------- small pictures: painted once, stamped many times ----------
   /* How far a body reaches: to each side, up, down. */
-  const ROOM = { dot: [[1.35, 1.1, 1.25], [1.25, 1.25, 1.25], [1.3, 1.5, 1.3], [1.4, 1.4, 1.4]], fire: [[1.25, 1.85, 1.25], [1.35, 2.35, 1.25], [1.45, 3.35, 1.25], [1.6, 3.2, 1.3]], water: [[1.25, 1.75, 1.2], [1.4, 1.9, 1.25], [1.6, 2.3, 1.3], [1.65, 2.25, 1.3]], stone: [[1.4, 1.1, 1.15], [1.4, 1.5, 1.25], [1.55, 2.35, 1.3], [1.8, 2.15, 1.35]], gilt: [[1.35, 1.2, 1.25], [1.45, 1.65, 1.6], [1.6, 2.1, 1.75], [1.6, 2.1, 1.35]] };
+  const ROOM = { dot: [[1.35, 1.1, 1.25], [1.25, 1.25, 1.25], [1.3, 1.5, 1.3], [1.4, 1.4, 1.4]], fire: [[1.25, 1.85, 1.25], [1.35, 2.35, 1.25], [1.45, 3.35, 1.25], [1.6, 3.2, 1.3]], water: [[1.25, 1.75, 1.2], [1.4, 1.9, 1.25], [1.6, 2.3, 1.3], [1.65, 2.25, 1.3]], stone: [[1.4, 1.1, 1.15], [1.4, 1.5, 1.25], [1.55, 2.35, 1.3], [1.8, 2.15, 1.35]], gilt: [[1.35, 1.2, 1.25], [1.4, 1.4, 1.4], [1.55, 1.55, 1.55], [1.68, 1.68, 1.68]] };
   const SIZES = [12, 18, 28, 44, 70], SETS = new Map(); let made = 0, clock = -1; // SIZES: of the circle, in points
   function setOf(k, form, rim, body, px) {
     let z = 0; while (z < SIZES.length - 1 && SIZES[z] < px * 0.96) z++; const id = k + form + z + rim + (k === 'dot' ? body : ''); let s = SETS.get(id); if (s && s.D === V.D) return s; const m = SIZES[z];
