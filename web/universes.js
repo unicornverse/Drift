@@ -35,7 +35,7 @@ const Uni = (() => {
   let P = [], waves = [], rings = [], cracks = [], ticks = [], trail = [], snap = [], fern = null, flip = null, line = 0, thump = 9, dieT = 9;
   let past = new WeakMap(), dive = 0; // dive: when you went under water (-1: just now)
   let lamp = 0; // how far the beam is lit
-  function reset() { G = null; T = 0; lt = -1; size = 20; outR = 24; lamp = coat = magK = twinK = vx = vy = zoom = zv = bump = gulp = walked = twinT = line = 0; shieldT = thump = dieT = 9; P = []; waves = []; rings = []; cracks = []; ticks = []; trail = []; snap = []; orbNow = []; fern = flip = null; dive = 0; shut = wakeK = eyeX = eyeY = 0; faceX = 1; past = new WeakMap(); if (V.W) { bergArt(); paperArt(); planet(); } }
+  function reset() { G = null; T = 0; lt = -1; size = 20; outR = 24; lamp = coat = magK = twinK = vx = vy = zoom = zv = bump = gulp = walked = twinT = line = 0; shieldT = thump = dieT = 9; P = []; waves = []; rings = []; cracks = []; ticks = []; trail = []; snap = []; orbNow = []; fern = flip = null; dive = 0; wakeK = eyeX = eyeY = slX = slY = svX = svY = 0; past = new WeakMap(); if (V.W) { bergArt(); paperArt(); planet(); } }
 
   // ---------- expensive art is painted once ----------
   let made = ''; const box = {};
@@ -404,14 +404,17 @@ const Uni = (() => {
   // ---------- you, as a character ----------
   /** The colour behind you, and the colour of the bits that fly off you on it. */
   const soil = g => g.demo && g.pal ? Pal.bg(g.pal) : LOOK[KEY] && KEY !== 'blast' && KEY !== 'shield' && KEY !== 'base' ? LOOK[KEY].bg : floorC || base, inkOf = g => { const L = look(KEY); return Pal.on(g.pal, soil(g), L.bad, L.you); };
-  /** Kit has one tail: at rest it is curled, on the move it streams out behind as a ribbon. From which point of the path it starts, or -1. The orb Ribbon has its own. */
-  const tailOf = g => { const P = trail, n = P.length; let i = n - 1, l = 0; while (i > 0 && T - P[i - 1].t < 0.5 && l < 74) { l += hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y); i--; } return l > 24 ? i : -1; };
-  function mate(g) { if (g.pal !== 'kit' || g.over || g.on.ribbon > 0) return; const P = trail, n = P.length, i = tailOf(g), z = 1 + clamp(zoom, 0, 1) * 1.4; if (i < 0) return; X.lineCap = 'butt'; X.lineJoin = 'round';
-    const run = (w, c, off = 0) => { X.lineWidth = w * z; X.strokeStyle = c; X.beginPath(); for (let j = i; j < n; j++) X.lineTo(P[j].x, P[j].y); if (off) X.setLineDash([13 * z, 13 * z]); X.stroke(); X.setLineDash([]); }; run(10.5, look(KEY).bad === WHITE ? INK : WHITE); run(5.8, Pal.ink('kit')); run(5.8, Pal.deep('kit'), 1); }
-  /** You, as a character: its own colours, with a white outline that says it is you. Returns how much room it takes. */
-  let faceX = 1, eyeX = 0, eyeY = 0, wakeK = 0, shut = 0, floorC = null;
-  function hero(g, x, y, R, t) { const k = g.pal, L = look(KEY), { sp, a: way } = gaze(g, x, y), r = R * (1.16 - 0.16 * clamp(zoom, 0, 1)) / Pal.BALL; if (abs(vx) > 60) faceX = vx > 0 ? 1 : -1; const m = faceX;
-    X.save(); X.translate(x, y); X.scale(m, 1); Pal.draw(k, 0, 0, r, { t, run: 1, on: soil(g), bad: L.bad, body: L.you, lx: eyeX * m, ly: eyeY, wake: wakeK, va: m < 0 ? PI - way : way, vs: clamp((sp - 60) / 500, 0, 1), thread: k === 'kit' && (tailOf(g) >= 0 || g.on.ribbon > 0) }); X.restore(); return r * Pal.BALL * 1.7; }
+  /** What you leave behind: a short soft tail in your colour, and a few bits of what you are made of. */
+  function mate(g) { if (!g.pal || g.over || g.on.ribbon > 0) return; const n = trail.length; if (n < 3) return; const k = g.pal, L = look(KEY), z = 1 + clamp(zoom, 0, 1) * 1.6, dot = k === 'dot', ground = soil(g), c = dot ? L.you : Pal.on(k, ground, L.bad, L.you), a0 = X.globalAlpha;
+    if (!['slow', 'ice', 'space', 'gold', 'giant'].includes(KEY)) { X.globalAlpha = a0 * (dot ? 1 : 0.55); strip(dot ? 0.26 : k === 'fire' ? 0.3 : 0.22, (k === 'stone' ? 13 : 17) * z, c); }
+    if (!dot && KEY !== 'giant') { X.globalAlpha = a0; X.fillStyle = k === 'fire' && KEY !== 'gold' && KEY !== 'giant' ? Pal.light(k) : c; X.beginPath(); let last = -1; const long = k === 'gilt' ? 0.7 : 0.5; for (let i = n - 1; i > 0; i--) { const q = trail[i], u = (T - q.t) / long; if (u > 1) break; const id = floor(q.t * 14); if (id === last || (last = id, hash(id) < 0.35) || hypot(q.x - g.p.x, q.y - g.p.y) < 24 * z) continue; const e = trail[i - 1]; if (hypot(q.x - e.x, q.y - e.y) < 0.6) continue; const w = hash(id + 7) - 0.5, x = q.x + w * 22 * z + (k === 'fire' ? sin(q.t * 9 + u * 6) * 4 : 0), y = q.y + u * (k === 'fire' ? -14 : k === 'stone' ? 4 : 22) * z + (hash(id + 3) - 0.5) * 12, r = (1.6 + 2.4 * hash(id + 1)) * (1 - u) * z; if (k === 'stone') { X.moveTo(x - r, y - r * 0.4); X.lineTo(x + r * 0.4, y - r); X.lineTo(x + r, y + r * 0.6); X.lineTo(x - r * 0.3, y + r); X.closePath(); } else { X.moveTo(x + r, y); X.arc(x, y, r, 0, TAU); } } X.fill(); }
+    X.globalAlpha = a0; }
+  /* The body follows the finger exactly. What it is made of comes a moment later: lx0, ly0 is how far behind it is, with a spring of its own for each material. */
+  const SPRING = { dot: [420, 15], fire: [260, 17], water: [170, 8], stone: [120, 13], gilt: [90, 14] }; // how stiff, how much it calms down
+  let eyeX = 0, eyeY = 0, wakeK = 0, floorC = null, slX = 0, slY = 0, svX = 0, svY = 0, slT = 0;
+  /** You. Returns how much room it takes. */
+  function hero(g, x, y, R, t) { const k = g.pal, L = look(KEY); gaze(g, x, y); const r = R * (1.5 - 0.42 * clamp(zoom, 0, 1)) / Pal.BALL, [K, D] = SPRING[k] || SPRING.dot; let dt = clamp(T - slT, 0, 0.05); if (abs(T - slT) > 0.5) slX = slY = svX = svY = 0; slT = T; const tx = clamp(-vx / 620, -1, 1), ty = clamp(-vy / 620, -1, 1); for (; dt > 0; dt -= 0.012) { const h = min(dt, 0.012); svX += ((tx - slX) * K - svX * D) * h; svY += ((ty - slY) * K - svY * D) * h; slX += svX * h; slY += svY * h; }
+    const act = g.act > 0 ? min(1, (g.actFull - g.act) * 7, g.act * 5) : 0; Pal.draw(k, x, y, r, { t, run: 1, exact: 1, on: soil(g), bad: L.bad, body: L.you, lx: eyeX, ly: eyeY, wake: wakeK, sx: slX, sy: slY, roll: -slX * 0.6, form: formOf(g.up), act, full: g.pw >= 1 && !(g.act > 0) }); return r * Pal.BALL * 1.38; }
 
   return { look, back, under, danger, you, over, fx, sign, orb, orbShape, FAM, tool, toolSign, reset, coin, chip, mate };
 })();
