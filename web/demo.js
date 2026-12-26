@@ -8,19 +8,19 @@ const Demo = (() => {
   const row = (t, y, xs, v) => [t, s => xs.forEach(x => s.dart(x, y, TOP, v))], round = (n, r, x, y, f) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU + 0.35; return f(x + Math.cos(a) * r, y + Math.sin(a) * r, a + Math.PI, i); });
   const hunt = (t, list, o) => [t, s => list.forEach(([x, y, v], i) => s.hunt((o && o.kind) || 'chase', x, y, v || 150, { late: i, ...o }))];
   const lies = (x, y) => [0, s => { s.g.orbs.push({ k: s.k, ...s.at(x, y), t: 0.3, life: 1e9 }); }]; // the boost waits here
-  /* The boosts. chase: from this second the finger runs after what is nearest. twin: the way of the double. */
+  /* The boosts. chase: from this second the finger runs after what is nearest (touch: only until it has touched one). twin: the way of the double. */
   const O = {
     rush: { len: 4.4, path: [[0, 0, 0.72], [0.35, 0, 0.72], [0.9, 0, 0.12], [1.5, -0.42, 0.3], [2.1, 0.4, 0.2], [2.7, -0.3, 0.32], [3.3, 0.3, 0.24], [4.4, 0, 0.3]],
       at: [lies(0, 0.1), hunt(0, [[-0.7, -0.75, 120], [0.72, -0.7, 120]]), ...[0, 1, 2, 3, 4, 5, 6].map(i => [1 + i * 0.38, s => { const x = [-0.35, -0.2, 0.3, 0.3, -0.1, -0.2, 0.2][i]; for (const q of [-1, 0, 1]) s.dart(x + q * 0.26, -1.15 - Math.abs(q) * -0.16, TOP, 420); }]), [2.3, s => s.wall(-1.15, 0.9, 0.2, 380)]] },
-    freeze: { len: 4, path: [[0, -0.1, 0.72], [0.4, -0.1, 0.66], [1, 0, 0.36], [1.6, 0, 0.42], [2.05, -0.42, 0.06], [2.6, -0.2, 0.5], [4, 0, 0.5]],
-      at: [lies(0, 0.32), hunt(0, [[-0.92, -0.3, 95], [-0.7, -0.75, 95], [-0.12, -0.92, 95], [0.42, -0.84, 95], [0.84, -0.5, 95], [0.95, 0, 95]]), [0, s => [[-0.42, -0.5], [0.22, -0.62], [0.62, -0.24]].forEach(([x, y]) => s.dart(x, y - 0.3, TOP, 45))]] },
+    freeze: { len: 3.6, chase: 1.75, touch: 1, path: [[0, -0.1, 0.72], [0.4, -0.1, 0.66], [1, 0, 0.36], [1.6, 0, 0.42], [4, 0, 0.42]],
+      at: [lies(0, 0.32), [0, s => { for (let i = 0; i < 7; i++) { const a = -3.35 + i * 0.6; s.hunt('chase', Math.cos(a) * 0.92, 0.3 + Math.sin(a) * 0.98, 62); if (i % 2) s.dart(Math.cos(a) * 1.05, 0.2 + Math.sin(a) * 1.3, a + Math.PI, 70); } }]] },
     big: { len: 4.6, path: [[0, -0.55, 0.72], [0.35, -0.55, 0.66], [0.8, -0.42, 0.3], [1.3, -0.42, -0.3], [2, 0.4, -0.3], [2.7, 0.3, 0.3], [3.4, -0.3, 0.24], [4.6, 0, 0.3]],
       at: [lies(-0.42, 0.34), [0.8, s => { s.g.bites = 3; }], line(0.55, -0.42, -0.72, TOP, 5, 200), line(1.1, 1.05, -0.32, Math.PI, 6, 220), hunt(1.4, [[0.9, 0.8, 150], [0.4, 0.95, 150]]), hunt(2.1, [[-0.95, 0.1, 150], [-0.8, 0.6, 150]]), line(2.4, 0.1, -1.05, TOP, 5, 230), [2.7, s => s.wall(-1.1, 0.95, 0.16, 210)]] },
     scare: { len: 4.6, chase: 1.15, path: [[0, 0, 0.72], [0.4, 0, 0.66], [1.15, 0, 0.2], [4.6, 0, 0.2]],
       at: [lies(0, 0.16), hunt(0, [[-0.7, -0.6, 95], [0, -0.85, 95], [0.72, -0.55, 95]]), [1.7, s => { s.dart(-0.8, 0.5, 0, 60); s.dart(0.8, 0.55, Math.PI, 60); }], [2.7, s => { s.dart(-0.8, -0.3, 0, 60); s.dart(0.75, -0.5, 2.6, 60); }], [3.5, s => s.dart(-0.7, 0.4, 0, 60)]] },
-    bolt: { len: 4.4, path: [[0, 0, 0.72], [0.4, 0, 0.66], [1, 0, 0.16], [1.8, -0.2, 0.26], [2.8, 0.2, 0.2], [4.4, 0, 0.3]],
-      at: [lies(0, 0.12), hunt(0, [[-0.85, -0.65, 80], [0.85, -0.6, 80], [0, -0.95, 74]]), hunt(1.4, [[-0.98, 0.1, 110], [0.98, 0.3, 110]]), row(1.7, -1.05, [-0.5, 0, 0.5], 150), hunt(2.4, [[0.6, -0.95, 120], [-0.6, -0.95, 120]]), row(3, -1.05, [-0.3, 0.3], 170)] },
-    decoy: { len: 4.8, path: [[0, -0.1, 0.72], [0.45, -0.1, 0.66], [1.05, -0.3, 0.3], [1.7, -0.62, 0.52], [3, -0.66, 0.6], [4.8, -0.5, 0.6]], twin: [[0, -0.3, 0.3], [0.7, 0.35, 0.08], [1.4, 0.56, -0.32], [2.1, 0.1, -0.5], [2.8, -0.12, -0.1], [3.8, 0.5, 0.05]],
+    bolt: { len: 4.2, path: [[0, 0, 0.72], [0.4, 0, 0.66], [1, 0, 0.16], [1.8, -0.2, 0.26], [2.8, 0.2, 0.2], [4.4, 0, 0.3]],
+      at: [lies(0, 0.12), hunt(0, [[-0.85, -0.65, 80], [0.85, -0.6, 80], [0, -0.95, 74]]), hunt(1.4, [[-0.98, 0.1, 110], [0.98, 0.3, 110]]), row(1.7, -1.05, [-0.5, 0, 0.5], 150), hunt(2.4, [[0.6, -0.95, 120], [-0.6, -0.95, 120]]), row(2.7, -1.05, [-0.3, 0.3], 190), hunt(3, [[-0.95, -0.4, 130], [0.95, -0.2, 130]])] },
+    decoy: { len: 4.1, path: [[0, -0.1, 0.72], [0.45, -0.1, 0.66], [1.05, -0.3, 0.3], [1.7, -0.62, 0.52], [3, -0.66, 0.6], [4.8, -0.5, 0.6]], twin: [[0, -0.3, 0.3], [0.7, 0.35, 0.08], [1.4, 0.56, -0.32], [2.1, 0.1, -0.5], [2.8, -0.12, -0.1], [3.8, 0.5, 0.05]],
       at: [lies(-0.3, 0.26), hunt(0, [[-0.85, -0.5, 125], [0.1, -0.85, 125], [0.85, -0.3, 125]]), hunt(1.6, [[0.95, 0.5, 170], [0.9, -0.85, 165]]), hunt(2.3, [[-0.9, -0.8, 170]])] },
   };
   /* The characters: they come from all sides, nothing can be done any more, two taps, and the power. */
@@ -46,9 +46,9 @@ const Demo = (() => {
   /** One small moment of the scene. */
   function tick(c, d, box) {
     const { g, D } = c, mid = (box.y0 + box.y1) / 2, half = (box.y1 - box.y0) / 2 / ZOOM; c.t += d; while (c.i < c.list.length && c.list[c.i][0] <= c.t) c.list[c.i++][1](c);
-    const [x, y] = where(D.path, c.t); let q = c.at(x, y); if (D.chase && c.t > D.chase) { q = { ...g.p }; const n = nearest(g); if (n) { const h = Math.hypot(n.x - g.p.x, n.y - g.p.y) || 1, v = Math.min(h, 235 * d); q = { x: clamp(g.p.x + (n.x - g.p.x) / h * v, V.W / 2 - 0.86 * c.u, V.W / 2 + 0.86 * c.u), y: Math.max(g.p.y + (n.y - g.p.y) / h * v, mid - half + 30) }; } }
+    const [x, y] = where(D.path, c.t); let q = c.at(x, y); if (D.chase && c.t > D.chase) { q = { ...g.p }; const n = nearest(g); if (n && !(D.touch && g.did.freeze)) { const h = Math.hypot(n.x - g.p.x, n.y - g.p.y) || 1, v = Math.min(h, 235 * d); q = { x: clamp(g.p.x + (n.x - g.p.x) / h * v, V.W / 2 - 0.86 * c.u, V.W / 2 + 0.86 * c.u), y: Math.max(g.p.y + (n.y - g.p.y) / h * v, mid - half + 30) }; } }
     const twin = () => { if (!g.twin || !D.twin) return; const [a, b] = where(D.twin, c.t - c.took), z = c.at(a, b), t = g.twin; if (Math.hypot(z.x - t.x, z.y - t.y) > 0.05) t.a = Math.atan2(z.y - t.y, z.x - t.x); t.x = z.x; t.y = z.y; };
-    g.move(q.x - g.p.x, q.y - g.p.y); if (g.on.rush > 0) { g.road = 620; g.way += 500 * d; } twin(); g.step(d); twin();
+    g.move(q.x - g.p.x, q.y - g.p.y); if (g.on.rush > 0) { g.road = 620; g.way += 500 * d; } twin(); for (const o of g.orbs) if (o.t > 0.18) o.t = 0.18; g.step(d); twin();
   }
   return {
     /** One moment of the scene. box: { y0, y1 }, the part of the screen it may use. Gives back the state to draw. */

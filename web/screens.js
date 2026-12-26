@@ -68,8 +68,8 @@ const UI = (() => {
   /** One black creature: dart, chase, pounce, pack, wall, blast, maw. */
   const foe = (k, x, y, r, a, c, o) => { o = { t: V.t, c, bad: c, ...o }; if (typeof Foe !== 'undefined' && Foe.one) Foe.one(k, x, y, r, a, o); else Uni.foe(k === 'wall' || k === 'blast' ? k : 'dart', x, y, r, a, o); };
   /* A boost as a thing: soft, round, the same on every page. shade: a flat colour, for one that is not yours yet. */
-  const PAGE = { rush: '#e8452c', freeze: '#1f6fe0', big: '#d63a86', scare: '#7a45e0', bolt: '#2b2a86', decoy: '#0c8f86' }, tint = k => PAGE[k] || NIGHT;
-  function boost(k, x, y, r, shade) { if (r < 1) return; if (shade) { X.fillStyle = shade; disc(x, y, r); return; } X.fillStyle = '#ffffff'; disc(x, y, r); T(ORBS[k].name[0], x, y, r, tint(k)); }
+  const PAGE = { rush: '#ef5136', freeze: '#2b2478', big: '#8a2f9e', scare: '#e98a12', bolt: '#e5487f', decoy: '#0c8577' }, tint = k => PAGE[k] || NIGHT; // the page of each: a ground on which it stands out
+  const boost = (k, x, y, r, shade, sg) => { if (r < 1) return; if (shade) Uni.sign(k, x, y, r, shade, sg || shade); else Uni.sign(k, x, y, r); };
   /** How the field looks under the words. */
   const look = k => { const L = Uni.look(k); return !k || !L.bg ? { ...L, bg: null } : L; };
 
@@ -89,9 +89,9 @@ const UI = (() => {
       if (o.coin) { Uni.chip(l + px * 0.55, yy, px * 0.56, 0.25); l += px * 1.55; } if (o.art) { o.art(l + px * 0.5, yy, px * 0.62); l += px * 1.55; } T(o.word, l, yy, px, o.ink, 1, 'left'); if (price) { l += wide(o.word, px) + px * 0.8; Uni.chip(l + px * 0.55, yy, px * 0.56, 0.25); T(price, l + px * 1.45, yy, px, o.ink, 1, 'left'); }
     }); X.restore(); if (act) hit(id, x, y, w, h, act);
   }
-  /** A round-cornered card with a picture in it. x, y: its corner. n: when it comes in. */
-  function card(id, x, y, w, h, r, fill, n, art, act) {
-    const e = at(n); X.save(); X.globalAlpha *= e.a; held(id, x + w / 2, y + h / 2, () => { X.fillStyle = fill; pillPath(x + w / 2, y + e.y + h / 2, w, h, Math.min(r, h / 2)); X.fill(); X.save(); X.clip(); art(x, y + e.y); X.restore(); }, 0.05); X.restore(); if (act) hit(id, x + w / 2, y + h / 2, w, h, act);
+  /** A round-cornered card with a picture in it. x, y: its corner. n: when it comes in. open: the picture never reaches over the edge, so nothing has to be cut. */
+  function card(id, x, y, w, h, r, fill, n, art, act, open) {
+    const e = at(n); X.save(); X.globalAlpha *= e.a; held(id, x + w / 2, y + h / 2, () => { X.fillStyle = fill; pillPath(x + w / 2, y + e.y + h / 2, w, h, Math.min(r, h / 2)); X.fill(); if (open) { art(x, y + e.y); return; } X.save(); X.clip(); art(x, y + e.y); X.restore(); }, 0.05); X.restore(); if (act) hit(id, x + w / 2, y + h / 2, w, h, act);
   }
   /** The way into a run on the end screen: the white dot with the play sign. */
   const PR = () => 47 * u(), dockY = () => V.H - V.bottom - PR() - 30 * u(), sideX = () => Math.min(V.W * 0.33, 150 * u());
@@ -120,6 +120,12 @@ const UI = (() => {
   // ---------- characters: all of them on one page, and a page for each like a car in a racing game ----------
   const who = k => PALS[k], me = () => PALS[S.pal] ? S.pal : 'dot', pbg = k => k === 'dot' ? col() : Pal.bg(k), owns = k => k === 'dot' || S.pals.includes(k), upOf = k => S.up[k] || [0, 0, 0], stepsOf = k => upOf(k).reduce((a, b) => a + b, 0), formFor = k => formOf(upOf(k)), COMING = 4;
   const body = (k, x, y, r, o = {}) => Pal.draw(k, x, y, r / BODY, { t: V.t, eyes: 1, form: formFor(k), up: upOf(k), ...o }); // r: the circle of the character
+  /** A small being, painted once in a few looks and then only stamped: it breathes, and its eyes jump to somewhere else now and then. Under a finger (v) it is drawn alive. o.shade: one flat colour. */
+  function mini(k, x, y, r, o = {}) {
+    const v = o.v || 0, form = o.form === undefined ? formFor(k) : o.form, t = calm ? 0 : V.t + (o.n || 0) * 1.7; if (Math.abs(v) > 0.004) { squash(x, y + r, v, () => body(k, x, y, r, { form, ...eyesOn(x, y, r, v, 0, 0.2), ...(o.shade ? { shade: o.shade } : {}) })); return; }
+    const e = o.shade ? 1 : [1, 1, 2, 1, 0, 1, 1, 2, 0][Math.floor(t * 0.7) % 9], b = o.shade ? 0 : 0.018 * Math.sin(t * 2.4), R = Math.round(r * 2) / 2; if (R < 1) return;
+    const s = sprite('mini' + k + form + e + R + (o.shade || ''), R * 4.4, R * 5.2, () => body(k, 0, R * 0.5, R, { form, lx: (e - 1) * 0.7, ly: 0.2, t: 1.3, ...(o.shade ? { shade: o.shade } : {}) })); X.save(); X.translate(x, y + r); X.scale(1 - b, 1 + b); stamp(s, 0, -r - R * 0.5); X.restore();
+  }
   /** The finest thing you can have now: a new character first, then a step for the one you play. */
   const best = () => { const L = Game.shop().filter(q => q.of <= S.coins); return L.filter(q => q.t === 'pal').pop() || L[0] || null; };
   /** Opens the page of one character. One you own is the one you play from now on. */
@@ -135,7 +141,7 @@ const UI = (() => {
   const walletAt = () => ({ x: V.W - M() - wide(String(myCoins()), z(20)) - z(20), y: head() });
 
   /** A soft round body that nobody lives in yet. */
-  function lump(x, y, r, i, c) { X.fillStyle = c; X.beginPath(); const n = 40, q = [2, 3, 5, 4][i % 4], d = [0.09, 0.07, 0.05, 0.08][i % 4]; for (let j = 0; j < n; j++) { const a = j / n * TAU, s = r * (1 + d * Math.sin(a * q + i * 1.9 + (calm ? 0 : Math.sin(V.t * 0.8 + i) * 0.3)) + 0.04 * Math.cos(a - 1)); X[j ? 'lineTo' : 'moveTo'](x + Math.cos(a) * s, y + Math.sin(a) * s * 0.96); } X.closePath(); X.fill(); }
+  function lump(x, y, r, i, c) { X.fillStyle = c; X.beginPath(); const n = 40, q = [2, 3, 5, 4][i % 4], d = [0.09, 0.07, 0.05, 0.08][i % 4]; for (let j = 0; j < n; j++) { const a = j / n * TAU, s = r * (1 + d * Math.sin(a * q + i * 1.9) + 0.04 * Math.cos(a - 1)); X[j ? 'lineTo' : 'moveTo'](x + Math.cos(a) * s, y + Math.sin(a) * s * 0.96); } X.closePath(); X.fill(); }
   const gridL = () => { const U = u(), m = M(), g = GAP(), top = head() + backR() + 6 * U, all = clamp(V.H * 0.47, 246, 470 * U), cw = (V.W - m * 2 - g * 2) / 3, ch = Math.min((all - g * 2) / 3, cw * 1.16), y = floor() - ch * 3 - g * 2, o = { m, g, cw, ch, y, top }; o.more = y - 24 * U - 22 * U; o.name = o.more - 22 * U - 34 * U; const hi = top, lo = o.name - 30 * U; o.r = Math.min(V.W * 0.21, (lo - hi) * 0.33); o.cy = lerp(hi, lo, 0.54); return o; };
   function pals(dt) {
     const L = gridL(), U = u(), W = V.W, k = me(), bg = pbg(k), c = say3(bg), e = at(0.6), q = calm ? 0 : V.t; header('', c); wallet(c, e.a);
@@ -145,9 +151,9 @@ const UI = (() => {
     // everyone, and room for those still to come
     for (let i = 0; i < PKEYS.length + COMING; i++) {
       const p = PKEYS[i], x = L.m + (i % 3) * (L.cw + L.g), y = L.y + Math.floor(i / 3) * (L.ch + L.g), rr = Math.min(CUR(), L.ch * 0.26), low = L.ch - 19 * U, r = Math.min(L.cw * 0.27, L.ch * 0.245), cy = (low - 7 * U) * 0.53, n = 1 + i * 0.25;
-      if (!p) { card('soon' + i, x, y, L.cw, L.ch, rr, tone(bg, 0.1), n, (a, b) => { lump(a + L.cw / 2, b + L.ch / 2, r * 0.94, i, tone(bg, 0.2)); X.strokeStyle = tone(bg, 0.42); X.lineWidth = Math.max(2, r * 0.075); X.lineCap = 'round'; for (const s of [-1, 1]) { X.beginPath(); X.arc(a + L.cw / 2 + s * r * 0.26, b + L.ch / 2 + r * 0.04, r * 0.12, 0.3, Math.PI - 0.3); X.stroke(); } }); continue; } // asleep
+      if (!p) { card('soon' + i, x, y, L.cw, L.ch, rr, tone(bg, 0.1), n, (a, b) => { const c0 = tone(bg, 0.2), c1 = tone(bg, 0.42), k = 1 + (calm ? 0 : 0.025 * Math.sin(V.t * 1.3 + i)); stamp(sprite('soon' + i + '|' + r.toFixed(1) + bg, r * 2.6, r * 2.6, () => { lump(0, 0, r * 0.94, i, c0); X.strokeStyle = c1; X.lineWidth = Math.max(2, r * 0.075); for (const s of [-1, 1]) { X.beginPath(); X.arc(s * r * 0.26, r * 0.04, r * 0.12, 0.3, Math.PI - 0.3); X.stroke(); } }), a + L.cw / 2, b + L.ch / 2, 0, 2 - k, k); }, null, 1); continue; } // asleep
       const mine = owns(p), sel = p === k, own = near(pbg(p), bg) ? tone(bg, 0.26) : pbg(p), ink = say3(own), can = !mine && who(p).cost <= S.coins, hop = can && !calm ? Math.max(0, Math.sin(V.t * 5 + i)) * 4 * U * (Math.sin(V.t * 1.25 + i) > 0 ? 1 : 0) : 0, v = clamp(pr['c' + p] ? pr['c' + p].v : 0, -0.3, 1);
-      card('c' + p, x, y, L.cw, L.ch, rr, own, n, (a, b) => { const bx = a + L.cw / 2, by = b + cy + 4 * U - hop; squash(bx, by + r, v, () => body(p, bx, by, r, { ...eyesOn(bx, by, r, v, Math.sin(V.t * 0.9 + i * 2), 0.2), t: V.t + i * 1.7 })); const px = z(14); if (mine) T(who(p).name, a + L.cw / 2, b + low + 1 * U, size(who(p).name, px, L.cw - 12), ink); else { const s = String(who(p).cost), w = wide(s, px) + px * 1.5; if (can) fillPill(a + L.cw / 2, b + low, w + 14 * U, 23 * U, WHITE); Uni.chip(a + L.cw / 2 - w / 2 + px * 0.5, b + low, px * 0.54, 0.25); T(s, a + L.cw / 2 - w / 2 + px * 1.45, b + low, px, can ? INK : ink, 1, 'left'); } }, () => { tap(); meet(p); });
+      card('c' + p, x, y, L.cw, L.ch, rr, own, n, (a, b) => { const bx = a + L.cw / 2, by = b + cy + 4 * U - hop; mini(p, bx, by, r, { v, n: i }); const px = z(14); if (mine) T(who(p).name, a + L.cw / 2, b + low + 1 * U, size(who(p).name, px, L.cw - 12), ink); else { const s = String(who(p).cost), w = wide(s, px) + px * 1.5; if (can) fillPill(a + L.cw / 2, b + low, w + 14 * U, 23 * U, WHITE); Uni.chip(a + L.cw / 2 - w / 2 + px * 0.5, b + low, px * 0.54, 0.25); T(s, a + L.cw / 2 - w / 2 + px * 1.45, b + low, px, can ? INK : ink, 1, 'left'); } }, () => { tap(); meet(p); }, 1);
       if (sel) { const e = at(n), w = 4 * U; X.save(); X.globalAlpha *= e.a; held('c' + p, x + L.cw / 2, y + L.ch / 2, () => { X.strokeStyle = WHITE; X.lineWidth = w; pillPath(x + L.cw / 2, y + e.y + L.ch / 2, L.cw - w, L.ch - w, rr - w / 2); X.stroke(); }, 0.05); X.restore(); }
     }
   }
@@ -159,7 +165,7 @@ const UI = (() => {
   const eyesOn = (x, y, r, v, lx, ly) => { const k = clamp(v * 1.6, 0, 1); return { lx: lerp(lx, clamp((last.x - x) / (r * 1.1), -1, 1), k), ly: lerp(ly, clamp((last.y - y) / (r * 1.1), -1, 1), k) }; };
 
   /* The page of one being. From the floor up: the button, three bars, the path on which it grows up, one line, its name, and on top the stage. */
-  const palL = () => { const U = u(), m = M(), bh = 64 * U, o = { m, bh, top: head() + backR() + 4 * U }; o.btn = floor() - bh / 2; o.row = clamp(V.H * 0.064, 42, 66 * U); o.bars = o.btn - bh / 2 - 12 * U - o.row * 3; o.ph = clamp(V.H * 0.1, 56, 104 * U); o.line = o.bars - 20 * U; o.say = o.line - o.ph - 14 * U; o.name = o.say - 42 * U; o.bot = o.name - 32 * U; o.cy = lerp(o.top, o.bot, 0.5); o.r = Math.min(V.W * 0.24, (o.bot - o.top) * 0.33); return o; };
+  const palL = () => { const U = u(), m = M(), bh = 64 * U, o = { m, bh, top: head() + backR() + 4 * U }; o.btn = floor() - bh / 2; o.row = clamp(V.H * 0.064, 42, 66 * U); o.bars = o.btn - bh / 2 - 12 * U - o.row * 3; o.ph = clamp(V.H * 0.1, 56, 104 * U); o.line = o.bars - 20 * U; o.say = o.line - o.ph - 20 * U; o.name = o.say - 42 * U; o.bot = o.name - 32 * U; o.cy = lerp(o.top, o.bot, 0.5); o.r = Math.min(V.W * 0.24, (o.bot - o.top) * 0.33); return o; };
   const DEMO = 1.7, BETTER = ['It reaches further', 'It works longer', 'It is ready sooner']; // DEMO: seconds of rest before something shows what it does
   /* Growing up, the one big moment: everything gathers into it (to G), it holds its breath as pure light (to H), and springs out as something new. */
   const GR = { G: 0.42, H: 0.62, end: 1.5 };
@@ -201,7 +207,7 @@ const UI = (() => {
     for (let i = 0; i < 4; i++) {
       const has = i <= now && !(grow && i === now && gotT < GR.H), r = L.ph * [0.2, 0.235, 0.275, 0.32][i], x = X_(i), pop = grow && i === now && gotT > GR.H ? 1 + 0.4 * Math.exp(-(gotT - GR.H) * 6) * Math.cos((gotT - GR.H) * 16) : 1, v = clamp(pr['f' + i] ? pr['f' + i].v : 0, -0.3, 1), cy = y - 8 * U - r * 1.14;
       if (i === now && !grow || grow && i === now && has) { X.fillStyle = gold; disc(x, y, 7.5 * U); X.fillStyle = bg; disc(x, y, 3.2 * U); } else { X.fillStyle = has ? gold : mix(bg, tone(bg, 0.3), 1); disc(x, y, 5 * U); }
-      squash(x, y - 8 * U, v, () => { X.save(); X.translate(x, y); X.scale(pop, pop); X.translate(-x, -y); body(k, x, cy, r, { form: i, t: V.t + i, ...eyesOn(x, cy, r, v, 0.5, 0), ...(has ? {} : { shade: tone(bg, i === now + (grow && gotT < GR.H ? 0 : 1) ? 0.5 : 0.36), t: 1.3 }) }); X.restore(); });
+      X.save(); X.translate(x, y); X.scale(pop, pop); X.translate(-x, -y); mini(k, x, cy, r, { form: i, n: i, v, shade: has ? null : tone(bg, i === now + (grow && gotT < GR.H ? 0 : 1) ? 0.38 : 0.28) }); X.restore();
       hit('f' + i, x, y - L.ph * 0.4, (x1 - x0) / 3, L.ph + 14 * U, () => { tap(); still(); peek = i; peekT = 1.7; });
     }
     X.restore();
@@ -278,7 +284,7 @@ const UI = (() => {
       const num = (mo, a, dx) => { const b = bestOf(mo), x = m + 2 * U + dx; if (!b) { T('No score yet', x, y, size('No score yet', z(17), W - m * 2 - cw - 16 * U), k, a * e.a, 'left'); return; } const p = big(b); T('Best', x, y - p * 0.36 - 15 * U, z(14), k, a * e.a, 'left'); T(String(b), x - p * 0.03, y, p, k, a * e.a, 'left'); }, q = ease(bestA.t / 0.28); if (bestA.m && q < 1) num(bestA.m, 1 - q * 1.6, -bestA.d * q * 60); num(S.mode, q, bestA.d * (1 - q) * 60); }
     // your character looks out of its card. Now and then it ducks and comes up again
     { const p = me(), own = pbg(p), bg = near(own, c) ? mix(c, '#1a0b3a', 0.42) : own, b = best(), t = calm ? 0 : V.t, n = PKEYS.filter(owns).length, v = pr.pals ? clamp(pr.pals.v, -0.3, 1) : 0, cyc = t % 7, duck = cyc > 5.6 && !calm ? Math.sin(clamp((cyc - 5.6) / 0.9, 0, 1) * Math.PI) ** 2 : 0;
-      card('pals', m, L.ty, L.w1, L.th, CUR(), bg, 3, (x, y) => { const r = Math.min(L.th * 0.33, L.w1 * 0.34), cx = x + L.w1 * 0.6, cy = y + L.th - r * 1.02 + duck * r * 1.1 * (1 - clamp(v, 0, 1)); squash(cx, y + L.th, v, () => body(p, cx, cy, r, { t, ...eyesOn(cx, cy, r, v, clamp((Math.sin(t * 0.9) + 0.5 * Math.sin(t * 2.3)) * 1.4, -1, 1), clamp(Math.sin(t * 0.6 + 1) * 1.2, -1, 0.6)) })); cardName(x, y, L.w1, 'Characters', n + ' of ' + PKEYS.length, b ? b.t === 'pal' ? 'Get ' + who(b.k).name : 'Can grow' : '', say3(bg)); }, () => { tap(); go('pals'); }); }
+      card('pals', m, L.ty, L.w1, L.th, CUR(), bg, 3, (x, y) => { const r = Math.min(L.th * 0.33, L.w1 * 0.34), cx = x + L.w1 * 0.6, cy = y + L.th - r * 1.02 + duck * r * 1.1 * (1 - clamp(v, 0, 1)); mini(p, cx, cy, r, { v }); cardName(x, y, L.w1, 'Characters', n + ' of ' + PKEYS.length, b ? b.t === 'pal' ? 'Get ' + who(b.k).name : 'Can grow' : '', say3(bg)); }, () => { tap(); go('pals'); }); }
     // your newest boosts, floating
     { const own = KEYS.filter(have), news = own.includes(S.fresh), top = news ? S.fresh : own[own.length - 1], show = [top, ...own.filter(q => q !== top).reverse()], h = L.th - L.bh - L.g, low = h < 120 * U, t = calm ? 0 : V.t;
       card('orbs', L.x2, L.ty, L.w2, h, CUR(), near(pbg(me()), NIGHT) ? INK : NIGHT, 3.6, (x, y) => { [[0.84, 0.24, 0.13], [0.2, 0.84, 0.19], low ? [0.72, 0.84, 0.34] : [0.66, 0.78, 0.35]].forEach(([a, b, r], i) => { const q = show[2 - i]; if (q && !(low && i === 0)) boost(q, x + L.w2 * a + Math.sin(t * 0.5 + i * 2) * 2.5, y + h * b + Math.sin(t * 0.7 + i * 2.4) * 3, h * r); }); cardName(x, y, L.w2, 'Boosts', own.length + ' of ' + KEYS.length, news ? 'New' : '', WHITE); }, () => { tap(); go('orbs'); });
@@ -350,7 +356,7 @@ const UI = (() => {
 
   // ---------- the boosts: one large on its stage, all six below like things on a shelf ----------
   const NIGHT = '#2c2275', HEROES = 6, chosen = () => pick && ORBS[pick] ? pick : S.fresh && have(S.fresh) ? S.fresh : KEYS.filter(have).pop() || KEYS[0];
-  const boostL = () => { const U = u(), m = M(), row = clamp(V.H * 0.118, 74, 118 * U), o = { m, row, top: head() + backR() + 8 * U }; o.grid = floor() - row * 2 + 4 * U; o.say = o.grid - 26 * U; o.name = o.say - 42 * U; o.bot = o.name - 36 * U; o.cy = (o.top + o.bot) / 2; o.r = Math.min(V.W * 0.19, (o.bot - o.top) * 0.27); o.cw = (V.W - m * 2) / 3; o.sr = Math.min(row * 0.3, 34 * U); return o; }, shelf = (L, i) => ({ x: L.m + L.cw * (i % 3 + 0.5), y: L.grid + L.row * (Math.floor(i / 3) + 0.4) });
+  const boostL = () => { const U = u(), m = M(), row = clamp(V.H * 0.118, 74, 118 * U), o = { m, row, top: head() + backR() + 8 * U }; o.grid = floor() - row * 2 + 4 * U; o.say = o.grid - 26 * U; o.name = o.say - 42 * U; o.bot = o.name - 36 * U; o.cy = (o.top + o.bot) / 2; o.r = Math.min(V.W * 0.22, (o.bot - o.top) * 0.28); o.cw = (V.W - m * 2) / 3; o.sr = Math.min(row * 0.3, 34 * U); return o; }, shelf = (L, i) => ({ x: L.m + L.cw * (i % 3 + 0.5), y: L.grid + L.row * (Math.floor(i / 3) + 0.4) });
   /** Takes one from the shelf up to the stage. The old one goes back to its place. */
   function choose(k, dir = 0) { const a = chosen(); if (k === a) { restT = DEMO + 0.01; return; } const p = shelf(boostL(), KEYS.indexOf(k)); turnC = tint(a); wasPick = a; pick = k; turnT = 0; turnD = dir; turnO = dir ? { x: dir > 0 ? V.W : 0, y: boostL().cy } : p; still(); restT = 0.2; if (have(k) && S.fresh === k) seenNew = k; Snd.fx('slide'); }
   let wasPick = null, seenNew = null;
@@ -361,14 +367,14 @@ const UI = (() => {
     if (demo && inn && ok) { D = scene('orb', k, L.top, L.bot, null, bg, demoT > 0.26 ? dt : 0, small > 0.97 ? 1 : 0, small > 0.97 ? 1 : 0, sz, stage, small); demoLen = D.end + 0.26; }
     // the thing itself. It comes from its place on the shelf, and at the start of the scene it lies down where you will take it
     if (small <= 0.97) { const v = clamp(pr.try ? pr.try.v : 0, -0.3, 1), t = calm ? 0 : V.t, r1 = L.r * (inn ? 0.8 + 0.2 * e.k : e.k); let x = lerp(turnD ? W / 2 + turnD * W * 0.4 : home_.x, W / 2, come), y = lerp(turnD ? L.cy : home_.y, L.cy, come) + Math.sin(t * 1.8) * 5 * U + e.y, r = lerp(L.sr, r1, calm ? come : lerp(come, spring(turnT / 0.3), 0.7)); if (D && small > 0) { const q = D.D.at[0] && D.g.orbs[0], g = q || D.g.p; x = lerp(x, W / 2 + (g.x - W / 2) * ZZ, small); y = lerp(y, L.cy + (g.y - L.cy) * ZZ, small); r = lerp(r, (q ? 26 : 12) * ZZ, small); }
-      X.save(); X.globalAlpha *= e.a * (D && !D.g.orbs.length ? clamp(1.4 - small * 1.6, 0, 1) : 1); if (small < 0.5) ground_(x, L.cy + L.r * 1.45 + e.y, r * 0.8, bg, (1 - small * 2) * come); squash(x, y + r, v, () => boost(k, x, y, r, ok ? null : tone(bg, 0.42))); X.restore(); }
+      X.save(); X.globalAlpha *= e.a * (D && !D.g.orbs.length ? clamp(1.4 - small * 1.6, 0, 1) : 1); if (small < 0.5) ground_(x, L.cy + L.r * 1.45 + e.y, r * 0.8, bg, (1 - small * 2) * come); squash(x, y + r, v, () => boost(k, x, y, r, ok ? null : tone(bg, 0.42), tone(bg, 0.2))); X.restore(); }
     hit('try', W / 2, L.cy, W * 0.8, L.bot - L.top, () => { tap(); if (!ok) { nope(); return; } if (demo) { still(); restT = 0; } else restT = DEMO + 0.01; });
     const e1 = at(1), a = clamp(come * 1.5, 0, 1), left = O.need - S.orbs, s = ok ? O.say : left === 1 ? 'Take one more boost' : 'Take ' + left + ' more boosts', dx = calm ? 0 : (1 - come) * (turnD || 0.4) * 50 * U + (ok ? 0 : shake()); X.save(); X.globalAlpha *= a; T(O.name, W / 2 + dx, L.name + e1.y, size(O.name, 60 * U, W - L.m * 2), c, e1.a); T(s, W / 2 + dx * 0.6, L.say + e1.y, size(s, z(18), W - L.m * 2), c, e1.a); X.restore();
     KEYS.forEach((q, i) => {
       const p = shelf(L, i), e = at(1 + i * 0.3), sel = q === k, mine = have(q), away = sel ? come : q === wasPick && turnT < 0.4 ? 1 - ease((turnT - 0.06) / 0.24) : 0, v = clamp(pr['o' + i] ? pr['o' + i].v : 0, -0.3, 1), y = p.y + e.y, r = L.sr, px = z(14), need = ORBS[q].need; X.save(); X.globalAlpha *= e.a;
       if (away > 0.02) { X.fillStyle = tone(bg, 0.2); disc(p.x, y, r * lerp(0.6, 0.92, away)); } // its empty place
       if (away < 0.98) squash(p.x, y + r, v, () => { const rr = r * (1 - away * 0.5), al = X.globalAlpha; X.globalAlpha = al * (1 - away); boost(q, p.x, y + (calm || !mine ? 0 : Math.sin(V.t * 1.5 + i * 1.3) * 2 * U), rr, mine ? null : tone(bg, 0.3)); if (!mine) T(String(need - S.orbs), p.x, y, z(19), say3(tone(bg, 0.3))); X.globalAlpha = al; });
-      const new_ = q === S.fresh && q !== seenNew && mine, lab = new_ ? 'New' : mine ? ORBS[q].name : 'to go', ly = y + r + 17 * U; if (new_) fillPill(p.x, ly, wide(lab, px) + 18 * U, 23 * U, WHITE); T(lab, p.x, ly, px, new_ ? INK : c, mine || sel ? 1 : 0.7); X.restore();
+      const new_ = q === S.fresh && q !== seenNew && mine, lab = new_ ? 'New' : mine || sel ? ORBS[q].name : 'to go', ly = y + r + 17 * U; if (new_) fillPill(p.x, ly, wide(lab, px) + 18 * U, 23 * U, WHITE); T(lab, p.x, ly, px, new_ ? INK : c, mine || sel ? 1 : 0.7); X.restore();
       hit('o' + i, p.x, p.y + 6 * U, L.cw, L.row, () => { tap(); choose(q); });
     });
   }
@@ -376,8 +382,8 @@ const UI = (() => {
   // ---------- the end of a run: a poster of how it ended ----------
   const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'), th = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
   const CAP = 0.72, BODY = Pal.BALL || 0.86; // CAP: height of a figure, BODY: the white circle inside what Pal.draw calls r
-  /** The poster keeps the colour of the field. In a light universe white would be lost, so there your own colour floods it. */
-  function ground(key, c) { const L = look(key); if (!L.bg) return { bg: c, bad: INK }; const g = lum(L.bg) > 0.5 ? L.you : L.bg; return { bg: key === 'space' ? DUSK : lum(g) < 0.012 ? c : g, bad: lum(L.bg) < 0.045 ? L.bad : INK }; }
+  /** The poster keeps the colour of the field. Where white would be lost, the colour of the road floods it. */
+  function ground(key, c) { const b = look(key).bg; return { bg: b && contrast(WHITE, b) >= 2.45 ? b : c, bad: INK }; }
   /** Figures set by the eye: equal air between the shapes, round and slanted sides closer. Everything in units of the size. */
   const SIDE_L = { 0: 0.013, 3: 0.004, 4: 0.02, 6: 0.013, 8: 0.01, 9: 0.013 }, SIDE_R = { 0: 0.013, 3: 0.01, 5: 0.01, 6: 0.013, 7: 0.006, 8: 0.01, 9: 0.013 };
   const figures = s => once('fig' + s, () => { X.font = face(200); X.textAlign = 'left'; X.textBaseline = 'alphabetic'; let e = 0; const list = [...s].map((ch, i) => { const m = X.measureText(ch), l = -m.actualBoundingBoxLeft / 200, r = m.actualBoundingBoxRight / 200, x = e + (i ? 0.034 - (SIDE_R[s[i - 1]] || 0) : 0) - l - (SIDE_L[ch] || 0); e = x + r; return { ch, x }; }); return { list, w: e - (SIDE_R[s[s.length - 1]] || 0) }; });
@@ -395,7 +401,7 @@ const UI = (() => {
   /** A thing you want, as a round picture. */
   function portrait(G, x, y, r) {
     if (r < 2) return; const pal = G.t === 'pal' || G.t === 'up'; X.fillStyle = !pal ? tint(G.k) : near(pbg(G.k), over.bg) ? tone(over.bg, 0.4) : pbg(G.k); disc(x, y, r); X.save(); X.beginPath(); X.arc(x, y, r, 0, TAU); X.clip();
-    if (pal) body(G.k, x, y + r * 0.08, r * 0.54, { lx: 0.6, ly: -0.3 }); else boost(G.k, x, y, r * 0.6, have(G.k) ? null : tone(NIGHT, 0.6)); X.restore();
+    if (pal) mini(G.k, x, y + r * 0.08, r * 0.54); else boost(G.k, x, y, r * 0.6, have(G.k) ? null : tone(NIGHT, 0.6)); X.restore();
   }
   /** Where the home card, the end screen and the shelf send you. */
   const seeIt = G => { tap(); Game.quit(); if (G.t === 'news' || G.t === 'orb') { pick = G.k; turnT = 9; still(); go('orbs'); } else meet(G.k, G.t === 'up' ? G.i : -1); };
@@ -414,7 +420,7 @@ const UI = (() => {
   /** Room for two pills just above play one day: watch to go on, and double coins. Give this their height and everything above moves up. */
   const LATER = 0;
   /** How far each struck character reaches above and below its circle, so that it never lies on the score. */
-  const REACH = { fire: [1.5, 1.38], water: [1.6, 1.15], stone: [1.35, 1.15], gilt: [1.1, 1.5] };
+  const REACH = { fire: [1.5, 1.38], water: [1.6, 1.5], stone: [1.35, 1.15], gilt: [1.1, 1.5] };
   function overL() {
     const R = over.R, K = over.K, W = V.W, H = V.H, key = [W, H, V.top, V.bottom, over.share].join(); if (over.L && over.L.key === key) return over.L;
     const m = M(), U = u(), s = String(R.score), lines = s.length > 4 ? [s.slice(0, -3), s.slice(-3)] : [s], o = { key, m, U, lines };
@@ -430,7 +436,8 @@ const UI = (() => {
       for (let i = 0; i < 24; i++) { const d = r + h * (best ? 0.9 : 0.5); hx = o.x - c * d; hy = o.y - q * d; const ty = hy - q * h * 5.2, tx = hx - c * h * 5.2; if (hy + h < zb && (ty < zb || tx < -20 || tx > W + 20 ? (q >= 0 || hy + (tx < 0 ? hx / Math.max(0.01, c) * -q : (W - hx) / Math.max(0.01, -c) * -q) + h * 0.3 < zb || ty < zb) : false)) break; h *= 0.93; }
       if (!best && side) { o.side = side; o.x = W / 2 + side * W * 0.05; o.y = clamp(top + zh * 0.64, top + r * 2.1, zb - r * dnK); h = r * 0.44; hx = o.x + side * r * 0.92; hy = o.y - r * 1.14; } // the wall lies on your head
       if (!best && K.k === 'blast') { h = Math.min(r * 1.12, (zb - top) * 0.3); for (let i = 0; i < 16; i++) { const d = r + h * 0.62; hx = o.x - c * d; hy = o.y - q * d; if (hy + h * 1.05 < zb) break; h *= 0.92; } }
-    o.h = h; o.hx0 = hx; o.hy0 = hy; o.a = a; o.zb = zb;
+    if (!best && K.maw) { h = r * 0.62; hx = o.x; hy = o.y + r * 0.84; } // it has risen to your feet, and the score stands on it
+      o.h = h; o.hx0 = hx; o.hy0 = hy; o.a = a; o.zb = zb;
     return over.L = o;
   }
   /** How far the camera has fallen in, faster and faster until it lands: f 0..1, r the size of the dot, and where the dot is. */
@@ -438,7 +445,7 @@ const UI = (() => {
   api.cam = t => { if (!over.R) opened(); if (!over.R) return null; const J = jump(overL(), t); return { ...J, px: over.K.px, py: over.K.py, bg: over.bg }; };
   function opened() { const R = Game.result, K = Game.hit; if (!R || !K) return; const g = ground(K.uni, K.col); over = { R, K: { ...K, best: R.isBest && K.was > 0 }, bg: g.bg, bad: g.bad, w: wish(R), n: 0 }; api.ground = g.bg; }
   /** Where you were struck: from which side, how large the thing is against you, and how deep it lies (1: at the skin). */
-  const struck = L => { const K = over.K; if (K.k === 'wall') return { from: -Math.PI / 2, hr: 8, deep: 0.74 }; if (K.k === 'blast') return { from: L.a + Math.PI, hr: L.h / L.R, deep: 1 - 0.38 * L.h / L.R }; return { from: L.a + Math.PI, hr: L.h / L.R, deep: 1 - 0.5 * L.h / L.R }; };
+  const struck = L => { const K = over.K; if (K.maw) return { from: Math.PI / 2, hr: 8, deep: 0.8 }; if (K.k === 'wall') return { from: -Math.PI / 2, hr: 8, deep: 0.74 }; if (K.k === 'blast') return { from: L.a + Math.PI, hr: L.h / L.R, deep: 1 - 0.38 * L.h / L.R }; return { from: L.a + Math.PI, hr: L.h / L.R, deep: 1 - 0.5 * L.h / L.R }; };
   /** You, the thing that hit you, and the bands of a new best. go: 0..1 while the page is left. */
   function scene2(L, t, gone) {
     const K = over.K, J = jump(L, t), W = V.W, band = i => COLS[(COLS.indexOf(K.col) + [2, 5, 3, 6][i]) % 7], land = t - LAND, w = calm || land < 0 || t > 5 ? 0 : 3.4 * Math.exp(-land * 11) * Math.cos(land * 27), f = J.f, out = gone * W * 1.3, r = J.r;
@@ -449,7 +456,7 @@ const UI = (() => {
       const c = Math.cos(L.a), q = Math.sin(L.a), o = { eye: lum(over.bad) > 0.3 ? INK : WHITE }, h = lerp(K.k === 'wall' ? 9 : K.R, L.h, f) * (1 + 0.05 * w); if (K.k === 'wall') { you(1 + 0.1 * f + 0.06 * w, 1 - 0.12 * f - 0.06 * w, 0); const s = L.side, u = J.x - L.x, v = J.y - L.y; foe('wall', lerp(s > 0 ? K.gap - K.gw / 2 : K.gap + K.gw / 2, L.hx0 + u, f) - s * out, lerp(K.y, L.hy0 + v, f) + 3 * w, h, s > 0 ? 0 : Math.PI, over.bad, { ...o, look: [-s * 0.35, 0.9], end: s > 0 ? -60 : W + 60 }); }
       else { you(1 - 0.05 * w, 1 + 0.05 * w, L.a); foe('blast', lerp(K.x, L.hx0, f) - c * out, lerp(K.y, L.hy0, f) - q * out, h, L.a, over.bad, o); } return; }
     const c = Math.cos(L.a), q = Math.sin(L.a), a = L.a, h = lerp(K.r || 9, L.h, f), p = K.k === 'dart' ? 1 : f; you(1 - 0.05 * w, 1 + 0.05 * w, a);
-    const x0 = K.best ? J.x - c * (r + h * 0.9) : lerp(K.x, L.hx0, f), y0 = K.best ? J.y - q * (r + h * 0.9) : lerp(K.y, L.hy0, f); X.globalAlpha *= p; foe(K.maw ? 'maw' : K.kind || 'dart', x0 - c * (out - w * h * 0.07), y0 - q * (out - w * h * 0.07), h, a, over.bad, { eye: lum(over.bad) > 0.3 ? INK : WHITE }); 
+    const x0 = K.best ? J.x - c * (r + h * 0.9) : lerp(K.x, L.hx0, f), y0 = K.best ? J.y - q * (r + h * 0.9) : lerp(K.maw && Game.g && Game.g.maw ? Game.g.maw.y : K.y, L.hy0, f); X.globalAlpha *= p; foe(K.maw && !K.best ? 'maw' : K.kind || 'dart', x0 - c * (out - w * h * 0.07), y0 - q * (out - w * h * 0.07), h, a, over.bad, K.maw ? { mood: 'mad', look: [0, -1] } : {}); 
   }
   function overS(dt) {
     if (inn && Game.result && over.R !== Game.result) opened(); const R = over.R; if (!R) return; const L = overL(), K = over.K, W = V.W, U = L.U, m = L.m, c = over.bg, k = on(c), t = calm ? 9 : over.share ? 9 : inn ? tt : 9, gone = inn ? 0 : ease(tt / 0.22), a0 = 1 - gone;
