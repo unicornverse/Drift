@@ -379,7 +379,7 @@ const UI = (() => {
   /** Room for two pills just above play one day: watch to go on, and double coins. Give this their height and everything above moves up. */
   const LATER = 0;
   /** How far each struck character reaches above and below its circle, so that it never lies on the score. */
-  const REACH = { zip: [1.75, 1.1], lull: [1.3, 1.2], kit: [1.45, 1.1], nib: [1.35, 1.55], tank: [1.1, 1.25], puff: [1.8, 1.7], wisp: [1.4, 1.8], mix: [1.65, 1.1] };
+  const REACH = { fire: [1.5, 1.38], water: [1.6, 1.15], stone: [1.35, 1.15], gilt: [1.1, 1.5] };
   function overL() {
     const R = over.R, K = over.K, W = V.W, H = V.H, key = [W, H, V.top, V.bottom, over.share].join(); if (over.L && over.L.key === key) return over.L;
     const m = M(), U = u(), s = String(R.score), lines = s.length > 4 ? [s.slice(0, -3), s.slice(-3)] : [s], o = { key, m, U, lines };
@@ -387,7 +387,7 @@ const UI = (() => {
     const g = clamp((H - 568) / 300, 0, 1), top = V.top + (over.share ? m : 0), G = over.w; o.dock = dockY(); o.pill = o.dock - PR() - (52 + LATER) * U; o.info = over.share ? H - m - 40 * U : (G && G.ready ? o.pill - 40 * U : o.dock - PR() - (22 + LATER) * U);
     const best = K.best, inside = !best && K.k !== 'dart' && !Uni.foe, w0 = W - m * 2, room = o.info - 24 * U - top, wide_ = Math.max(...lines.map(l => figures(l).w), lines.length > 1 ? figures('000').w : 0), lead = 0.115;
     let px = Math.min(w0 / wide_, room * (lines.length > 1 ? lerp(0.165, 0.2, g) : s.length < 2 ? 0.2 : 0.3) / CAP); o.px = px; o.sh = lines.length * px * CAP + (lines.length - 1) * px * lead; o.step = px * (CAP + lead);
-    const pal = best && K.pal === 'zip' ? 0.7 : K.pal ? 0.84 : 1, [upK, dnK] = REACH[K.pal] || [1.02, 1], icons = top + (over.share ? 0 : m * 0.7 + 52 * U);
+    const pal = best && K.pal && K.pal !== 'dot' ? 0.86 : 1, [upK, dnK] = REACH[K.pal] || [1.02, 1], icons = top + (over.share ? 0 : m * 0.7 + 52 * U);
     o.base = o.info - (over.share ? 25 : 16) * U; // base: the foot of the last line of the score
     if (inside) { // the score is cut out of the black thing, and you are under it
       const wall = K.k === 'wall', pad = Math.min(38 * U, px * 0.3), h = o.sh + pad * 2, free = o.info - 26 * U - icons - h, R0 = wall ? Math.min(W * 0.33, free * 0.5) * pal : Math.min(W * 0.33 * pal, free * 0.56 * pal, (free + 4 * U) / (upK + dnK)), spare = Math.max(0, free - R0 * (wall ? 1.66 : 1.5)); o.R = R0;
@@ -398,7 +398,7 @@ const UI = (() => {
       o.R = r; o.x = best ? W / 2 : clamp(W / 2 + c * W * 0.17, r * 0.84, W - r * 0.84); o.y = best ? top + zh * 0.54 : up ? top + r + 14 * U + zh * 0.03 : clamp(top + zh * (0.56 + 0.16 * q), top + r, zb - r * dnK - 4 * U);
       if (!best && !up && Math.abs(c) > 0.8) o.y = Math.min(Math.max(o.y, icons + r * 0.2 + r), Math.max(top + r, zb - r * dnK - 4 * U)); let h = r * (best ? 0.16 : 0.66), hx, hy; // the head bites into you. Its tail leaves the page, or ends before the score
       for (let i = 0; i < 24; i++) { const d = r + h * (best ? 0.9 : 0.5); hx = o.x - c * d; hy = o.y - q * d; const ty = hy - q * h * 5.2, tx = hx - c * h * 5.2; if (hy + h < zb && (ty < zb || tx < -20 || tx > W + 20 ? (q >= 0 || hy + (tx < 0 ? hx / Math.max(0.01, c) * -q : (W - hx) / Math.max(0.01, -c) * -q) + h * 0.3 < zb || ty < zb) : false)) break; h *= 0.93; }
-      if (!best && side) { o.side = side; h = r * 0.44; hx = o.x + side * r * 0.92; hy = o.y - r * 0.78; } // the wall lies on your head
+      if (!best && side) { o.side = side; o.x = W / 2 + side * W * 0.05; o.y = clamp(top + zh * 0.64, top + r * 2.1, zb - r * dnK); h = r * 0.44; hx = o.x + side * r * 0.92; hy = o.y - r * 1.14; } // the wall lies on your head
       if (!best && K.k === 'blast') { h = Math.min(r * 1.12, (zb - top) * 0.3); for (let i = 0; i < 16; i++) { const d = r + h * 0.62; hx = o.x - c * d; hy = o.y - q * d; if (hy + h * 1.05 < zb) break; h *= 0.92; } }
       o.h = h; o.hx0 = hx; o.hy0 = hy; o.a = a; o.zb = zb;
     }
@@ -408,11 +408,13 @@ const UI = (() => {
   function jump(L, t) { const r0 = 10.5, q = clamp((t - 0.09) / 0.33, 0, 1), e = calm ? 1 : 1 - Math.pow(1 - q, 2.6), r = r0 * Math.pow(L.R / r0, e), f = (r - r0) / (L.R - r0); return { f, r, x: lerp(over.K.px, L.x, f), y: lerp(over.K.py, L.y, f), s: r / r0 }; }
   api.cam = t => { if (!over.R) opened(); if (!over.R) return null; const J = jump(overL(), t); return { ...J, px: over.K.px, py: over.K.py, bg: over.bg }; };
   function opened() { const R = Game.result, K = Game.hit; if (!R || !K) return; const g = ground(K.uni, K.col); over = { R, K: { ...K, best: R.isBest && K.was > 0 }, bg: g.bg, bad: g.bad, w: wish(R), n: 0 }; api.ground = g.bg; }
+  /** Where you were struck: from which side, how large the thing is against you, and how deep it lies (1: at the skin). */
+  const struck = L => { const K = over.K; if (K.k === 'wall') return { from: -Math.PI / 2, hr: 8, deep: Uni.foe ? 0.74 : 0.82 }; if (K.k === 'blast') return Uni.foe ? { from: L.a + Math.PI, hr: L.h / L.R, deep: 1 - 0.38 * L.h / L.R } : { from: Math.atan2(L.by - L.y, L.bx - L.x), hr: L.br / L.R, deep: (Math.hypot(L.bx - L.x, L.by - L.y) - L.br) / L.R }; return { from: L.a + Math.PI, hr: L.h / L.R, deep: 1 - 0.5 * L.h / L.R }; };
   /** You, the thing that hit you, and the bands of a new best. go: 0..1 while the page is left. */
   function scene2(L, t, gone) {
     const K = over.K, J = jump(L, t), W = V.W, band = i => COLS[(COLS.indexOf(K.col) + [2, 5, 3, 6][i]) % 7], land = t - 0.4, w = calm || land < 0 ? 0 : Math.exp(-land * 9) * Math.cos(land * 26), f = J.f, out = gone * W * 1.3, r = J.r;
     const you = (sx, sy, a) => { const r = J.r * (1 - gone); if (gone && (cur === 'play' || r < 1)) return; X.save(); // on the way into a run theDot carries it on
-      X.translate(J.x, J.y); X.rotate(a); X.scale(sx, sy); X.rotate(-a); Pal.draw(K.pal || 'dot', 0, 0, r / BODY, { t: calm || over.share ? 0.8 : V.t, edge: 0, exact: 1, eyes: 1, on: K.best && t > 0.4 ? band(0) : over.bg, bad: over.bad, wake: 1, ly: K.best ? -0.25 : 0, mood: K.best ? 'win' : 'hit' }); X.restore(); };
+      X.translate(J.x, J.y); X.rotate(a); X.scale(sx, sy); X.rotate(-a); Pal.draw(K.pal || 'dot', 0, 0, r / BODY, { form: K.form || 0, ...(K.best ? {} : struck(L)), t: calm || over.share ? 0.8 : V.t, edge: 0, exact: 1, eyes: 1, on: K.best && t > 0.4 ? band(0) : over.bg, bad: over.bad, wake: 1, ly: K.best ? -0.25 : 0, mood: K.best ? 'win' : 'hit' }); X.restore(); };
     if (K.best) { const step = Math.max((L.zb + 4 * L.U - L.y - L.R) / 4, W * 0.1); for (let i = 3; i >= 0; i--) { const q = clamp((t - 0.34 - i * 0.05) / 0.32, 0, 1); if (q <= 0) continue; X.fillStyle = band(i); disc(J.x, J.y, (L.R + step * (i + 1)) * (calm ? 1 : spring(q)) * (1 - gone)); } }
     if (!K.best && K.k !== 'dart' && Uni.foe) { // black creatures, and a face to match
       const c = Math.cos(L.a), q = Math.sin(L.a), o = { eye: lum(over.bad) > 0.3 ? INK : WHITE }, h = lerp(K.k === 'wall' ? 9 : K.R, L.h, f) * (1 + 0.05 * w); if (K.k === 'wall') { you(1 + 0.1 * f + 0.06 * w, 1 - 0.12 * f - 0.06 * w, 0); const s = L.side, u = J.x - L.x, v = J.y - L.y; foe('wall', lerp(s > 0 ? K.gap - K.gw / 2 : K.gap + K.gw / 2, L.hx0 + u, f) - s * out, lerp(K.y, L.hy0 + v, f) + 3 * w, h, s > 0 ? 0 : Math.PI, over.bad, { ...o, look: [-s * 0.35, 0.9], end: s > 0 ? -60 : W + 60 }); }
