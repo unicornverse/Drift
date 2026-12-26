@@ -68,7 +68,7 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 **Not checked by a person yet:** all of 2.0 on a real phone: whether Medium is fair, the sounds of coins and helpers, vibration, smoothness, the share button, whether people see at once what a character is for, whether magnet and shield come often enough, the coin prices.
 
 ## What could come next
-Wait for the owner's opinion of 2.0 first. Then, most useful first:
+**The owner has judged 2.0: read `docs/PLAN.md` first.** Animals and places go, elements come. Nothing of it is built. Build step 1 of the plan once he agrees. Older ideas:
 1. Fix what they feel on the phone. The biggest risk: "starts with" may be too little for a character. The next idea then is every third thing you collect sets off its power (one simple rule for all), not a new finger trick.
 2. Goals (three simple ones that pay coins), only if 2.0 is liked. They were cut to keep the start simple.
 3. The first way to earn money: watch to continue. `revive()` is ready in the rules.
