@@ -525,7 +525,7 @@ const UI = (() => {
     if (fieldOn(cur)) { if (prev && !fieldOn(prev)) { if (prev !== 'home' && prev !== 'over') { const a = 1 - ease(tt / 0.2); if (a > 0.01) { X.globalAlpha = a * (prev === 'pause' ? 0.9 : 1); X.fillStyle = groundOf0; X.fillRect(0, 0, V.W, V.H); X.globalAlpha = 1; } } solo(prev); } }
     else if (cur !== 'over') { grounds(dt, cur, prev && fieldOn(prev)); groundOf0 = groundOf(cur); if (out && !fieldOn(prev)) solo(prev); } else groundOf0 = over.bg || col();
     solo(cur); X.globalAlpha = 1; modeSwitch(dt); theDot(dt); flights(dt); X.restore(); X.globalAlpha = 1;
-    if (gain && cur === 'home' && tt > 0.12) { const p = homePurse(); fly(clamp(gain, 1, 7), V.W / 2, dockY(), p.x, p.y, { ping: 1, gap: 0.045, d: 0.34 }); gain = 0; hold = 0.3; } hold = Math.max(0, hold - dt); if (!(fieldOn(cur) || cur === 'over' || gain || hold > 0)) cash = Math.abs(S.coins - cash) < 0.6 ? S.coins : lerp(cash, S.coins, 1 - Math.exp(-dt * 9));
+    if (gain && cur === 'home' && tt > 0.12) { const p = homePurse(), q = homeDot(); fly(clamp(gain, 1, 7), q.x, q.y, p.x, p.y, { ping: 1, gap: 0.045, d: 0.34 }); gain = 0; hold = 0.3; } hold = Math.max(0, hold - dt); if (!(fieldOn(cur) || cur === 'over' || gain || hold > 0)) cash = Math.abs(S.coins - cash) < 0.6 ? S.coins : lerp(cash, S.coins, 1 - Math.exp(-dt * 9));
   }
   let hold = 0;
 
