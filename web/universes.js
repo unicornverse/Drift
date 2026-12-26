@@ -24,11 +24,10 @@ const Uni = (() => {
   // ---------- state: what moves between frames ----------
   let G = null, T = 0, lt = -1, DT = 0, px = 0, py = 0, vx = 0, vy = 0, go = 0, KEY = null, floorC = COLS[0];
   let P = [], waves = [], zaps = [], acts = [], trail = [], seen = [];
-  let rippleT = -9, bump = 0, ringB = 0, ringT = 9, shieldT = 9, boostT = 9, magK = 0, bigK = 1, bigV = 0, twinK = 0, aimA = UP, lastCrack = null, spark = 0;
+  let rippleT = -9, joyT = 9, bump = 0, ringB = 0, ringT = 9, shieldT = 9, boostT = 9, magK = 0, bigK = 1, bigV = 0, twinK = 0, aimA = UP, lastCrack = null, spark = 0;
   let roll = 0, rollT = 0, rollG = null, rollW = 0, pace = 26;
   let eyeX = 0, eyeY = 0, wake = 0, slX = 0, slY = 0, svX = 0, svY = 0;
-  const has = k => typeof Foe !== 'undefined' && Foe[k];
-  function reset() { G = null; T = 0; lt = rippleT = -1; P = []; waves = []; zaps = []; acts = []; trail = []; seen = []; DT = vx = vy = go = bump = ringB = magK = bigV = twinK = spark = eyeX = eyeY = wake = slX = slY = svX = svY = 0; bigK = 1; ringT = shieldT = boostT = 9; aimA = UP; lastCrack = null; if (has('reset')) Foe.reset(); }
+  function reset() { G = null; T = 0; lt = rippleT = -1; P = []; waves = []; zaps = []; acts = []; trail = []; seen = []; DT = vx = vy = go = bump = ringB = magK = bigV = twinK = spark = eyeX = eyeY = wake = slX = slY = svX = svY = 0; bigK = 1; ringT = shieldT = boostT = joyT = 9; aimA = UP; lastCrack = null; Foe.reset(); }
 
   const SPRING = { dot: [420, 15], fire: [260, 17], water: [170, 8], stone: [120, 13], gilt: [90, 14] }; // how stiff each material is, how much it calms down
   /** How large you are against normal: as large as you reach. */
@@ -38,7 +37,7 @@ const Uni = (() => {
     if (g !== G) { G = g; px = g.p.x; py = g.p.y; vx = vy = 0; trail = []; }
     if (t === lt) return; warm(g); DT = dt || 0; if (!(dt > 0)) return; lt = t; dt = min(dt, 0.05); T += dt; const p = g.p, k = 1 - Math.exp(-dt * 16);
     vx = near(vx, (p.x - px) / dt, k); vy = near(vy, (p.y - py) / dt, k); px = p.x; py = p.y; const slip = go * dt;
-    bump = max(0, bump - dt * 5); ringB = max(0, ringB - dt * 5); ringT += dt; shieldT += dt; boostT += dt; magK = near(magK, g.mag > 0 ? 1 : 0, 1 - Math.exp(-dt * 10)); twinK = g.twin ? min(1, twinK + dt * 3) : 0;
+    bump = max(0, bump - dt * 5); ringB = max(0, ringB - dt * 5); ringT += dt; joyT += dt; shieldT += dt; boostT += dt; magK = near(magK, g.mag > 0 ? 1 : 0, 1 - Math.exp(-dt * 10)); twinK = g.twin ? min(1, twinK + dt * 3) : 0;
     bigV += ((grown(g) - bigK) * 210 - bigV * 17) * dt; bigK = max(0.8, bigK + bigV * dt);
     for (const q of trail) { q.y += slip; q.v += slip; } trail.push({ x: p.x, y: p.y, t: T, u: g.twin ? g.twin.x : null, v: g.twin ? g.twin.y : 0 }); while (trail.length && T - trail[0].t > 0.6) trail.shift();
     for (const q of P) { q.t += dt; if (q.t < 0) continue; q.x += q.vx * dt; q.y += q.vy * dt + (q.up ? 0 : slip); q.vy += q.gy * dt; if (q.fr) { const z = max(0, 1 - q.fr * dt); q.vx *= z; q.vy *= z; } q.a += q.sp * dt; } P = P.filter(q => q.t < q.l);
@@ -154,10 +153,10 @@ const Uni = (() => {
     const b = calm ? 1 : 1 + 0.05 * sin(t * 1.5), k = S * b, a0 = X.globalAlpha; X.globalAlpha = a0 * (0.8 + 0.2 * sin(t * 1.5)); for (const [x, y, u, v] of [[0, 0, 1, 1], [V.W, 0, -1, 1], [0, V.H, 1, -1], [V.W, V.H, -1, -1]]) stamp(s, x + u * k / 2, y + v * k / 2, 0, u * b, v * b); X.globalAlpha = a0; }
 
   // ---------- what happened ----------
-  function fx(e, g) { const p = g.p; if (has('fx')) Foe.fx(e, g); switch (e.k) {
+  function fx(e, g) { const p = g.p; Foe.fx(e, g); switch (e.k) {
     case 'near': bump = max(bump, 0.4); add(null, p.x, p.y, { nick: 1, a: e.a, l: 0.3 }); fly(e.x, e.y); break;
-    case 'crash': wave(e.x, e.y, 70, 0.35, WHITE, 0.8); fly(e.x, e.y); if (e.n > 1) fly(e.x, e.y, 0.07); break;
-    case 'coin': { const n = min(e.n || 1, 8); bump = max(bump, 0.3); P = P.filter(q => !q.coin); add(null, 0, 0, { coin: 1, n, l: 0.3, r: 8.5 + n * 0.35 }); if (e.n && e.n % 8 === 0 && !(g.on.rush > 0)) { burst(6, bead('#ffe27a'), e.x, e.y, 190, { l: 0.4, r: 0.4 }); wave(e.x, e.y, 38, 0.3, '#fff3c0'); } break; }
+    case 'crash': joyT = 0; wave(e.x, e.y, 70, 0.35, WHITE, 0.8); fly(e.x, e.y); if (e.n > 1) fly(e.x, e.y, 0.07); break;
+    case 'coin': { const n = min(e.n || 1, 8); bump = max(bump, 0.3); P = P.filter(q => !q.coin); add(null, 0, 0, { coin: 1, n, l: 0.3, r: 8.5 + n * 0.35 }); if (e.n && e.n % 8 === 0 && !(g.on.rush > 0)) { joyT = 0; burst(6, bead('#ffe27a'), e.x, e.y, 190, { l: 0.4, r: 0.4 }); wave(e.x, e.y, 38, 0.3, '#fff3c0'); } break; }
     case 'good': bump = 1; wave(e.x, e.y, 66, 0.4); break;
     case 'learned': wave(e.x, e.y, V.W * 0.6, 0.6); break;
     case 'oops': wave(e.x, e.y, 90, 0.45); burst(8, bead(WHITE), e.x, e.y, 260, { l: 0.5, r: 0.5 }); break;
@@ -172,7 +171,7 @@ const Uni = (() => {
     case 'best': for (let i = 0; i < 12; i++) { const a = UP + (i / 11 - 0.5) * 2.2, v = 330 + 120 * random(); add(bead(['#ffd84a', WHITE, '#ffb0c8'][i % 3]), p.x, p.y - 10, { vx: cos(a) * v, vy: sin(a) * v, gy: 520, fr: 1.4, l: 0.9, r: 0.6 }); } mine(120, 0.5); break;
     case 'zap': if (zaps.length < 8) { const D = hypot(e.x0 - p.x, e.y0 - p.y) < 6 ? min(0.4, 17 / (hypot(e.x - e.x0, e.y - e.y0) || 1)) : 0; zaps.push({ x0: lerp(e.x0, e.x, D), y0: lerp(e.y0, e.y, D), x: e.x, y: e.y, s: random() * 99, t: 0, l: 0.22 }); } add(glint(), e.x, e.y, { l: 0.2, r: 0.8, pulse: 1 }); wave(e.x, e.y, 34, 0.25); break;
     case 'revive': wave(e.x, e.y, V.W, 0.7); break;
-    case 'pop': pop(e); break;
+    case 'pop': if (['big', 'rush', 'scare', 'decoy'].includes(e.how)) joyT = 0; pop(e); break;
     case 'over': wave(e.x, e.y, V.W * 0.7, 0.5); burst(12, bead(WHITE), e.x, e.y, 420, { l: 0.7, r: 0.8 }); break;
   } }
   /** A thing you grab: it is drawn into you, and its drops follow. */
@@ -206,7 +205,7 @@ const Uni = (() => {
       if (a.k === 'stone') { X.globalAlpha = a0 * clamp((a.l - a.t) / 0.6, 0, 1); stamp(cracks(a.R), a.x, a.y, a.a, ease(a.t / 0.14)); X.globalAlpha = a0; }
     }
     if (g.act > 0 && g.pal === 'gilt') { const k = spring(clamp((g.actFull - g.act) * 3.4, 0, 1)) * clamp(g.act * 6, 0, 1); stamp(gildS(), p.x, p.y, t * 0.7, g.reach / 160 * k * (1 + 0.012 * sin(t * 6))); }
-    const F = g.flames || []; if (F.length) { let lx = -99, ly = 0; const N = []; for (let i = F.length - 1; i >= 0; i--) { const f = F[i], u = (g.t - f.t) / 1.1; if (u >= 1 || hypot(f.x - lx, f.y - ly) < f.r * 0.45) continue; const q = F[min(F.length - 1, i + 1)], b = F[max(0, i - 1)], a = hypot(q.x - b.x, q.y - b.y) > 2 ? atan2(b.y - q.y, b.x - q.x) - PI / 2 : 0; lx = f.x; ly = f.y; N.push(f, u, a + sin(t * 11 + i * 1.7) * 0.22); }
+    const F = g.flames || []; if (F.length) { let lx = -99, ly = 0; const N = []; for (let i = F.length - 1; i >= 0; i--) { const f = F[i], u = (g.t - f.t) / 1.1; if (u >= 1 || hypot(f.x - lx, f.y - ly) < f.r * 0.45) continue; const q = F[min(F.length - 1, i + 1)], b = F[max(0, i - 1)], a = hypot(q.x - b.x, q.y - b.y) > 2 ? atan2(b.y - q.y, b.x - q.x) - PI / 2 : 0; lx = f.x; ly = f.y; N.push(f, u, a + sin(t * 9 - f.t * 7) * 0.12); }
       for (let i = N.length - 3; i >= 0; i -= 3) { const f = N[i], u = N[i + 1], z = f.r / 30 * (1.25 - 0.85 * u); stamp(flame(min(3, 1 + floor(u * 3.4))), f.x, f.y, N[i + 2], z, z * (1 + 0.1 * sin(t * 15 + i))); } for (let i = N.length - 3; i >= 0; i -= 3) if (N[i + 1] < 0.42) { const f = N[i], z = f.r / 30 * 0.86 * (1 - N[i + 1] * 1.9); stamp(flame(0), f.x, f.y, N[i + 2], z); } }
     for (const c of g.crests || []) { const w = Math.round(c.w), k = min(1, c.t * 7); stamp(crestS(w), c.x, c.y + 78, 0, 0.55 + 0.45 * k, (0.5 + 0.5 * k) * (1 + 0.03 * sin(t * 14))); } }
   const cracks = R => sprite('cracks' + Math.round(R), R * 2.1, R * 2.1, () => split(R), 0.7);
@@ -240,6 +239,7 @@ const Uni = (() => {
   function tool(o, t) { lie(o.k, o, t, 23); }
 
   // ---------- you ----------
+  const HAPPY = { mood: 'happy' }, SCARED = { mood: 'scared' }, BLINK = { mood: 'blink' }, NONE = {};
   const ground = g => g.demo && g.pal && Pal.bg ? Pal.bg(g.pal) : LOOK[KEY] ? LOOK[KEY].bg : floorC, tint = g => { const L = look(KEY); return Pal.on ? Pal.on(g.pal, ground(g), L.bad, L.you) : L.you; };
   /** A tail that narrows to nothing, as one path. s: seconds long, w: half its width at you. */
   function tail(s, w, c, a, u = 'x', v = 'y') { const A = [], B = [], a0 = X.globalAlpha; let lx = null, ly = 0; for (let i = trail.length - 1; i >= 0; i--) { const q = trail[i]; if (T - q.t > s || q[u] == null) break; if (lx !== null && hypot(q[u] - lx, q[v] - ly) < 5) continue; A.push(q[u], q[v], 1 - (T - q.t) / s); lx = q[u]; ly = q[v]; } const m = A.length / 3; if (m < 3) return;
@@ -260,8 +260,8 @@ const Uni = (() => {
     const f = act ? g.act / g.actFull : g.pw; X.globalAlpha = a0 * (0.2 + 0.4 * no); ring(x, y, r, 3.6); X.globalAlpha = a0; if (act) X.strokeStyle = ELEM[g.pal] || C; if (f > 0.01) ring(x, y, r, 3.6 + 2 * ringB + (act ? 1.2 : 0), UP, UP + TAU * f); return r; }
   function you(g, key, t, L, st) { L = L || look(key); st = st || {}; KEY = key; track(g, t, st.dt || 0); const p = g.p, a0 = X.globalAlpha, R = (15.75 * bigK + 2.4 * max(bump, st.pop || 0)) * (st.born === undefined ? 1 : spring(st.born)), act = g.act > 0 ? min(1, (g.actFull - g.act) * 7, g.act * 5) : 0;
     if (g.shield && shieldT > 0) { const k = spring(clamp(shieldT * 3, 0, 1)) * bigK * 0.86, w = 0.015 * sin(t * 3); stamp(bubble(), p.x, p.y, 0, k * (1 + w), k * (1 - w)); }
-    if (g.grace > 0.05 && g.t > 1 && !act && !g.over && !g.on.big) { X.globalAlpha = a0 * min(1, g.grace * 3) * (calm ? 0.5 : 0.5 + 0.3 * cos(g.grace * 22)); stamp(halo(WHITE), p.x, p.y, 0, (R + 9) / 98); X.globalAlpha = a0; } // nothing can hurt you for a moment: a soft light holds you
-    Pal.draw(g.pal, p.x, p.y, R / (Pal.BALL || 0.64), { t, run: 1, exact: 1, on: ground(g), bad: L.bad, body: L.you, lx: eyeX, ly: eyeY, wake, sx: slX, sy: slY, va: atan2(vy, vx), vs: clamp(hypot(vx, vy) / 620, 0, 1), roll: -slX * 0.6, form: g.grown || 0, act, full: g.pw >= 1 && !(g.act > 0) }); X.globalAlpha = a0; if (g.over) return;
+    if (g.grace > 0.05 && g.t > 1 && !act && !g.over && !g.on.big) { X.globalAlpha = a0 * min(1, g.grace * 3) * 0.55; stamp(halo(WHITE), p.x, p.y, 0, (R + 9) / 98); X.globalAlpha = a0; } // nothing can hurt you for a moment: a soft light holds you
+    Pal.draw(g.pal, p.x, p.y, R / (Pal.BALL || 0.64), { t, run: 1, exact: 1, on: ground(g), bad: L.bad, body: L.you, ...(g.grace > 0.05 && g.t > 1 && !act && !g.over && !g.safe && floor(g.grace * 8) % 3 === 0 ? BLINK : joyT < 0.32 ? HAPPY : g.fear > 0.75 && !g.safe ? SCARED : NONE), lx: eyeX, ly: eyeY, wake, sx: slX, sy: slY, va: atan2(vy, vx), vs: clamp(hypot(vx, vy) / 620, 0, 1), roll: -slX * 0.6, form: g.grown || 0, act, full: g.pw >= 1 && !(g.act > 0) }); X.globalAlpha = a0; if (g.over) return;
     let bk = null; for (const k in g.on) if (g.on[k] > 0 && LOOK[k]) bk = k; const mag = g.mag > 0 && !bk, r = charge(g, t, body() + 12 + 1.7 * (g.grown || 0) + (g.shield ? 4 : 0), !!(bk || mag)); if (bk) clock(bk, clamp(g.on[bk] / ((g.full && g.full[bk]) || 6), 0, 1), g.on[bk], p.x, p.y, r + 10, L.ink); else if (mag) clock('magnet', clamp(g.mag / (g.magFull || 8), 0, 1), g.mag, p.x, p.y, r + 10, L.ink); }
 
   // ---------- above everything ----------
@@ -278,12 +278,10 @@ const Uni = (() => {
   /** One lightning: thick where it leaves you, thin where it lands. Or, on ice, a crack that runs on. */
   function bolts() { const Q = []; for (const z of zaps) { const k = z.t / z.l, w = (z.ice ? 2.6 : 7) * (1 - k * k), dx = z.x - z.x0, dy = z.y - z.y0, l = hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, N = clamp(Math.round(l / 26), 3, 10), s = z.s + (z.ice ? 0 : floor(z.t * 16)), head = min(1, z.ice ? z.t * 9 : 0.4 + z.t * 16), A = []; for (let i = 0; i <= N; i++) { const u = i / N * head, o = i && i < N ? (hash(s + i * 3.1) - 0.5) * (z.ice ? 16 : min(38, l * 0.24)) : 0; A.push(z.x0 + dx * u + nx * o, z.y0 + dy * u + ny * o, w * (1 - 0.8 * i / N)); } Q.push([A, nx, ny]); }
     X.lineJoin = 'round'; X.beginPath(); for (const [A, nx, ny] of Q) { for (let i = 0; i < A.length; i += 3) X[i ? 'lineTo' : 'moveTo'](A[i] + nx * A[i + 2] * 0.5, A[i + 1] + ny * A[i + 2] * 0.5); for (let i = A.length - 3; i >= 0; i -= 3) X.lineTo(A[i] - nx * A[i + 2] * 0.5, A[i + 1] - ny * A[i + 2] * 0.5); X.closePath(); } X.strokeStyle = 'rgba(150,200,255,.5)'; X.lineWidth = 6; X.stroke(); X.fillStyle = X.strokeStyle = WHITE; X.lineWidth = 1.2; X.fill(); X.stroke(); }
-  function over(g, key, t, dt) { track(g, t, dt); if (zaps.length) bolts(); const a0 = X.globalAlpha; for (const w of waves) { if (w.t < 0) continue; const k = w.t / w.l; X.globalAlpha = a0 * w.a * (1 - k) * min(1, k * 8 + 0.4); stamp(halo(w.c), w.me ? g.p.x : w.x, w.me ? g.p.y : w.y, 0, lerp(w.r0, w.R, ease(k)) / 98); } X.globalAlpha = a0; for (const q of P) if (q.t >= 0 && !q.low) bit(q, g); if (has('over')) Foe.over(g, t, DT); }
+  function over(g, key, t, dt) { track(g, t, dt); if (zaps.length) bolts(); const a0 = X.globalAlpha; for (const w of waves) { if (w.t < 0) continue; const k = w.t / w.l; X.globalAlpha = a0 * w.a * (1 - k) * min(1, k * 8 + 0.4); stamp(halo(w.c), w.me ? g.p.x : w.x, w.me ? g.p.y : w.y, 0, lerp(w.r0, w.R, ease(k)) / 98); } X.globalAlpha = a0; for (const q of P) if (q.t >= 0 && !q.low) bit(q, g); Foe.over(g, t, DT); }
 
   // ---------- the enemies live in foes.js ----------
-  const plain = (x, y, r) => stamp(sprite('foe', 60, 60, () => { X.fillStyle = INK; disc(0, 0, 26); X.fillStyle = WHITE; X.beginPath(); circ(-8, -2, 4.5); circ(8, -2, 4.5); X.fill(); }), x, y, 0, r / 26);
-  function danger(g, key, t, L) { if (has('draw')) { Foe.draw(g, t, L || look(key), DT); return; } for (const d of g.darts) plain(d.x, d.y, d.r); for (const b of g.booms) plain(b.x, b.y, b.R * clamp(b.t / b.T, 0.1, 1)); X.fillStyle = INK; for (const w of g.walls) { X.fillRect(-30, w.y - 9, w.gap - w.gw / 2 + 30, 18); X.fillRect(w.gap + w.gw / 2, w.y - 9, V.W, 18); } }
-  function foe(kind, x, y, r, a, o) { if (has('one')) Foe.one(kind, x, y, r, a, o); else plain(x, y, r); }
+  const danger = (g, key, t, L) => Foe.draw(g, t, L || look(key), DT), foe = (...a) => Foe.one(...a);
 
   return { look, back, under, danger, you, over, fx, sign, orb, tool, toolSign: sign, mate, reset, foe, coin, chip, FAM, orbShape, BOOSTS };
 })();
