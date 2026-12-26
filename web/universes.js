@@ -31,7 +31,7 @@ const Uni = (() => {
   let acts = [], go = 0, wayG = null, wayW = 0, ringT = 9;
   /* The road as it is painted: roll is how far it has run, pace how fast, rush 0..1 the hurry of a breath. It never jumps back, so a run starts out of the slow drift of the home screen. */
   let roll = 0, rollT = 0, rollG = null, rollW = 0, pace = 26, rush = 0;
-  function reset() { G = null; T = 0; lt = -1; size = 20; outR = 24; lamp = coat = magK = twinK = vx = vy = zoom = zv = bump = gulp = walked = twinT = line = 0; shieldT = thump = 9; P = []; waves = []; rings = []; cracks = []; ticks = []; trail = []; snap = []; orbNow = []; fern = flip = null; dive = 0; wakeK = eyeX = eyeY = slX = slY = svX = svY = 0; past = new WeakMap(); acts = []; go = 0; wayG = null; ringT = 9; if (V.W) { bergArt(); paperArt(); } }
+  function reset() { G = null; T = 0; lt = -1; size = 20; outR = 24; lamp = coat = magK = twinK = vx = vy = zoom = zv = bump = gulp = walked = twinT = line = 0; shieldT = thump = 9; P = []; waves = []; rings = []; cracks = []; ticks = []; trail = []; snap = []; orbNow = []; fern = flip = null; dive = 0; wakeK = eyeX = eyeY = slX = slY = svX = svY = 0; acts = []; go = 0; wayG = null; ringT = 9; if (V.W) { bergArt(); paperArt(); } }
 
   // ---------- expensive art is painted once ----------
   let made = ''; const box = {};
