@@ -45,11 +45,11 @@ const Game = {
   events() {
     const g = this.g, list = g.ev.splice(0); for (const e of list) { const key = this.now(); Uni.fx(e, g, key); switch (e.k) {
       case 'near': this.pop = Math.min(1, this.pop + 0.35); Snd.fx('near', g.near); buzz('near'); break;
-      case 'lock': Snd.fx('lock', e.x / V.W * 2 - 1); buzz('lock'); break;
-      case 'aim': Snd.fx('aim', e.x / V.W * 2 - 1); break; case 'leap': Snd.fx('leap', e.x / V.W * 2 - 1); buzz('leap'); break; case 'tired': Snd.fx('tired'); break;
+      case 'lock': Snd.fx('lock', side(e)); buzz('lock'); break;
+      case 'aim': Snd.fx('aim', side(e)); break; case 'leap': Snd.fx('leap', side(e)); buzz('leap'); break; case 'tired': Snd.fx('tired', side(e)); break;
       case 'crash': this.pop = Math.min(1, this.pop + 0.5); this.shake = Math.max(this.shake, 0.4 + 0.05 * Math.min(6, e.n)); this.slow = Math.max(this.slow, 0.045); Snd.fx('crash', e.n); buzz('crash'); break;
-      case 'maw': Snd.fx('maw', e.on); if (e.on) { this.shake = Math.max(this.shake, 0.5); buzz('maw'); } break; case 'arm': Snd.fx('arm'); break; case 'armUp': this.shake = Math.max(this.shake, 0.3); Snd.fx('armUp'); buzz('arm'); break;
-      case 'zap': Snd.fx('zap'); buzz('tick'); break;
+      case 'maw': Snd.fx('maw', e.on); if (e.on) { this.shake = Math.max(this.shake, 0.5); buzz('maw'); } break; case 'arm': Snd.fx('arm', side(e)); break; case 'armUp': this.shake = Math.max(this.shake, 0.3); Snd.fx('armUp', side(e)); buzz('arm'); break;
+      case 'zap': Snd.fx('zap', side(e)); buzz('tick'); break;
       case 'coin': this.pop = Math.min(1, this.pop + 0.2); Snd.fx('coin', e.n); if (e.n === 1) buzz('coin'); break;
       case 'breath': if (!key && !g.les) { this.base = (this.base + 1) % COLS.length; this.flood(g.p.x, g.p.y, null); } break; // a wave is behind you: a new colour
       case 'tool': Snd.fx('offer'); break;
@@ -63,7 +63,7 @@ const Game = {
       case 'ready': { const n = S.taught ? 0 : 9; S.school = true; keep(); this.start(g.p.x, g.p.y, { at: g.p, coins: n }); this.justStarted = false; this.say('Go!', 'Now it is real'); return; }
       case 'through': this.pop = Math.min(1, this.pop + 0.4); Snd.fx('through'); buzz('tick'); break;
       case 'warn': Snd.fx('warn'); break;
-      case 'boom': this.shake = Math.max(this.shake, 0.45); Snd.fx('boom'); buzz('soft'); break;
+      case 'boom': this.shake = Math.max(this.shake, 0.45); Snd.fx('boom', side(e)); buzz('soft'); break;
       case 'fan': Snd.fx('fan'); break; case 'wave': Snd.fx('wave', e.n); break; case 'offer': if (S.fresh && S.fresh !== g.first) { S.fresh = null; keep(); } Snd.fx('offer'); break;
       case 'orb': { const k = e.orb, n = (S.use[k] || 0) + (g.used[k] || 0); this.pop = 1; this.punch = 1; this.slow = 0.1; this.say(ORBS[k].name, n <= 2 ? ORBS[k].say : ''); Snd.fx('orb', k); if (e.both) Snd.fx('both'); buzz('boost'); this.flood(e.x, e.y, k, 0.7); break; }
       case 'orbEnd': { const left = Object.keys(g.on).filter(k => g.on[k] > 0); Snd.fx('orbEnd', e.orb); buzz('soft'); if (key === e.orb || !left.length) this.flood(g.p.x, g.p.y, left.length ? left[left.length - 1] : null, 0.6); break; }
@@ -72,11 +72,11 @@ const Game = {
       case 'over': this.finish(); { const b = g.by || {}; this.hit = { k: b.gw ? 'wall' : b.R ? 'blast' : 'dart', kind: b.kind, maw: b.maw, a: Number.isFinite(b.a) ? b.a : Math.PI / 2, r: b.r || 9, x: b.x === undefined ? e.x : b.x, y: b.y === undefined ? e.y : b.y, gap: b.gap, gw: b.gw, R: b.R, px: e.x, py: e.y, uni: key, pal: g.pal, form: g.grown, col: this.col(), was: this.best0 }; for (const k of ['darts', 'walls', 'booms']) g[k] = g[k].filter(o => o !== b); }
         this.running = false; this.endT = 0; this.hold = calm ? 0 : 0.24; this.shake = 1.5; this.ink = { x: e.x, y: e.y }; this.word = null; drag = null; Snd.fx('hit'); buzz('hit'); UI.go('over'); break;
     } }
-    if (!g.over && !this.beat && this.best0 > 60 && g.score > this.best0) { this.beat = true; this.say('New best', ''); this.punch = 1; Snd.fx('best'); buzz('best'); }
+    if (!g.over && !this.beat && this.best0 > 60 && g.score > this.best0) { this.beat = true; this.say('New best', ''); Uni.fx({ k: 'best', x: g.p.x, y: g.p.y }, g, this.now()); this.punch = 1; Snd.fx('best'); buzz('best'); }
   },
 
   step(dt) {
-    V.t += dt; this.no = Math.max(0, (this.no || 0) - dt); if (UI.screen === 'over') { if (this.hold > 0) this.hold -= dt; else this.endT += dt; } // the blow: for a quarter of a second everything stands still this.shake = Math.max(0, this.shake - dt * 2.6); this.pop = Math.max(0, this.pop - dt * 3.2); this.punch = Math.max(0, this.punch - dt * 3.5); this.born = Math.min(1, this.born + dt * 3.5); if (this.word && this.running) this.word.t += dt;
+    V.t += dt; this.no = Math.max(0, (this.no || 0) - dt); if (UI.screen === 'over') { if (this.hold > 0) this.hold -= dt; else this.endT += dt; } this.shake = Math.max(0, this.shake - dt * 2.6); this.pop = Math.max(0, this.pop - dt * 3.2); this.punch = Math.max(0, this.punch - dt * 3.5); this.born = Math.min(1, this.born + dt * 3.5); if (this.word && this.running) this.word.t += dt;
     if (this.running && this.g) { let d = dt; if (this.slow > 0) { this.slow -= dt; d *= 0.3; } const n = Math.ceil(d / 0.009); const left = Math.max(0, ...Object.values(this.g.on)); for (let i = 0; i < n && !this.g.over; i++) this.g.step(d / n); this.events(); const now = Math.max(0, ...Object.values(this.g.on)); if (now > 0 && now < 1.2 && Math.floor(left / 0.4) !== Math.floor(now / 0.4)) { Snd.fx('count', 1); buzz('tick'); } }
     const g = this.g, scene = UI.screen === 'play' && g ? 'play' : UI.screen === 'pause' ? 'pause' : UI.screen === 'over' ? 'over' : 'menu';
     Snd.tick({ scene, heat: g ? clamp(g.t / 90, 0, 1) : 0, mult: g && g.wave ? clamp(1 + g.wave.n, 1, 9) : 1, uni: scene === 'play' || scene === 'pause' ? this.now() : null, breath: !!(g && g.wave && g.wave.breath), danger: g && scene === 'play' ? g.fear : 0 });
@@ -111,6 +111,7 @@ const Game = {
     try { Native.share(png, 'Drift: ' + this.result.score); } catch (e) {}
   },
 };
+const side = e => e.x / V.W * 2 - 1; // where it is heard, -1 left to 1 right
 const q0 = g => g.shake > 0 || g.punch > 0;
 
 // ---------- the finger: one to one, from anywhere on the screen ----------
