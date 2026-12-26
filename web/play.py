@@ -18,7 +18,7 @@ async def main():
         for k in ['dot','fire','water','stone','gilt']:
             await pg.evaluate(f"(()=>{{const g=__d.Game.g;g.on={{}};g.twin=null;g.orbs=[];g.act=0;g.pal='{k}';g.pw=1;for(let i=0;i<9;i++)g.dart(40+i*40,60+i%3*40,1.57,150,7,{{in:true}})}})()"); await pg.wait_for_timeout(400); await pg.evaluate("__d.Game.g.use()"); await pg.wait_for_timeout(260); await shot('power '+k); await pg.wait_for_timeout(1500)
         for k in ['chase','pounce','pack']:
-            await pg.evaluate(f"(()=>{{const g=__d.Game.g;g.on={{}};g.twin=null;g.orbs=[];g.darts=[];g.p.y=g.H*.7;for(let i=0;i<4;i++)g.hunt('{k}',60+i*90,120,{{in:true}})}})()"); await pg.wait_for_timeout(900); await shot('hunt '+k)
+            await pg.evaluate(f"(()=>{{const g=__d.Game.g;g.on={{}};g.twin=null;g.orbs=[];g.darts=[];g.p.y=g.H*.7;for(let i=0;i<4;i++)g.hunt('{k}',60+i*90,120,{{in:true,turn:i*1.5,pack:'{k}'=='pack'?1:0,late:i*.09}})}})()"); await pg.wait_for_timeout(900); await shot('hunt '+k)
         await pg.evaluate("(()=>{const g=__d.Game.g;g.maw={y:g.H+70,t:0,T:6,h:'rise',arms:[],next:1,hurt:0}})()"); await pg.wait_for_timeout(2600); await shot('great shadow')
         await pg.evaluate("__d.Game.pause()"); await pg.wait_for_timeout(700); await shot('pause'); await pg.evaluate("__d.Game.resume()"); await pg.wait_for_timeout(200)
         await pg.evaluate("(()=>{window.__god=0;const g=__d.Game.g;g.on={};g.shield=0;g.grace=0;g.score=1840;for(let i=0;i<3;i++)g.darts.push({x:g.p.x,y:g.p.y,vx:0,vy:0,a:0,r:9})})()"); await pg.wait_for_timeout(350); await shot('hit'); await pg.wait_for_timeout(2600); await shot('over'); print('over',await pg.evaluate("[__d.UI.screen,JSON.stringify(__d.Game.result)]"))

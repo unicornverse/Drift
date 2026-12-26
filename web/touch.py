@@ -14,7 +14,7 @@ scr=lambda pg: pg.evaluate("__d.UI.view")
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
-        full=json.dumps({'runs':5,'orbs':20,'use':{'rush':9},'fresh':'shield','mode':'easy','music':True,'sound':True,'buzz':True,'taught':True,'scores':{'easy':[{'s':900,'d':1}],'medium':[],'hard':[]}})
+        full=json.dumps({'runs':5,'orbs':20,'use':{'rush':9},'fresh':'shield','pals':['fire'],'coins':300,'mode':'easy','music':True,'sound':True,'buzz':True,'taught':True,'scores':{'easy':[{'s':900,'d':1}],'medium':[],'hard':[]}})
         for w,h in [(412,892),(320,568)]:
             pg=await page(b,w,h,"localStorage['drift.full']=`%s`"%full); await pg.screenshot(path=f'shots-home{w}.png'); r=[await scr(pg)]
             for t in ['mode2','orbs','o1','o5','o0','try','back','scores','back','settings','back','pals','cfire','up0','f0','f3','back','cdot','back','back','coins','back']: await tap(pg,t); r.append(t+':'+await scr(pg))
