@@ -126,7 +126,7 @@ document.addEventListener('visibilitychange', () => { last = 0; drag = null; uiT
 window.onBack = () => UI.back();
 
 // ---------- the loop ----------
-function resize() { V.W = innerWidth; V.H = innerHeight; V.D = Math.min(devicePixelRatio || 1, 3) * V.Q; cv.width = Math.round(V.W * V.D); cv.height = Math.round(V.H * V.D); const s = getComputedStyle(document.getElementById('w')); V.top = parseFloat(s.paddingTop) || 0; V.bottom = parseFloat(s.paddingBottom) || 0; const g = Game.g; if (g) { g.W = V.W; g.H = V.H; g.move(0, 0); for (const o of [...g.orbs, ...g.stars, ...g.tools]) { o.x = clamp(o.x, 40, V.W - 40); o.y = clamp(o.y, 110, V.H - 60); } } }
+function resize() { V.W = innerWidth; V.H = innerHeight; V.D = Math.min(devicePixelRatio || 1, 2.5) * V.Q; cv.width = Math.round(V.W * V.D); cv.height = Math.round(V.H * V.D); const s = getComputedStyle(document.getElementById('w')); V.top = parseFloat(s.paddingTop) || 0; V.bottom = parseFloat(s.paddingBottom) || 0; const g = Game.g; if (g) { g.W = V.W; g.H = V.H; g.move(0, 0); for (const o of [...g.orbs, ...g.stars, ...g.tools]) { o.x = clamp(o.x, 40, V.W - 40); o.y = clamp(o.y, 110, V.H - 60); } } }
 let last = 0, sdt = 1 / 60, late = 0, frames = 0;
 function frame(now) { requestAnimationFrame(frame); // asked for first: one bad frame must never stop the game
   const raw = last ? clamp((now - last) / 1000, 0, 0.034) : 1 / 60; last = now; sdt += (raw - sdt) * (Math.abs(raw - sdt) > 0.006 ? 1 : 0.12); Game.step(sdt); Game.draw(sdt); // steady steps, so motion never stutters
