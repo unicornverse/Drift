@@ -27,7 +27,7 @@ One number, `heat`, decides how many darts come, how fast, how narrow the gaps a
 | Mode | heat | Beginner bot | Average bot | Good bot |
 |---|---|---|---|---|
 | Easy | -0.05, 0.16, 0.12 | - | - | - |
-| Medium | 0.92, 0.5, 0.42 | about 75 s | about 105 s | about 185 s |
+| Medium | 0.75, 0.4, 0.36 | about 60 s | about 85 s | about 115 s |
 | Hard | 2.6, 1.3, 0.5 | - | - | - |
 
 The Medium numbers are from `fingers.js` (a model of a real finger, all orbs), not from people.
@@ -47,39 +47,33 @@ Everything is multiplied by `POINTS` (20), so scores stay about as large as befo
 | Taking an orb | 5 |
 | Destroying things | a fifth of the numbers in `kill()`, and more in a chain (not for blue orbs) |
 
-## Coins
-One kind, worth 1. A row of six (a line, a column or a small ring) every 6 to 9 seconds, 7 seconds to take it. An average test finger brings home about 120 a run, a beginner about 75. Everything there is to buy costs about 37,700. In Gold every bite is a real coin, and all coins on the field fly to you.
+## Always forward
+The world comes towards you all the time: `road` pixels a second (about 165, rising with the waves to 290, a third faster in the breath, standing still in Ice). Coins, helpers, orbs, walls and blasts ride on it. Darts come mostly from ahead, some from the upper sides. The drag stays one to one.
 
-Coins buy: characters, places, a longer magnet. Nothing else, and nothing that is only a number.
+## Coins
+One kind, worth 1. A row of eight comes down every 4.5 to 7 seconds. An average test finger brings home about 100 a run, a beginner about 70. They buy characters and make them stronger.
 
 ## Helpers
-Found in the middle of a wave, one at a time, about every 8 to 12 seconds of quiet play. Never while an orb works.
+From ahead, one at a time, about every 8 to 12 seconds of quiet play. Never while an orb works.
 
 | Helper | What it does |
 |---|---|
-| Magnet | Pulls every coin within 190 for 6 s (7, 8, 9, 10 s after upgrades: 200, 500, 1000, 1800 coins). Coins come more often while it works |
-| Shield | Takes one hit. Every third helper. Never offered together with Blast: only one thing can save you at a time |
+| Magnet | Pulls every coin within 190 for 8 s |
+| Shield | Takes one hit. Every third helper. Never together with Blast |
 
-## Characters
-Who you play as. No tricks, no buttons. **Each one starts every run with one thing you already know**, 0.35 s after the start. That is all it does, so there is nothing to learn. (`PALS[k].start` in game.js.)
+## Characters: what you are made of
+**One rule for all:** a ring round you fills by itself (12 s). Full: double tap, or tap with a second finger. While the power works nothing can hurt you, and all you touch breaks.
 
-| Character | Coins | Starts with |
-|---|---|---|
-| Dot | free | nothing |
-| Zip | 100 | a magnet |
-| Lull | 300 | slow motion |
-| Kit | 700 | a cutting tail (Ribbon) |
-| Nib | 1400 | a rain of gold (Gold) |
-| Tank | 2200 | a shield |
-| Puff | 3200 | being a giant |
-| Wisp | 4400 | a twin (Mirror) |
-| Mix | 6000 | a surprise: any orb you have, magnet or shield |
+| Character | Coins | Double tap | Lasts | Reach |
+|---|---|---|---|---|
+| Dot | start | a burst round you | 0.5 s (+0.15) | 115 (+14) |
+| Fire | 100 | you burn all you touch, and leave a burning trail | 2.6 s (+0.4) | 24 (+4) |
+| Water | 300 | a wave runs up the screen, another every 0.5 s | 0.9 s (+0.5) | 120 to each side (+34) |
+| Stone | 700 | you smash the ground, then stay hard | 0.7 s (+0.3) | 165 (+24) |
+| Gold (key `gilt`) | 1400 | everything near turns into coins | 2.4 s (+0.4) | 105 (+14) |
 
-What a character starts with does not count as an orb you took. It helps a little: test fingers live up to about 20 % longer with Tank, less with the others.
-Coins from the 8 removed friends (`GONE`) are given back when the game loads.
-
-## Places
-The world you play in while no orb is changing it. Only look and sound. Storm 600, Garden 1500, Disco 2800, Maze 4500, Night 6500. They are the worlds of the five orbs removed in 2.0. Without a place the ground is a flat colour that changes after every wave.
+In brackets: for each upgrade step. **Upgrades:** three bars, five steps each: Power (reach), Lasts (time), Ready (the ring fills in 12, 10.5, 9, 8, 7, 6 s). A step costs 60, 120, 220, 380, 600. The look grows at 5, 10 and 15 steps (`formOf`), 15 is the Max form.
+All that older versions sold and that is gone (friends, animals, places, magnet levels) is paid back once in coins (`GONE`, `MAGS`).
 
 
 
@@ -90,7 +84,7 @@ Tapping an orb or a character plays a live demo. The first two times you take an
 New players get it before the first run, and Settings, How to play opens it for anyone. Four steps on the real field: go to 3 rings, dodge 4 darts, take 3 coins, take an orb and play its universe for 5.5 s. Then the real run starts without a stop. A hit only says "Ouch". It takes about 20 to 25 s and can be skipped. Nothing in it counts, except that a new player keeps 9 coins.
 
 ## Orbs
-Nine, of three kinds. **The two on offer are always of two kinds**, so the choice means something: rest, meal or risk. Two orbs appear in each breath and stay 5.5 seconds. From wave 3, every second wave also gives one single orb of another kind than the one that is running. Nothing comes twice before the others of its kind have come (`bags`).
+Nine, of three kinds. **The two on offer are always of two kinds**, so the choice means something: rest, meal or risk. Two orbs come down in each breath, about 5.6 seconds from top to bottom. From wave 3, every second wave also gives one single orb of another kind than the one that is running. Nothing comes twice before the others of its kind have come (`bags`).
 
 | Orb | Kind | Unlocks at (orbs ever taken) | Lasts | What happens |
 |---|---|---|---|---|

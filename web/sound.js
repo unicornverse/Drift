@@ -260,6 +260,17 @@ const Snd = (() => {
       else if (how === 'beam') { note('flick', b, t, 0, 0.2, { rate: 0.6 }); note('bell', B.far, t, L(n, 67), 0.17); }
       else if (how === 'pal') note('mal', b, t, L(n + 1), 0.13, { low: 1 }); // soft: the trick itself has its own sound
       else { note('keys', B.fx, t, L(n + 1), 0.22); note('flick', b, t, 0, 0.12, { rate: 0.8 }); } },
+    /* Your ring is full: two small rising notes. Early in the mix, so it never covers danger. */
+    ready(k, t, L) { note('mal', B.far, t, L(4, 67), 0.15); note('bell', B.far, t + 0.09, L(7, 67), 0.13); },
+    /* Your element lets loose. Each has its own voice. */
+    power(k, t, L) {
+      duck(0.4, 0.4, 0.2); note('kick', B.fx, t, 0, 0.45);
+      if (k === 'fire') { note('swell', B.fx, t, 0, 0.3, { rate: 1.6 }); note('blast', B.far, t, 0, 0.35, { rate: 1.7 }); [0, 3, 5, 7].forEach((n, j) => note('keys', B.fx, t + j * 0.05, L(n, 50), 0.2)); }
+      else if (k === 'water') { note('swell', B.fx, t, 0, 0.26, { rate: 0.9 }); for (let j = 0; j < 7; j++) note('mal', j & 1 ? B.fxR : B.fxL, t + j * 0.045, L(j, 62), 0.22 - j * 0.015); }
+      else if (k === 'stone') { note('tom', B.fx, t, 0, 0.6, { rate: 0.5 }); note('blast', B.far, t + 0.02, 0, 0.6, { rate: 0.8 }); note('keys', B.fx, t, L(0, 43), 0.3); }
+      else if (k === 'gilt') { for (let j = 0; j < 8; j++) note('bell', j & 1 ? B.fxR : B.fxL, t + j * 0.04, L(j * 2 % 9, 74), 0.12); note('keys', B.fx, t, L(4, 55), 0.2); }
+      else { note('tom', B.fx, t, 0, 0.4); [0, 2, 4].forEach((n, j) => note('mal', B.fx, t + j * 0.03, L(n, 62), 0.22)); }
+    },
     /* A coin: one small bright note that climbs along the row. */
     coin(n, t, L) { note('bell', B.fx, t, L(climb(Math.max(0, (n || 1) - 1)), 74), 0.13); note('tick', B.fx, t, 91, 0.08); },
     magnet(a, t, L) { note('swell', B.far, t, 0, 0.16, { rate: 2.4 }); [0, 2, 4, 7].forEach((n, j) => note('mal', B.fx, t + j * 0.05, L(n, 62), 0.26)); note('bell', B.far, t + 0.2, L(9, 67), 0.15); },
