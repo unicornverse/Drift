@@ -1,14 +1,14 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 3.0.0, 27 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 3.1.0, 27 December 2026). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
 ## The game in five lines
 1. You are a dot made of something. You always race forward. Drag anywhere: the dot moves one to one with your finger. Black kills you in one hit.
-2. Danger comes in waves of one kind, then a short breath, then the next wave.
+2. Black shadows hunt you in waves, with a short breath between. Trick two into each other and they crash: coins, points, and your ring fills.
 3. A ring round you fills by itself. Full: double tap and your element breaks loose (Dot, Fire, Water, Stone, Gold).
-4. In the breath two orbs appear. Take one: the universe changes its look, its music and its rule for 6 to 8 seconds. Yellow you eat, blue it calms, pink you fight.
+4. In the breath two boosts appear. Take one: Rush, Freeze, Big, Scare, Bolt or Decoy, for 4 to 8 seconds. (The code still calls them orbs.)
 5. Coins buy characters and make them stronger, like a car: Power, Lasts, Ready, five steps each. Now and then a magnet or a shield. Then "one more go".
 
 ## Working with the owner
@@ -27,10 +27,12 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 
 **Look**
 - Flat bold colour, huge type, few words. Black is danger. You are the dot, made of one material, with a tiny face. Never animals, never a drawn mascot, never an icon with eyes.
-- Danger is always drawn on top of words and orbs. A thing that helps you is never black in the normal world.
+- Characters, boosts and coins are soft-shaded (gentle gradients, one highlight). A character grows UP over its four forms: silhouette and attitude change, details never pile up. The ground stays flat colour.
+- Calm: strong effects only for strong moments (a crash, a power, the blow). "Not just too loud."
+- Danger is always drawn on top of words and boosts. A thing that helps you is never black in the normal world.
 - Never edge-to-edge square blocks, black slabs or grids of tiles in the menus (refused in 1.4). Open colour, one big hero, round shapes, one clear button. Never rows of tiny text under the end picture.
 - The enemies are one family of black shadows with small white eyes. The road is a few pale streaks, never scenery.
-- No clutter, no gradients or glow in the normal world, nothing that looks like generic AI art. No emoji.
+- No clutter, no neon glow, nothing that looks like generic AI art. No emoji.
 
 **Honest and original**
 - Original art, characters, music and code only. Do not copy any existing game or any picture. Pinterest and other games are for learning only.
@@ -45,17 +47,20 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 | `web/core.js` | Screen, drawing helpers, saving |
 | `web/game.js` | All rules and difficulty. No drawing, so it also runs in Node |
 | `web/sound.js` | Music and effects, all made in code |
-| `web/universes.js` | How every universe, danger and the dot look |
+| `web/foes.js` | How the enemies look, move and break |
+| `web/universes.js` | The ground, boosts, coins, powers and the player in a run |
 | `web/pals.js` | How the five characters look, in four forms each (they grow with upgrades), and how each is hit |
-| `web/demo.js` | The live demos on the orb and character pages. They run the real rules with a scripted finger |
+| `web/demo.js` | The live demos on the boost and character pages. They run the real rules with a scripted finger |
 | `web/screens.js` | Every menu, pause, game over, scores, orbs, characters, settings, the words of the practice |
 | `web/main.js` | Joins them: game loop, finger, scores, events |
 | `web/build.py` | Joins all into `app/src/main/assets/index.html` |
 | `web/fingers.js` | A model of a real finger, to measure the tricks |
 | `web/bots.js`, `touch.py`, `play.py`, `lesson.py` | Tests |
-| `app/src/main/java/com/jigar/drift/` | The small Android shell: full screen, vibration, share, back button |
+| `app/src/main/java/com/jigar/drift/` | The small Android shell: full screen, share, back button, and `Haptics.kt` for all vibration |
 
 All `web/*.js` files are joined into ONE scope, so top-level names must not clash.
+
+**Speed:** what repeats in a run is painted once with `sprite()` and shown with `stamp()` (core.js). Never build complicated paths, gradients, shadows or clips each frame. The phone lagged in 3.0 because of that.
 
 ## Every time you change something
 1. Edit in `web/`, then `python build.py`.
@@ -64,13 +69,13 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
 ## State now
-**Works, checked by tests:** all screens and buttons, 9 orbs, 5 characters with their powers and upgrades, double tap (also with a second finger), coins given back for old animals and places, three modes, top 10 per mode, saving, damaged saves, small and large screens, back button, pausing when the app is hidden, five simulated minutes per mode without errors.
+**Works, checked by tests:** all screens and buttons, 6 boosts, hunters, crashes, the great shadow, 5 characters with their powers and upgrades, double tap (also with a second finger), coins given back for old animals and places, three modes, top 10 per mode, saving, damaged saves, small and large screens, back button, pausing when the app is hidden, five simulated minutes per mode without errors.
 
-**Not checked by a person yet:** all of 3.0 on a real phone: whether a double tap is comfortable while dodging (this decides the rest), whether it feels like racing forward, the sounds of the powers, vibration, smoothness, whether Medium is fair, prices.
+**Not checked by a person yet:** all of 3.1 on a real phone: whether the lag and the crackling sound are really gone, whether the chase is fun and fair, the new sounds, the vibration, smoothness, prices.
 
 ## What could come next
-Wait for what the owner says about 3.0, then follow `docs/PLAN.md`:
-1. Fix what they feel on the phone. If the double tap feels bad, change that before drawing more characters.
+Wait for what the owner says about 3.1, then follow `docs/PLAN.md`:
+1. Fix what they feel on the phone. He liked 3.0 as "a good first version" and said nothing bad about the double tap.
 2. Gifts, pieces and one more chance (`revive()` is ready in the rules).
 3. The other eleven characters, a few at a time.
 4. Roads. Then the first way to earn money: watch to continue.

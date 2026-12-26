@@ -15,7 +15,7 @@ One-finger Android arcade game, plain JavaScript on one 2D canvas, no libraries,
 Flat colour fields (COLS), INK for danger, WHITE for you. Font "Unb" (Unbounded 700) for all text. No gradients, glows, drop shadows or neon in the base world. Motion is springy, short and purposeful; nothing cuts. A phone is about 412 x 892 points; everything must also work at 320 x 568 and 480 x 1040. Respect V.top (camera cutout) and V.bottom. Touch targets at least 48.
 
 ## Files, joined in this order into ONE block scope (so top-level names are shared: do not declare names that other files use)
-`core.js` (read it first), `logo.js` (`logoMark`), `game.js`, `sound.js`, `universes.js`, `pals.js`, `demo.js`, `screens.js`, `main.js`.
+`core.js` (read it first), `logo.js` (`logoMark`), `game.js`, `sound.js`, `foes.js`, `universes.js`, `pals.js`, `demo.js`, `screens.js`, `main.js`.
 Each file may declare at top level only the names given below. Everything else goes inside those objects or functions.
 
 ### game.js -> `clamp`, `PALS`, `PKEYS`, `GONE`, `QUESTS`, `LESSONS`, `ORBS`, `KEYS`, `LEVELS`, `MODES`, `Drift` (no drawing, no DOM, also runs in Node)
@@ -72,6 +72,17 @@ For tests: `window.__d` holds Game, UI, S, V, Snd, Uni. Setting `window.__shots 
 - Events: `full`, `power{pal,x,y,R,d,form}`, `powerEnd`, `pop{how:'pal',pal}`. `Game.hit.form` keeps the form for the end picture.
 - **main.js:** double tap (`tap`) or a short, still tap of a second finger. `Game.no` is when you tapped too early. `Game.buy(q)` buys a character, a step or the magnet; `Game.shop()` lists what is left.
 - **universes.js:** `Uni.foe(kind, x, y, r, a, o)` draws one enemy anywhere. `Uni.back(null, colour, t, null)` is the slow road behind menus. Places are gone.
+
+## Since 3.1 (this is right where older lines disagree)
+- **core.js:** `sprite(key, w, h, paint, q)` and `stamp(s, x, y, a, sx, sy)`: paint once, show often. `X` is lent to the small canvas while painting.
+- **game.js:** `ORBS` are the six boosts, no `fam`. Darts can have `kind` chase, pounce or pack with `h` come, hunt, aim, leap, tired (`hunt()`, `think()`, `crowd()`, `wreck()`). `maw` is the great shadow (`rear()`, `caught()`, `push()`). `fear` 0..1: how close hunters are. `charge(n)` fills the ring. `twin` is the double of Decoy.
+- **Events:** `lock`, `aim`, `leap`, `tired`, `crash{n}`, `maw{on}`, `arm`, `armUp`, `zap{x0,y0,x,y}`. Gone: `blast`, `clap`, `loop`.
+- **foes.js -> `Foe`:** `draw(g,t,L,dt)`, `over(g,t,dt)`, `fx(e,g)`, `reset()`, `one(kind,x,y,r,a,o)` for menus and the end picture. `Uni.danger` and `Uni.foe` pass on to it.
+- **universes.js:** no worlds. `Uni.sign(key,x,y,r)` draws a whole boost, magnet or shield at any size; with a colour it is one flat shape. `Uni.fx({k:'best'})` for a new best.
+- **pals.js:** `mood` can be happy, scared, fierce, wide, blink, hit. Small sizes come from sprites by themselves. There is no `FACE`.
+- **sound.js:** no convolver and no compressor, at most 18 voices, buffer 45 ms, music written 0.46 s ahead. `Snd.tick` gets `danger`. lock, aim, leap, tired, arm, armUp, zap, boom take a side from -1 to 1. Loudness of effects: `LEVEL`.
+- **main.js:** `Game.hold`: the standstill of 0.24 s after a hit. `Game.hit` has `kind` and `maw`.
+- **Haptics.kt:** every feeling by name. A stronger one wins, small ones at most every 45 ms. The browser copy is `FEEL` in core.js.
 
 ## What is saved
 One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (total ever taken), use (times each orb was taken), fresh (a new orb not yet offered), mode, music, sound, buzz, scores (top 10 per mode, `{ s: score, d: date }`), taught, school (practice done), coins, pals (characters owned), pal (who you play as), up (three steps per character), gifts (not used yet), magnet (level 0 to 4), met (how often a helper was named). Every field is checked on load, so a damaged save cannot stop the game. Best scores from older versions (`drift.uni`, `drift.me`, `drift.best`) are brought over.
