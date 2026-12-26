@@ -70,10 +70,10 @@ class Human {
     f.frame(dt, (x, y) => g.move(x, y)); }
 }
 /* plays: false is somebody who does not know the trick. */
-function run(kind, pal = null, { plays = true, pool = KEYS, cap = 300, mode = 'medium', teach = false, first = null } = {}) {
-  const g = new Drift(W, H, { mode, pool, pal, teach, first }), h = new Human(g, kind, plays); Object.assign(g, { tricks: 0, wasted: 0, fulls: 0, dull: 0, kills: 0 }); let calm = 0;
-  while (!g.over && g.t < cap) { h.act(1 / 60); for (let i = 0; i < 2; i++) if (!g.over) g.step(1 / 120); let ev = false;
-    for (const e of g.ev) { if (e.k === 'pop') g.kills++; if (e.k === 'got') g.tricks++; if (e.k === 'tool') g.seenT = (g.seenT || 0) + 1; if (e.k === 'saved' || e.k === 'blast') g.wasted++; if (/pop|near|star|coin|orb|through/.test(e.k)) ev = true; } g.ev.length = 0;
+function run(kind, pal = 'dot', { up, plays = true, pool = KEYS, cap = 300, mode = 'medium', teach = false, first = null } = {}) {
+  const g = new Drift(W, H, { mode, pool, pal, teach, first, up: up || [0, 0, 0] }), h = new Human(g, kind, plays); Object.assign(g, { tricks: 0, wasted: 0, fulls: 0, dull: 0, kills: 0 }); let calm = 0;
+  while (!g.over && g.t < cap) { h.act(1 / 60); if (plays && g.pw >= 1 && !g.safe && g.darts.filter(d => Math.hypot(d.x - g.p.x, d.y - g.p.y) < 85).length + g.booms.filter(b => Math.hypot(b.x - g.p.x, b.y - g.p.y) < b.R).length > 1) g.use(); for (let i = 0; i < 2; i++) if (!g.over) g.step(1 / 120); let ev = false;
+    for (const e of g.ev) { if (e.k === 'pop') g.kills++; if (e.k === 'got') g.tricks++; if (e.k === 'tool') g.seenT = (g.seenT || 0) + 1; if (e.k === 'power') g.pows = (g.pows || 0) + 1; if (e.k === 'saved' || e.k === 'blast') g.wasted++; if (/pop|near|star|coin|orb|through/.test(e.k)) ev = true; } g.ev.length = 0;
     calm = ev || g.darts.some(d => Math.hypot(d.x - g.p.x, d.y - g.p.y) < 170) || g.booms.length || g.walls.some(w => w.y < g.p.y && g.p.y - w.y < 300) ? 0 : calm + 1 / 60; if (calm > 1.5) g.dull += 1 / 60; } // dull: a second and a half without danger near, a coin or an orb
   g.tries = h.tries; g.hits = h.hits; return g; }
 

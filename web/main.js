@@ -1,27 +1,28 @@
 "use strict";
-{ // here, because the lists are not known yet in core.js. Friends of 1.1 and 1.2 that are gone give their coins back, once
-  const back = [...new Set(S.pals)].filter(k => Object.hasOwn(GONE, k)); for (const k of back) S.coins += GONE[k]; S.pals = [...new Set(S.pals)].filter(k => PKEYS.includes(k)); if (!S.pals.includes(S.pal)) S.pal = null;
-  S.places = [...new Set(S.places)].filter(k => PLKEYS.includes(k)); if (!S.places.includes(S.place)) S.place = null; if (S.fresh && !KEYS.includes(S.fresh)) S.fresh = null; if (S.use.shield) { S.use.blast = (S.use.blast || 0) + S.use.shield; delete S.use.shield; } if (back.length) keep();
+{ // here, because the lists are not known yet in core.js. What older versions sold and is gone gives its coins back, once
+  const back = [...new Set([...S.pals, ...(S.places || [])])].filter(k => Object.hasOwn(GONE, k)); for (const k of back) S.coins += GONE[k]; S.coins += MAGS[S.magnet || 0] || 0; const old = back.length || S.magnet; delete S.places; delete S.place; delete S.magnet;
+  S.pals = [...new Set(['dot', ...S.pals])].filter(k => PKEYS.includes(k)); if (!S.pals.includes(S.pal)) S.pal = 'dot'; const up = {}; for (const k of PKEYS) { const u = S.up && S.up[k]; up[k] = [0, 1, 2].map(i => Array.isArray(u) && u[i] > 0 ? Math.min(5, Math.floor(u[i])) : 0); } S.up = up;
+  if (S.fresh && !KEYS.includes(S.fresh)) S.fresh = null; if (S.use.shield) { S.use.blast = (S.use.blast || 0) + S.use.shield; delete S.use.shield; } if (old) keep();
 }
 /* The heart: joins rules (Drift), looks (Uni), sound (Snd) and screens (UI). */
 const Game = {
   g: null, base: 0, result: null, running: false, uni: null, wash: [], word: null, shake: 0, slow: 0, pop: 0, born: 1, punch: 0, endT: 0, ink: null, lit: 0, beat: false, chain: 0, justStarted: false,
   col() { return COLS[this.base]; }, canShare() { return !!(window.Native && Native.share); },
   pool() { return KEYS.filter(k => S.orbs >= ORBS[k].need); }, 
-  /** The world while no orb is changing it: your place, or the plain colours. */
-  home() { return S.place || null; },
   now() { return this.wash.length ? this.wash[this.wash.length - 1].to : this.uni; },
   flood(x, y, to, d = 0.7) { this.wash.push({ x, y, t: 0, d, to, col: COLS[this.base] }); if (this.wash.length > 4) this.settle(this.wash.shift()); },
   settle(w) { this.uni = w.to; this.shown = w.col; },
 
-  /** The cheapest things you can still buy, nearest first: characters and places. */
-  shop() { return [...PKEYS.filter(k => !S.pals.includes(k)).map(k => ({ t: 'pal', k, of: PALS[k].cost })), ...PLKEYS.filter(k => !S.places.includes(k)).map(k => ({ t: 'place', k, of: PLACES[k].cost }))].sort((a, b) => a.of - b.of); },
+  /** What coins can buy, cheapest first: characters, and the next step of each bar of the one you play. */
+  shop() { return [...PKEYS.filter(k => !S.pals.includes(k)).map(k => ({ t: 'pal', k, of: PALS[k].cost })), ...UPS.map((u, i) => ({ t: 'up', k: S.pal, i, of: UPCOST[S.up[S.pal][i]] })).filter(q => q.of)].sort((a, b) => a.of - b.of); },
+  /** Buys one. Returns false if there are not enough coins. */
+  buy(q) { if (S.coins < q.of) return false; S.coins -= q.of; if (q.t === 'pal') { S.pals.push(q.k); S.pal = q.k; } else S.up[q.k][q.i]++; keep(); return true; },
 
   /** o.lesson: the practice. o.at: go on from here, right after it. */
   start(x = V.W / 2, y = V.H * 0.6, o = {}) {
     const lesson = o.lesson || (!S.school && !o.at && !o.skip), first = S.fresh, from = UI.dot && UI.screen === 'home' ? { ...UI.dot } : null; Uni.reset();
-    this.g = new Drift(V.W, V.H, { mode: S.mode, pool: this.pool(), first, magnet: S.magnet, teach: !S.taught, pal: lesson ? null : S.pal, lesson, knows: k => (S.use[k] || 0) > 0 }); if (o.at) { this.g.p = { ...o.at }; this.g.coins = o.coins || 0; } if (from) { this.g.p.x = clamp(from.x, 20, V.W - 20); this.g.p.y = clamp(from.y, 70, V.H - 40); }
-    this.shown = this.ink ? UI.ground : COLS[this.base]; const place = lesson ? null : this.home(); this.uni = place; this.wash = []; if (!from) { this.base = (this.base + 1) % COLS.length; this.flood(x, y, place, 0.55); } else if (place) { this.uni = null; this.flood(x, y, place, 0.7); }
+    this.g = new Drift(V.W, V.H, { mode: S.mode, pool: this.pool(), first, teach: !S.taught, pal: S.pal, up: S.up[S.pal], lesson, knows: k => (S.use[k] || 0) > 0 }); if (o.at) { this.g.p = { ...o.at }; this.g.coins = o.coins || 0; } if (from) { this.g.p.x = clamp(from.x, 20, V.W - 20); this.g.p.y = clamp(from.y, 70, V.H - 40); }
+    this.shown = this.ink ? UI.ground : COLS[this.base]; this.uni = null; this.wash = []; if (!from) { this.base = (this.base + 1) % COLS.length; this.flood(x, y, null, 0.55); }
     Object.assign(this, { running: true, word: null, shake: 0, slow: 0, pop: 0, born: from || o.at ? 1 : 0, punch: 0, ink: null, beat: false, best0: bestOf(S.mode), justStarted: true }); Snd.fx('start'); UI.go('play');
   },
   skip() { S.school = true; keep(); this.start(this.g.p.x, this.g.p.y, { at: this.g.p }); },
@@ -36,7 +37,7 @@ const Game = {
     const e = { s: score, d: Date.now() }; if (g.again) e.again = 1; let rank = 0; if (score > 0) { list.push(e); list.sort((a, b) => b.s - a.s); rank = list.indexOf(e) + 1; list.length = Math.min(list.length, 10); if (rank > 10) rank = 0; }
     const pool = this.pool(), news = pool.length > had.length ? pool[pool.length - 1] : null; if (news) S.fresh = news; keep();
     // two near things: what your coins can buy next, and the next orb. ready: you can have it now
-    const rows = [], nx = KEYS.find(k => ORBS[k].need > S.orbs), shop = this.shop(), b = shop.filter(q => q.of <= S.coins).pop() || shop[0]; if (b) rows.push({ ...b, v: Math.min(S.coins, b.of), from: Math.min(purse, b.of), ready: S.coins >= b.of }); if (nx) rows.push({ t: 'orb', k: nx, v: S.orbs, of: ORBS[nx].need, from: S.orbs - g.taken });
+    const rows = [], nx = KEYS.find(k => ORBS[k].need > S.orbs), shop = this.shop(), b = shop.filter(q => q.of <= S.coins && q.t === 'pal').pop() || shop.find(q => q.of <= S.coins) || shop[0]; if (b) rows.push({ ...b, v: Math.min(S.coins, b.of), from: Math.min(purse, b.of), ready: S.coins >= b.of }); if (nx) rows.push({ t: 'orb', k: nx, v: S.orbs, of: ORBS[nx].need, from: S.orbs - g.taken });
     this.result = { score, time: g.t, mode: S.mode, best: Math.max(best, score), isBest: score > best && score > 0, rank, news, orbs: g.taken, coins: g.coins, rows };
   },
   say(s, sub) { this.word = { s, sub, t: 0 }; },
@@ -47,6 +48,9 @@ const Game = {
       case 'coin': this.pop = Math.min(1, this.pop + 0.2); Snd.fx('coin', e.n); buzz('tick'); break;
       case 'breath': if (!key && !g.les) { this.base = (this.base + 1) % COLS.length; this.flood(g.p.x, g.p.y, null); } break; // a wave is behind you: a new colour
       case 'tool': Snd.fx('offer'); break;
+      case 'full': this.pop = 1; Snd.fx('ready', e.pal); buzz('chain'); break;
+      case 'power': this.pop = 1; this.punch = 1; this.shake = Math.max(this.shake, e.pal === 'stone' ? 1 : 0.45); this.slow = e.pal === 'stone' ? 0.12 : 0.05; Snd.fx('power', e.pal); buzz({ fire: 'burst', water: 'melt', stone: 'shell', gilt: 'tie' }[e.pal] || 'big'); break;
+      case 'powerEnd': Snd.fx('orbEnd', 'slow'); break;
       case 'got': this.pop = 1; this.punch = 0.6; Snd.fx(e.tool === 'shield' ? 'guard' : 'magnet'); buzz(e.tool === 'shield' ? 'shell' : 'big'); if ((S.met[e.tool] || 0) < 3) { S.met[e.tool] = (S.met[e.tool] || 0) + 1; this.say(TOOLS[e.tool].name, ''); } break;
       case 'blast': this.shake = 1; this.slow = 0.2; this.say('Blast', ''); Snd.fx('blast'); buzz('burst'); break;
       case 'clap': this.shake = 0.6; Snd.fx('clap'); buzz('bite'); break;
@@ -60,7 +64,7 @@ const Game = {
       case 'boom': this.shake = Math.max(this.shake, 0.45); Snd.fx('boom'); buzz('soft'); break;
       case 'fan': Snd.fx('fan'); break; case 'wave': Snd.fx('wave', e.n); break; case 'offer': if (S.fresh && S.fresh !== g.first) { S.fresh = null; keep(); } Snd.fx('offer'); break;
       case 'orb': { const k = e.orb, n = (S.use[k] || 0) + (g.used[k] || 0); this.pop = 1; this.punch = 1; this.slow = 0.14; this.say(ORBS[k].name, n <= 2 ? ORBS[k].say : ''); Snd.fx('orb', k); if (e.both) Snd.fx('both'); buzz('big'); if (ORBS[k].d) this.flood(e.x, e.y, k, k === 'ice' ? 0.95 : 0.7); break; }
-      case 'orbEnd': { const left = Object.keys(g.on).filter(k => g.on[k] > 0); Snd.fx('orbEnd', e.orb); buzz('soft'); if (key === e.orb || !left.length) this.flood(g.p.x, g.p.y, left.length ? left[left.length - 1] : this.home(), 0.6); break; }
+      case 'orbEnd': { const left = Object.keys(g.on).filter(k => g.on[k] > 0); Snd.fx('orbEnd', e.orb); buzz('soft'); if (key === e.orb || !left.length) this.flood(g.p.x, g.p.y, left.length ? left[left.length - 1] : null, 0.6); break; }
       case 'pop': this.pop = Math.min(1, this.pop + 0.3); this.chain = e.n; if (e.how === 'giant') this.shake = Math.max(this.shake, 0.35); Snd.fx('pop', { how: e.how, n: e.n }); buzz('tick'); break;
       case 'saved': this.shake = 1; this.say('Saved', ''); Snd.fx('saved'); buzz('hit'); break;
       case 'over': this.finish(); { const b = g.by || {}; this.hit = { k: b.gw ? 'wall' : b.R ? 'blast' : 'dart', a: Number.isFinite(b.a) ? b.a : Math.PI / 2, r: b.r || 9, x: b.x === undefined ? e.x : b.x, y: b.y === undefined ? e.y : b.y, gap: b.gap, gw: b.gw, R: b.R, px: e.x, py: e.y, uni: key, pal: g.pal, col: this.col(), was: this.best0 }; for (const k of ['darts', 'walls', 'booms']) g[k] = g[k].filter(o => o !== b); }
@@ -70,7 +74,7 @@ const Game = {
   },
 
   step(dt) {
-    V.t += dt; if (UI.screen === 'over') this.endT += dt; this.shake = Math.max(0, this.shake - dt * 2.6); this.pop = Math.max(0, this.pop - dt * 3.2); this.punch = Math.max(0, this.punch - dt * 3.5); this.born = Math.min(1, this.born + dt * 3.5); if (this.word && this.running) this.word.t += dt;
+    V.t += dt; this.no = Math.max(0, (this.no || 0) - dt); if (UI.screen === 'over') this.endT += dt; this.shake = Math.max(0, this.shake - dt * 2.6); this.pop = Math.max(0, this.pop - dt * 3.2); this.punch = Math.max(0, this.punch - dt * 3.5); this.born = Math.min(1, this.born + dt * 3.5); if (this.word && this.running) this.word.t += dt;
     if (this.running && this.g) { let d = dt; if (this.slow > 0) { this.slow -= dt; d *= 0.3; } const n = Math.ceil(d / 0.009); const left = Math.max(0, ...Object.values(this.g.on)); for (let i = 0; i < n && !this.g.over; i++) this.g.step(d / n); this.events(); const now = Math.max(0, ...Object.values(this.g.on)); if (now > 0 && now < 1.2 && Math.floor(left / 0.4) !== Math.floor(now / 0.4)) { Snd.fx('count', 1); buzz('tick'); } }
     const g = this.g, scene = UI.screen === 'play' && g ? 'play' : UI.screen === 'pause' ? 'pause' : UI.screen === 'over' ? 'over' : 'menu';
     Snd.tick({ scene, heat: g ? clamp(g.t / 90, 0, 1) : 0, mult: g && g.wave ? clamp(1 + g.wave.n, 1, 9) : 1, uni: scene === 'play' || scene === 'pause' ? this.now() : null, breath: !!(g && g.wave && g.wave.breath) });
@@ -108,9 +112,12 @@ const q0 = g => g.shake > 0 || g.punch > 0;
 
 // ---------- the finger: one to one, from anywhere on the screen ----------
 let drag = null, uiTouch = null;
-cv.addEventListener('pointerdown', e => { Snd.start(); if (drag || uiTouch !== null) return; const x = e.clientX, y = e.clientY; try { cv.setPointerCapture(e.pointerId); } catch (_) {} Game.justStarted = false; const used = UI.down(x, y); if (Game.justStarted) { drag = { id: e.pointerId, x, y }; Game.justStarted = false; } else if (used) uiTouch = e.pointerId; else if (UI.counting || (UI.screen === 'play' && Game.running)) drag = { id: e.pointerId, x, y }; });
-cv.addEventListener('pointermove', e => { const x = e.clientX, y = e.clientY; if (drag && drag.id === e.pointerId) { if (Game.running && Game.g) Game.g.move(x - drag.x, y - drag.y); drag.x = x; drag.y = y; } else if (uiTouch === e.pointerId) UI.move(x, y); });
-const lift = e => { if (drag && drag.id === e.pointerId) drag = null; else if (uiTouch === e.pointerId) { uiTouch = null; if (e.type === 'pointercancel') UI.up(-999, -999); else UI.up(e.clientX, e.clientY); } }; cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
+/* A double tap (two short touches) sets off your power. While one finger drags, a tap of a second finger does it too. A finger that only takes a new grip never does. */
+const tap = { t: -9, x: 0, y: 0, at: 0, far: 0 }, playing = () => UI.screen === 'play' && Game.running && Game.g;
+const power = () => { if (playing()) { if (!Game.g.use()) { if (Game.g.act <= 0) Game.no = 0.3; } } };
+cv.addEventListener('pointerdown', e => { Snd.start(); const x = e.clientX, y = e.clientY, now = performance.now() / 1000; if (drag && drag.id !== e.pointerId) { power(); return; } if (drag || uiTouch !== null) return; try { cv.setPointerCapture(e.pointerId); } catch (_) {} Game.justStarted = false; const used = UI.down(x, y); if (Game.justStarted) { drag = { id: e.pointerId, x, y }; Game.justStarted = false; tap.t = -9; } else if (used) uiTouch = e.pointerId; else if (UI.counting || (UI.screen === 'play' && Game.running)) { drag = { id: e.pointerId, x, y }; if (now - tap.t < 0.3 && Math.hypot(x - tap.x, y - tap.y) < 90) { tap.t = -9; power(); } tap.at = now; tap.far = 0; } });
+cv.addEventListener('pointermove', e => { const x = e.clientX, y = e.clientY; if (drag && drag.id === e.pointerId) { if (Game.running && Game.g) Game.g.move(x - drag.x, y - drag.y); tap.far += Math.hypot(x - drag.x, y - drag.y); drag.x = x; drag.y = y; } else if (uiTouch === e.pointerId) UI.move(x, y); });
+const lift = e => { if (drag && drag.id === e.pointerId) { drag = null; const now = performance.now() / 1000; if (now - tap.at < 0.22 && tap.far < 16) { tap.t = now; tap.x = e.clientX; tap.y = e.clientY; } else tap.t = -9; } else if (uiTouch === e.pointerId) { uiTouch = null; if (e.type === 'pointercancel') UI.up(-999, -999); else UI.up(e.clientX, e.clientY); } }; cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
 document.addEventListener('visibilitychange', () => { last = 0; drag = null; uiTouch = null; if (document.hidden) { if (UI.screen === 'play') Game.pause(); Snd.suspend(); } else Snd.resume(); });
 window.onBack = () => UI.back();
 

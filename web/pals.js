@@ -6,6 +6,7 @@ const Pal = (() => {
   /* bg: the colour of its own page. c: its body, d: the deep tone, e: the light or second one */
   const SET = {
     dot: { bg: '#f4452a', c: WHITE, d: INK, e: WHITE },
+    fire: { bg: '#c8260f', c: '#ff7a1a', d: '#8f0a2a', e: '#ffd12b' }, water: { bg: '#0b57b8', c: '#2aa5ff', d: '#0d4f9e', e: '#bfe9ff' }, stone: { bg: '#3b4256', c: '#8b93a6', d: '#4b5266', e: '#c3cddd' }, gilt: { bg: '#7a3df0', c: '#ffc21f', d: '#b06a00', e: '#fff3b8' }, // rough, to be redrawn
     zip: { bg: '#ffb81c', c: '#f5203c', d: '#8f0a2a', e: '#d3dcea' },
     lull: { bg: '#f58fa6', c: '#2fd6ae', d: '#ff5a36', e: '#ffd9bd' },
     kit: { bg: '#13a396', c: '#ff3f9b', d: '#b3106a', e: '#ffb3d6' },
@@ -31,7 +32,7 @@ const Pal = (() => {
 
   /** o: t time. shade: one flat colour for a character you do not have yet; only its eyes shine. lx, ly: where it looks (-1..1). mood: 'hit' when it has just been struck, 'win' for a new best. bad: the colour of danger here. body: the colour of the plain dot in this world. va, vs: which way and how fast (0..1) it moves. wake 0..1: danger is near. run: drawn in a run. exact: the circle is exactly at x, y (always so when struck). eyes: the plain dot gets eyes too. thread: the tail of Kit is drawn somewhere else. */
   function draw(k, x, y, r, o = {}) {
-    if (k === 'dot' || !SET[k]) return dot(x, y, r, o);
+    if (!MID[k]) { X.fillStyle = k === 'dot' ? (o.body || WHITE) : SET[k].c; if (o.shade) X.fillStyle = o.shade; disc(x, y, r * BALL); return; }
     const t = o.t || 0, hit = o.mood === 'hit', win = o.mood === 'win', sh = o.shade, C = SET[k], px = r * BALL, edge = o.bad === WHITE ? INK : WHITE, OW = clamp(1.5 / px + 0.055, 0.07, 0.24), vs = hit ? 0 : o.vs || 0, dir = cos(o.va || 0) * vs, m = hit || o.exact ? [0, 0] : MID[k], q0 = k.charCodeAt(0) * 0.13 + k.length * 0.21;
     if (px < 0.5) return;
     let parts = []; const part = (c, f, w = 0) => parts.push([sh || c, f, w]), inner = (c, f) => { if (!sh) parts.push([c, f, -1]); };

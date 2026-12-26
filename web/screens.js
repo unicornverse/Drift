@@ -114,10 +114,10 @@ const UI = (() => {
   function header(s, c, keepOff = 0) { const e = at(0), x = M() + backR() * 2 + 14 * u(), max = V.W - x - M() - keepOff; if (s) T(s, x + (inn ? (1 - e.k) * -22 : 0), head(), size(s, 28 * u(), max), c, e.a, 'left'); hit('back', M() + backR(), head(), backR() * 2 + 12, backR() * 2 + 12, () => api.back()); }
 
   // ---------- the shop: one thing at a time, as large as it goes. Swipe to the next ----------
-  const CAST = ['dot', ...PKEYS], who = k => k === 'dot' ? { name: 'Dot', say: 'Just you', cost: 0 } : PALS[k], me = () => S.pal || 'dot', pbg = k => k === 'dot' ? col() : Pal.bg(k);
+  const PLACES = {}, PLKEYS = [], CAST = [...PKEYS], who = k => PALS[k], me = () => S.pal || 'dot', pbg = k => k === 'dot' ? col() : Pal.bg(k);
   const LAND = ['plain', ...PLKEYS], spot = k => k === 'plain' ? { name: 'Colours', cost: 0 } : PLACES[k], lbg = k => k === 'plain' ? col() : k === 'space' ? DUSK : Uni.look(k).bg, world = k => k === 'plain' ? null : k;
   const LISTS = { pal: CAST, place: LAND, magnet: ['magnet'] }, TABS = ['pal', 'place', 'magnet'], MAGBG = '#8b55f2', bgOf = (t, k) => t === 'pal' ? pbg(k) : t === 'place' ? lbg(k) : MAGBG;
-  const magCost = () => TOOLS.magnet.cost[S.magnet] || 0, magCan = () => magCost() > 0 && magCost() <= S.coins;
+  const magCost = () => 0, magCan = () => magCost() > 0 && magCost() <= S.coins;
   const owns = (t, k) => t === 'magnet' ? !magCost() : k === 'dot' || k === 'plain' || (t === 'pal' ? S.pals : S.places).includes(k), thing = (t, k) => t === 'pal' ? who(k) : t === 'place' ? spot(k) : { name: 'Magnet', cost: magCost() }, best = () => Game.shop().filter(q => q.of <= S.coins).pop() || null; // best: the finest thing you can have now
   const at_ = { pal: 0, place: 0, magnet: 0 }, lead = { pal: 0, place: 0, magnet: 0 }, now_ = () => LISTS[tab][clamp(Math.round(at_[tab]), 0, LISTS[tab].length - 1)]; // at_: where the row stands, lead: where it is going
   /** The colour of the shop between two pages. */
@@ -141,7 +141,7 @@ const UI = (() => {
     X.restore();
   }
   const shopL = () => { const U = u(), H = V.H, y = dockY() + 8 * U, sw = head() + backR() + 34 * U, o = { sw, pill: y, dots: y - 62 * U }; o.say = o.dots - 38 * U; o.name = o.say - 50 * U; o.top = sw + 34 * U; o.bot = o.name - 44 * U; o.cy = (o.top + o.bot) / 2; o.r = Math.min(V.W * 0.25, (o.bot - o.top) * 0.27); return o; };
-  const signOf = k => k === 'dot' ? null : PALS[k].start; // what a character starts with, as the sign you know from the run
+  const signOf = k => null; // what a character starts with, as the sign you know from the run
   function gift(s, x, y, r) { if (TOOLS[s]) Uni.toolSign(s, x, y, r * 0.9, null, null, WHITE); else if (ORBS[s]) orbDisc(s, x, y, r * 0.86, 2.5 * u()); else { X.fillStyle = WHITE; disc(x, y, r); T('?', x, y, r * 1.25, INK); } }
   const DEMO = 1.7; // seconds of rest before a character shows what it does
   function pals(dt) {

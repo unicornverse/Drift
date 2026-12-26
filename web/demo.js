@@ -24,19 +24,9 @@ const Demo = (() => {
   /* The characters: how a run with them begins. A moment as the plain start, then it happens (BEGIN), by the same rule as in a run. */
   const BEGIN = 0.55, brings = (k, t = BEGIN) => [t, s => { s.g.ev.push({ k: 'begin', what: k }); if (TOOLS[k]) s.g.get(k); else { s.g.take({ k, ...s.g.p, own: 1 }); s.g.stars = []; for (const q in s.g.on) s.g.on[q] = s.g.full[q] = 99; } }];
   const calmly = [[0, 0, 0.5], [0.9, -0.25, 0.4], [1.8, 0.25, 0.35], [2.7, -0.15, 0.5], [4.8, 0, 0.5]], MAG = { path: calmly, at: [brings('magnet'), coins([...arc(6, 0, 0.4, 0.75, -2.7, -1.6), ...arc(5, 0.1, 0.4, 0.8, -1.2, -0.3)]), coins(arc(7, -0.6, 0.2, 0.42, 1.4, 4.6), 1.1), coins(arc(7, 0, 0, 0.7, -2.6, -0.5), 1.8), coins(arc(7, 0.6, 0.2, 0.42, -1.6, 1.6), 2.4)] };
-  const C = {
-    dot: { path: [[0, 0, 0.5], [0.9, -0.4, 0.4], [1.8, 0.3, 0.3], [2.8, -0.25, 0.5], [4, 0.3, 0.45], [4.8, 0, 0.5]], at: rain(9, 0, 0.4, 260) },
-    zip: MAG,
-    lull: { path: [[0, 0, 0.55], [0.7, 0, 0.5], [1.6, -0.5, 0.25], [2.8, 0.45, 0.1], [3.6, 0.1, 0.5]], at: [...rain(14, -0.4, 0.2, 560), brings('slow'), coins([[-0.35, 0.24], [-0.15, 0.2], [0.05, 0.17], [0.25, 0.14]], 0.6)] },
-    kit: { path: [[0, 0, 0.55], [0.6, 0, 0.5], ...round(0.7, 1.9, 0, 0.05, 0.45), [2.6, 0.5, 0.5], [4.4, 0, 0.55]], at: [brings('ribbon'), ...drift(inside, 5)] },
-    nib: { path: [[0, 0, 0.6], [0.6, 0, 0.55], [1.5, 0, -0.5], [1.9, 0.05, 0.1], [2.7, 0.5, 0.15], [4.4, 0, 0.6]], at: [brings('gold'), line(0.3, 0, -1, TOP, 6), line(1.2, 1.4, 0.12, Math.PI, 6)] },
-    tank: { path: [[0, 0, 0.5], [4, 0, 0.35]], at: [brings('shield'), [1, s => { s.g.grace = 0; s.dart(0, -1.2, TOP, 300); s.dart(-0.5, -1.1, 1.15, 210); s.dart(0.55, -1.15, 2, 200); }]] },
-    puff: { path: [[0, -0.4, 0.6], [0.6, -0.4, 0.5], [1.5, -0.35, -0.4], [1.9, 0, -0.35], [2.3, 0, 0.3], [3, -0.35, 0.35], [4.4, -0.4, 0.6]], at: [brings('giant'), line(0.3, -0.4, -1, TOP, 7), line(1.1, 0.5, -0.4, Math.PI, 6), line(1.7, -1.4, 0.33, 0, 6)] },
-    wisp: { path: [[0, -0.8, 0.55], [0.6, -0.8, 0.5], [1.7, -0.7, -0.4], [2.2, -0.55, -0.1], [2.6, 0, 0.05], [4.4, 0, 0.1]], at: [[0.56, s => { s.g.apart = 200; }], brings('mirror'), ...drift([[0.8, 0.2], [0.76, -0.05], [0.72, -0.3], [-0.15, -0.25], [0.2, -0.2], [0.28, 0.15], [-0.25, 0.25]], 4)] },
-  };
-  C.mix = [MAG, C.lull, C.puff]; // a different surprise each time
-  const P = { path: [[0, 0, 0.45], [1.3, -0.5, 0.25], [2.6, 0.4, 0.05], [3.9, -0.3, 0.45], [5.2, 0.35, 0.5], [6.4, 0, 0.45]], at: [...rain(20, 0, 0.32, 230), coins(arc(6, 0.05, 0.2, 0.42, -2.9, -0.4), 1.2)] }; // a place: only play, in that world
-  const LEN = { blast: 3.2, ice: 3.2, mirror: 3.7, gold: 4.3, giant: 4, ribbon: 3, beam: 4.4, reverse: 3.8, slow: 4, zip: 3.2, lull: 3.6, kit: 3, nib: 3.2, tank: 2.9, puff: 3.4, wisp: 3.5, mix: 3 }, LOOP = 4.9, ZOOM = 1.35; let id = '', S = null, turn = 0;
+  /* The characters: danger comes near, the double tap (tap: when), the power. To be made better. */
+  const C = {}; for (const k of PKEYS) C[k] = { tap: 1.5, path: [[0, 0, 0.6], [1.4, 0, 0.35], [3, 0.4, 0.2], [4.4, 0, 0.6]], at: [[0, s => { s.g.pw = 1; }], ...rain(14, 0.2, 0.2, 300), [1.5, s => { s.g.use(); }]] };
+  const LEN = { blast: 3.2, ice: 3.2, mirror: 3.7, gold: 4.3, giant: 4, ribbon: 3, beam: 4.4, reverse: 3.8, slow: 4, fire: 4.4, water: 4, stone: 3.4, gilt: 4, dot: 3 }, LOOP = 4.9, ZOOM = 1.35; let id = '', S = null, turn = 0;
   const pickD = (kind, k) => { const D = kind === 'place' ? P : (kind === 'orb' ? O : C)[k]; return Array.isArray(D) ? D[turn++ % D.length] : D; };
   function make(kind, k, W, H, box, me) {
     const D = pickD(kind, k), cx = W / 2, cy = (box.y0 + box.y1) / 2, u = Math.min(W * 0.42, (box.y1 - box.y0) * 0.47) / ZOOM, g = new Drift(W, H, { demo: true, pool: KEYS, pal: kind === 'place' ? me : kind !== 'pal' || k === 'dot' ? null : k });
