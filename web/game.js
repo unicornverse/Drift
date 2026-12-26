@@ -4,7 +4,7 @@
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 /* d: seconds (0 = waits until it is needed). need: orbs taken in your life before it joins the game. safe: danger cannot hurt you while it lasts. fam: what it is for. Blue stops danger, yellow lets you eat it, pink gives you a weapon. The two on offer are always of two kinds. */
 const ORBS = {
-  gold: { name: 'Gold', say: 'Danger turns to coins', d: 6, need: 0, safe: 1, fam: 'yellow' },
+  gold: { name: 'Gold rush', say: 'Danger turns to coins', d: 6, need: 0, safe: 1, fam: 'yellow' },
   slow: { name: 'Slow', say: 'Time slows. Grab the coins', d: 6.5, need: 0, fam: 'blue' },
   ribbon: { name: 'Ribbon', say: 'Your trail cuts', d: 8, need: 0, fam: 'pink' },
   blast: { name: 'Blast', say: 'The next hit explodes', d: 0, need: 4, fam: 'blue' },
@@ -66,9 +66,9 @@ class Drift {
 
   /* Coins: one kind, worth one each. They lie in lines and curves that one sweep of the finger takes. */
   coin(n) { this.coins += n; }
-  row() {
+  row(up = 0) { // up: how much further ahead it starts
     const { W, p } = this, id = ++this.rowN, n = 8, gap = 36, kind = Math.floor(Math.random() * 3), amp = this.rnd(30, 70) * this.one([-1, 1]), x = clamp(p.x + this.one([-1, 1]) * this.rnd(30, 150), 60 + Math.abs(amp), W - 60 - Math.abs(amp));
-    for (let i = 0; i < n; i++) { const u = i / (n - 1), sx = kind === 0 ? x : kind === 1 ? x + amp * Math.sin(u * 3.1416) : x + amp * Math.sin(u * 6.2832); const s = { x: sx, y: -20 - i * gap, t: 0, row: id }; if (this.clear(s)) this.stars.push(s); }
+    for (let i = 0; i < n; i++) { const u = i / (n - 1), sx = kind === 0 ? x : kind === 1 ? x + amp * Math.sin(u * 3.1416) : x + amp * Math.sin(u * 6.2832); const s = { x: sx, y: -20 - up - i * gap, t: 0, row: id }; if (this.clear(s)) this.stars.push(s); }
   }
   /* A helper comes from ahead. The magnet comes about twice as often as the shield, and never two things that save you at once. */
   tool() { const { W } = this, k = this.toolN % 3 === 2 && !this.shield && !this.bomb ? 'shield' : 'magnet', o = { k, x: this.rnd(50, W - 50), y: -30, t: 0, life: 20 }; if (this.clear(o)) { this.tools.push(o); this.toolN++; this.ev.push({ k: 'tool', tool: k, x: o.x, y: o.y }); } }
@@ -197,7 +197,7 @@ class Drift {
     if (this.wave.breath) { this.wave.T = Math.min(this.wave.T, this.wave.t + 0.6); } // you chose: here comes the next wave
     this.ev.push({ k: 'orb', orb: k, x: o.x, y: o.y, both }); this.grace = Math.max(this.grace, o.kind ? 1.6 : 0.6); // kind: your very first time in this universe
     if (k === 'blast') this.bomb = 1;
-    if (k === 'slow') { this.row(); this.row(); }
+    if (k === 'slow') { this.row(); this.row(330); }
     if (k === 'gold') for (const q of this.stars) q.fly = 1; // in Gold everything is money, so all of it comes
     if (k === 'gold' || k === 'giant') { this.bites = 0; this.files = 0; this.fileT = 0; }
     if (k === 'ribbon') this.trail = [];

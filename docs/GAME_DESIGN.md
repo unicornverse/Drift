@@ -88,7 +88,7 @@ Nine, of three kinds. **The two on offer are always of two kinds**, so the choic
 
 | Orb | Kind | Unlocks at (orbs ever taken) | Lasts | What happens |
 |---|---|---|---|---|
-| Gold | yellow, eat | start | 6 s | Danger turns to coins, in lines that pass by: follow them. At the end all food within 8 x bites is sucked in |
+| Gold rush (key `gold`) | yellow, eat | start | 6 s | Danger turns to coins, in lines that pass by: follow them. At the end all food within 8 x bites is sucked in |
 | Slow | blue, calm | start | 6.5 s | Danger at 38 % speed, and two rows of coins |
 | Ribbon | pink, fight | start | 8 s | Your trail cuts. Close a circle and all inside is cut |
 | Blast | blue | 4 | waits | The next hit explodes and clears the screen instead of ending the run |
