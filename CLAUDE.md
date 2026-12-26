@@ -1,15 +1,15 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 2.0.0, 25 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 3.0.0, 27 December 2026). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
 ## The game in five lines
-1. Drag anywhere: the white dot moves one to one with your finger. Black kills you in one hit.
+1. You are a dot made of something. You always race forward. Drag anywhere: the dot moves one to one with your finger. Black kills you in one hit.
 2. Danger comes in waves of one kind, then a short breath, then the next wave.
-3. In the breath two orbs appear. Take one: the universe changes its look, its music and its rule for 6 to 8 seconds.
-4. You pick up coins, and now and then a magnet or a shield. Coins buy characters and places. A character starts every run with one thing you already know. Places only change the look.
-5. Orbs are of three kinds: yellow you eat, blue it calms, pink you fight. You always choose between two kinds. Orbs you take unlock new ones, 9 in all. Then "one more go".
+3. A ring round you fills by itself. Full: double tap and your element breaks loose (Dot, Fire, Water, Stone, Gold).
+4. In the breath two orbs appear. Take one: the universe changes its look, its music and its rule for 6 to 8 seconds. Yellow you eat, blue it calms, pink you fight.
+5. Coins buy characters and make them stronger, like a car: Power, Lasts, Ready, five steps each. Now and then a magnet or a shield. Then "one more go".
 
 ## Working with the owner
 - Use plain, simple words. Short answers. No technical talk unless asked.
@@ -26,9 +26,10 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 - Relaxing and tense at once. Never everything at once. Never unfairly hard.
 
 **Look**
-- Flat bold colour, huge type, few words. Black is danger. You are the white dot, or a colourful character with a white outline.
+- Flat bold colour, huge type, few words. Black is danger. You are the dot, made of one material, with a tiny face. Never animals, never a drawn mascot, never an icon with eyes.
 - Danger is always drawn on top of words and orbs. A thing that helps you is never black in the normal world.
 - Never edge-to-edge square blocks, black slabs or grids of tiles in the menus (refused in 1.4). Open colour, one big hero, round shapes, one clear button. Never rows of tiny text under the end picture.
+- The enemies are one family of black shadows with small white eyes. The road is a few pale streaks, never scenery.
 - No clutter, no gradients or glow in the normal world, nothing that looks like generic AI art. No emoji.
 
 **Honest and original**
@@ -45,7 +46,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 | `web/game.js` | All rules and difficulty. No drawing, so it also runs in Node |
 | `web/sound.js` | Music and effects, all made in code |
 | `web/universes.js` | How every universe, danger and the dot look |
-| `web/pals.js` | How the eight characters look. Each has its own bright colours, a white outline and a shape that says what it starts with. Few exact flat shapes, no clip-art detail |
+| `web/pals.js` | How the five characters look, in four forms each (they grow with upgrades), and how each is hit |
 | `web/demo.js` | The live demos on the orb and character pages. They run the real rules with a scripted finger |
 | `web/screens.js` | Every menu, pause, game over, scores, orbs, characters, settings, the words of the practice |
 | `web/main.js` | Joins them: game loop, finger, scores, events |
@@ -63,14 +64,15 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
 ## State now
-**Works, checked by tests:** all screens and buttons, 9 orbs, 5 places, 8 characters, three modes, top 10 per mode, saving, damaged saves, small and large screens, back button, pausing when the app is hidden, five simulated minutes per mode without errors.
+**Works, checked by tests:** all screens and buttons, 9 orbs, 5 characters with their powers and upgrades, double tap (also with a second finger), coins given back for old animals and places, three modes, top 10 per mode, saving, damaged saves, small and large screens, back button, pausing when the app is hidden, five simulated minutes per mode without errors.
 
-**Not checked by a person yet:** all of 2.0 on a real phone: whether Medium is fair, the sounds of coins and helpers, vibration, smoothness, the share button, whether people see at once what a character is for, whether magnet and shield come often enough, the coin prices.
+**Not checked by a person yet:** all of 3.0 on a real phone: whether a double tap is comfortable while dodging (this decides the rest), whether it feels like racing forward, the sounds of the powers, vibration, smoothness, whether Medium is fair, prices.
 
 ## What could come next
-**The owner has judged 2.0: read `docs/PLAN.md` first.** Animals and places go, elements come. Nothing of it is built. Build step 1 of the plan once he agrees. Older ideas:
-1. Fix what they feel on the phone. The biggest risk: "starts with" may be too little for a character. The next idea then is every third thing you collect sets off its power (one simple rule for all), not a new finger trick.
-2. Goals (three simple ones that pay coins), only if 2.0 is liked. They were cut to keep the start simple.
-3. The first way to earn money: watch to continue. `revive()` is ready in the rules.
-4. A Play Store release: own signing key, icon, store pictures, privacy text (see `docs/WORKFLOW.md`). Search properly whether the logo is free.
-5. World top scores need a server, so ask first.
+Wait for what the owner says about 3.0, then follow `docs/PLAN.md`:
+1. Fix what they feel on the phone. If the double tap feels bad, change that before drawing more characters.
+2. Gifts, pieces and one more chance (`revive()` is ready in the rules).
+3. The other eleven characters, a few at a time.
+4. Roads. Then the first way to earn money: watch to continue.
+5. A Play Store release: own signing key, icon, store pictures, privacy text (see `docs/WORKFLOW.md`). Search properly whether the logo is free.
+6. World top scores need a server, so ask first.

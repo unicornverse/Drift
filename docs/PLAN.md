@@ -1,5 +1,5 @@
 # Plan for 3.0: you are made of something
-Status: a plan, nothing built. Written 26 December 2026 from the owner's words. Pictures: `docs/plan-elements.jpg`, `docs/plan-screens.jpg`. They are sketches, not final art.
+Status: steps 1 and 2 are built in 3.0 (27 December 2026) and wait for the owner's opinion. Steps 3 to 5 are not built. Written 26 December 2026 from the owner's words. Pictures: `docs/plan-elements.jpg`, `docs/plan-screens.jpg`. They are old sketches: the owner did not like how the characters looked there. The real ones are in the game.
 
 ## What the owner asked for (26 December, about 2.0)
 - Home: the layout of 1.2 / 1.3 back (Easy Medium Hard, then Characters and Orbs as round cards in a grid). End screen: keep the picture of the character being hit.
