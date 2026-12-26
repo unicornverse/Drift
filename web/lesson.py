@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 from PIL import Image
 OUT=sys.argv[1] if len(sys.argv)>1 else 'lesson'; W=int(sys.argv[2]) if len(sys.argv)>2 else 412; H=int(sys.argv[3]) if len(sys.argv)>3 else 892
 U='file://'+__import__('os').path.abspath('../app/src/main/assets/index.html')
-AIM="""()=>{const g=__d.Game.g,p=g.p,L=g.les;if(!L)return null;let t=null;if(L.spot)t=L.spot;else if(L.n==1||L.n==4){const d=g.darts.find(d=>Math.hypot(d.x-p.x,d.y-p.y)<150);if(d&&!g.safe){const q=(p.x-d.x)*d.vy-(p.y-d.y)*d.vx>=0?1:-1;t={x:p.x+q*d.vy/d.s*26,y:p.y-q*d.vx/d.s*26}}}else if(L.n==2)t=g.stars[0];else if(L.n==3)t=g.orbs[0];return t?[t.x-p.x,t.y-p.y,L.n]:[0,0,L.n]}"""
+AIM="""()=>{const g=__d.Game.g,p=g.p,L=g.les;if(!L)return null;let t=null;if(L.spot)t=L.spot;else if(L.n==1||L.n==5){const d=g.darts.find(d=>Math.hypot(d.x-p.x,d.y-p.y)<150);if(d&&!g.safe){const q=(p.x-d.x)*d.vy-(p.y-d.y)*d.vx>=0?1:-1;t={x:p.x+q*d.vy/d.s*26,y:p.y-q*d.vx/d.s*26}}}else if(L.n==2)t=g.stars[0];else if(L.n==4)t=g.orbs[0];return t?[t.x-p.x,t.y-p.y,L.n]:[0,0,L.n]}"""
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']); S=[]; errs=[]
@@ -23,16 +23,20 @@ async def main():
             if a is None: break
             if a[2]==1 and not held: # stand still for the first dart: it must only teach
                 await pg.wait_for_function("__d.Game.g.les.oops>1.0",timeout=15000); await pg.wait_for_timeout(150); await shot(pg); held=1; continue
-            if a[2] not in seen and a[2]<5: seen.add(a[2]); await pg.wait_for_timeout(500); await shot(pg)
+            if a[2] not in seen and a[2]<6: seen.add(a[2]); await pg.wait_for_timeout(700); await shot(pg)
+            if a[2]==3 and not await pg.evaluate("__d.Game.g.uses"): # two short taps, as a person does it
+                await pg.wait_for_timeout(500); await pg.mouse.up()
+                for _ in range(2): await pg.mouse.down(); await pg.wait_for_timeout(50); await pg.mouse.up(); await pg.wait_for_timeout(70)
+                await pg.mouse.down(); print('double tap',await pg.evaluate("[__d.Game.g.uses,__d.Game.g.les.n]")); await shot(pg)
             d=max(1,(a[0]**2+a[1]**2)**.5); k=min(1,14/d); x+=a[0]*k; y+=a[1]*k; await pg.mouse.move(x,y); await pg.wait_for_timeout(16)
         await pg.wait_for_timeout(350); await shot(pg); print('after practice',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les,__d.Game.g.coins,__d.S.school,__d.S.taught]")); await pg.context.close()
-        pg=await new({'runs':9,'orbs':20,'taught':True,'coins':330,'pals':['tug','zip'],'pal':'tug','places':['storm','bad'],'magnet':9,'mode':'medium','scores':{'easy':[],'medium':[{'s':18400,'d':1}],'hard':[]}}); print('coins back for Tug',await pg.evaluate("[__d.S.coins,__d.S.pals.join(),__d.S.pal]")); await shot(pg)
-        await tap(pg,'pals'); await shot(pg); await pg.wait_for_timeout(2600); await shot(pg); await tap(pg,'get'); await pg.wait_for_timeout(700); await shot(pg); print('bought',await pg.evaluate("[__d.S.coins,__d.S.pals.join(),__d.S.pal]")); await tap(pg,'next1'); await tap(pg,'get'); print('too dear',await pg.evaluate("[__d.S.coins,__d.S.pals.join()]")); await tap(pg,'tab1'); await shot(pg); await tap(pg,'tab2'); await shot(pg); await tap(pg,'back'); print(await pg.evaluate("__d.UI.view"))
+        pg=await new({'runs':9,'orbs':20,'taught':True,'coins':330,'pals':['tug','zip','bad'],'pal':'zip','places':['storm','bad'],'magnet':9,'mode':'medium','scores':{'easy':[],'medium':[{'s':18400,'d':1}],'hard':[]}}); st="[__d.S.coins,__d.S.pals.join(),__d.S.pal,JSON.stringify(__d.S.up.fire)]"; print('coins back: 330 + 40 + 100 + 600 + 3500 =',await pg.evaluate(st)); await pg.evaluate("__d.S.coins=230"); await shot(pg)
+        await tap(pg,'pals'); await shot(pg); await tap(pg,'cfire'); await shot(pg); await tap(pg,'get'); await shot(pg); print('bought Fire',await pg.evaluate(st)); await tap(pg,'up0'); print('Power',await pg.evaluate(st)); await tap(pg,'up1'); await shot(pg); print('Lasts',await pg.evaluate(st)); await tap(pg,'up2'); print('too dear',await pg.evaluate(st)); await tap(pg,'max'); await shot(pg); await pg.wait_for_timeout(1900); await tap(pg,'try'); await pg.wait_for_timeout(1500); await shot(pg); await tap(pg,'back'); await tap(pg,'cwater'); print('looks at Water, plays',await pg.evaluate(st)); await tap(pg,'back'); await tap(pg,'cdot'); await tap(pg,'back'); print('Dot again',await pg.evaluate(st)); await tap(pg,'back'); print(await pg.evaluate("__d.UI.view"))
         await tap(pg,'orbs'); await tap(pg,'o4'); await pg.wait_for_timeout(900); await shot(pg); await tap(pg,'back'); await tap(pg,'back')
         await pg.mouse.move(W/2,H*.35); await pg.mouse.down(); await pg.mouse.up(); await pg.wait_for_timeout(900); await pg.evaluate("(()=>{const g=__d.Game.g;g.grace=9;g.row();g.coins=33})()"); await pg.wait_for_timeout(500); await shot(pg)
         for k in ['ice','ribbon','mirror','gold']:
             await pg.evaluate("k=>{const g=__d.Game.g;g.on={};g.twin=null;g.grace=9;g.darts=[];for(let i=0;i<5;i++)g.dart(60+i*70,300+i*20,1.57,60,7,{in:true});g.take({k,x:g.p.x,y:g.p.y})}",k); await pg.wait_for_timeout(1100); await shot(pg)
-        for coins,name in [(33,'goal'),(1530,'ready')]:
+        for coins,name in [(9,'goal'),(530,'ready')]:
             await pg.evaluate("n=>{const g=__d.Game.g;g.on={};g.bomb=0;g.coins=n;g.score=900;g.shield=0;g.grace=0;g.darts=[];for(let i=0;i<3;i++)g.darts.push({x:g.p.x,y:g.p.y,vx:0,vy:0,a:0,r:9,in:true})}",coins); await pg.wait_for_timeout(2600); await shot(pg); print(name,await pg.evaluate("[__d.UI.view,JSON.stringify(__d.Game.result&&__d.Game.result.rows)]"))
             if name=='goal': await pg.mouse.move(W/2,H*.95); await pg.mouse.down(); await pg.mouse.up(); await pg.wait_for_timeout(800)
         await tap(pg,'meet'); await shot(pg); print('meet',await pg.evaluate("__d.UI.view")); await tap(pg,'back'); await tap(pg,'settings'); await tap(pg,'how'); print('how',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les]")); r=await pg.evaluate("__d.S.runs"); await tap(pg,'pause'); await tap(pg,'restart'); print('again',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les]")); await tap(pg,'skip'); print('skip',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les]"),'runs unchanged',r==await pg.evaluate("__d.S.runs"))
