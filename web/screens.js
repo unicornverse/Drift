@@ -384,7 +384,7 @@ const UI = (() => {
   /* What moves on the page. turn: the coin as it flips. tug: since you touched the shadow with the flag. hop: since your character jumped. fall: a coin on its way down to it. ram: two shadows that run into each other. way: how far the chase has run, and its direction. */
   const ho = { turn: 0, spin: 0, tug: 9, hop: 9, fall: null, ram: 2.2, bits: null, way: 0, dir: 1, bump: 9, wait: 0, then: null, flipIn: 4, look: 0 };
   /** Something answers your touch first, then the page changes. */
-  const after_ = (s, f) => { if (ho.then) return; ho.wait = calm ? 0 : s; ho.then = f; }, hop = () => { if (ho.hop > 0.5) ho.hop = 0; };
+  const after_ = (s, f) => { if (ho.then) return; ho.wait = calm ? 0 : s; ho.then = f; }, jumpUp = () => { if (ho.hop > 0.5) ho.hop = 0; };
   /** Your character on the hill: it watches what is going on, jumps for a coin, ducks under a finger. */
   function heroAt(x, y, r, v) { const q = ho.hop / 0.46, up = !calm && q < 1 ? Math.sin(q * Math.PI) : 0, land = !calm && q >= 1 && ho.hop < 0.8 ? Math.exp(-(ho.hop - 0.46) * 12) * Math.cos((ho.hop - 0.46) * 24) * 0.8 : 0; return { up, y: up * r * 0.85, v: v || (land > 0.02 ? land : 0), eye: Math.abs(ho.look) > 0.12 ? Math.sign(ho.look) : 0 }; }
   /** A cloth that waves in the wind behind the one that drags it. x, y: its front edge. */
@@ -404,7 +404,7 @@ const A = cloth(''), D = cloth('d'), t = calm ? 0 : V.t, m = X.getTransform(), s
     else if (t < hitAt + 0.7) { if (!ho.bits) { ho.bits = 1; ho.fall = { t: 0, x: X1, y }; } const k = (t - hitAt) / 0.7, e = ease(k); X.save(); X.globalAlpha *= a; X.fillStyle = INK; for (let i = 0; i < 9; i++) { const g = i / 9 * TAU + hash(i) * 0.5, d = (18 + 44 * hash(i + 5)) * U * e; disc(X1 + Math.cos(g) * d * 1.3, y + Math.sin(g) * d, (3 + 5 * hash(i + 9)) * U * (1 - k)); } X.strokeStyle = WHITE; X.globalAlpha *= 0.9; if (k < 0.6) ring(X1, y, (14 + 44 * ease(k / 0.6)) * U, 7 * U * (1 - k / 0.6)); X.restore(); }
   }
   /** The coin on its way down to your character. */
-  function falling(dt) { const f = ho.fall; if (!f || !stood) return; f.t += dt; const T1 = 0.72, k = f.t / T1, x1 = stood.x, y1 = stood.y - stood.r * 1.7; if (k >= 1) { ho.fall = null; return; } if (f.t > T1 - 0.24 && f.t - dt <= T1 - 0.24) hop(); ho.look = (lerp(f.x, x1, k) - x1) / V.W * 3; Uni.chip(lerp(f.x, x1, k), lerp(f.y, y1, k * k) - Math.sin(k * Math.PI) * 70 * u() * (1 - k * 0.5), (f.r || 11) * u(), k * 9); }
+  function falling(dt) { const f = ho.fall; if (!f || !stood) return; f.t += dt; const T1 = 0.72, k = f.t / T1, x1 = stood.x, y1 = stood.y - stood.r * 1.7; if (k >= 1) { ho.fall = null; return; } if (f.t > T1 - 0.24 && f.t - dt <= T1 - 0.24) jumpUp(); ho.look = (lerp(f.x, x1, k) - x1) / V.W * 3; Uni.chip(lerp(f.x, x1, k), lerp(f.y, y1, k * k) - Math.sin(k * Math.PI) * 70 * u() * (1 - k * 0.5), (f.r || 11) * u(), k * 9); }
   function homeThings(L, dt, c, leave) {
     const e = at(1.4), U = u(), W = V.W; if (inn) { for (const k of ['tug', 'hop', 'bump']) ho[k] += dt; if (ho.then) { ho.wait -= dt; if (ho.wait <= 0) { const f = ho.then; ho.then = null; queueMicrotask(() => { if (cur === 'home') f(); }); } } } else ho.then = null;
     const out = leave ? ease(tt / 0.35) : 0, a = leave ? 1 - out : e.a;
