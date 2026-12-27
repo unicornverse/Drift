@@ -3,7 +3,7 @@
    Built so that it cannot break up on a phone. What costs time in Web Audio (measured): a long convolver, compressors, filters with a moving pitch, and every sound that is played at another speed than it was drawn.
    So: instruments are drawn once (in slices, on the home screen) and every pitch is baked ready into its own buffer, a chord of the pad is one buffer, the room is a ring of four short delays, there is one filter,
    and loudness is planned (crowded moments play each effect softer) instead of squeezed by a compressor. At most CAP voices sound at once.
-   Music is written AHEAD seconds before it is heard, so a stalled frame is never heard. When the scene, the boost or the breath changes, the notes not yet heard are taken back (rewind) and written again. */
+   Music is written AHEAD seconds before it is heard, so a stalled frame is never heard. When the scene, the boost, the breath or the level changes, the notes not yet heard are taken back (rewind) and written again. */
 const Snd = (() => {
   const RATE = 32000, SR = 48000, STEP = 60 / 116 / 4, AHEAD = 0.46, CAP = 18, W = 6.283185307;
   const sm = (x, a, b) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, hz = m => 440 * Math.pow(2, (m - 69) / 12), hold = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -12,13 +12,16 @@ const Snd = (() => {
   // ---------- the piece ----------
   // [bass, pad voicing, notes that always fit (used by the melody lines and every effect)]
   const CH = { G: [31, [59, 62, 66, 69], [7, 9, 11, 2]], A: [33, [59, 61, 64, 69], [9, 11, 1, 4]], Fm: [30, [57, 61, 64, 66], [6, 9, 1, 4]], Bm: [35, [57, 61, 62, 66], [11, 2, 6, 9]], Em: [28, [55, 59, 62, 66], [4, 7, 11, 2]], As: [33, [55, 59, 62, 64], [9, 11, 2, 4]], D: [38, [57, 61, 64, 66], [2, 4, 6, 9]], C: [36, [55, 59, 62, 66], [0, 2, 4, 7]], Gm: [31, [58, 62, 64, 67], [7, 10, 2, 4]], DF: [30, [57, 62, 64, 69], [2, 4, 6, 9]], BA: [33, [57, 62, 66, 71], [11, 2, 6, 9]] };
-  const SEC = { A: 'G A Fm Bm G A D D|G A Fm Bm Em As D D', B: 'Em Fm G D Em Bm C As|Em Fm G Bm Em DF C As', C: 'Bm BA G G Em Gm D As|Bm BA G DF Em Gm D As', over: 'G Gm DF Bm Em As D D|G Gm DF Bm C As D D' };
+  const SEC = { A: 'G A Fm Bm G A D D|G A Fm Bm Em As D D', B: 'Em Fm G D Em Bm C As|Em Fm G Bm Em DF C As', C: 'Bm BA G G Em Gm D As|Bm BA G DF Em Gm D As', over: 'G Gm DF Bm Em As D D|G Gm DF Bm C As D D',
+    warm: 'D G Em As D G Em As|D G Em As D G Em As', rest: 'D G D As D G D As|D G D As D G D As' }; // before the first level, and the rest after each one
   for (const k in SEC) SEC[k] = SEC[k].split('|').map(s => s.split(' '));
   const FORM = ['ABAC', 'ACBA', 'BACB', 'AABC'];
   const TUNE = { // two-bar phrases: step, note, length
     A: [[[0, 78, 6], [6, 76, 4], [10, 74, 8], [20, 71, 4], [24, 74, 8]], [[0, 76, 6], [6, 74, 4], [10, 71, 8], [22, 69, 4], [26, 71, 6]], [[4, 74, 4], [8, 76, 4], [12, 78, 10], [26, 81, 6]]],
     B: [[[2, 81, 4], [6, 78, 4], [10, 76, 8], [22, 76, 4], [26, 78, 6]], [[0, 74, 6], [6, 76, 6], [12, 78, 12]], [[2, 78, 4], [6, 76, 4], [10, 74, 6], [16, 71, 12]]],
     C: [[[0, 74, 12], [12, 76, 4], [16, 78, 14]], [[0, 81, 8], [8, 78, 8], [16, 76, 14]], [[6, 71, 6], [12, 74, 12], [26, 76, 6]]] };
+  // the song of the rest: bar, step, note. Slow and bright. It waits until the level-up phrase is over
+  const SONG = [[0, 12, 78], [1, 0, 83], [1, 6, 81], [1, 10, 78], [2, 0, 76], [2, 4, 78], [2, 10, 74], [3, 4, 71], [3, 8, 74], [3, 12, 76], [4, 12, 81], [5, 0, 78], [5, 6, 83], [5, 12, 81], [6, 0, 86], [6, 6, 81], [6, 12, 78], [7, 0, 76], [7, 8, 74]];
   const near = (m, set) => { for (let d = 0; d < 7; d++) { if (set.includes((m + d) % 12)) return m + d; if (set.includes((m - d + 120) % 12)) return m - d; } return m; };
   const ladder = (c, n, from = 60) => { const s = c[2].map(p => { while (p < from) p += 12; while (p >= from + 12) p -= 12; return p; }).sort((a, b) => a - b); return s[((n % 4) + 4) % 4] + 12 * Math.floor(n / 4); };
   const BASS = [[0, 6, 10], [0, 3, 6, 10], [0, 6, 8, 14], [0, 3, 8, 11]], PLUCK = [[2, 5, 10], [3, 6, 11, 14], [2, 6, 9], [6, 8, 13]], ARP = [[0, 1, 2, 3, 4, 3, 2, 1], [0, 2, 1, 3, 2, 4, 3, 5], [0, 3, 1, 4, 2, 5, 3, 1], [4, 3, 2, 1, 2, 3, 5, 3]];
@@ -66,6 +69,19 @@ const Snd = (() => {
     zap: [0.24, 0, () => { const b = band(1.1); let p = 0, k = 0, q = 0; return (t, i) => { p += (190 + 900 * exp(-t / 0.03)) / RATE; if (i % 90 === 0) q = 0.35 + 0.65 * Math.random(); k += (q - k) * 0.1; return b((p % 1 - 0.5) * 1.5 + 0.8 * nz() * k, 3000 - 9000 * t, 'lo') * up(t, 0.002) * k * exp(-t / 0.05); }; }],
     ice: [0.5, 0, () => { const N = [[0, 1450, 0.06], [0.012, 2210, 0.05], [0.03, 1830, 0.07], [0.052, 2790, 0.04], [0.085, 2050, 0.09], [0.13, 2480, 0.07]], b = band(3); return t => { let s = b(nz(), 2600) * exp(-t / 0.012) * up(t, 0.001); for (const [a, f, d] of N) if (t > a) s += 0.42 * sin(f * (t - a)) * exp(-(t - a) / d) * up(t - a, 0.002); return s; }; }],
     gulp: [0.26, 0, () => { const a = glide(t => 210 - 120 * sm(t, 0, 0.07) + 190 * sm(t, 0.09, 0.19)); return t => up(t, 0.006) * Math.tanh(2 * a(t)) * (exp(-t / 0.05) + 0.62 * sm(t, 0.08, 0.12) * (1 - sm(t, 0.14, 0.25))); }],
+    // what the newer characters are made of
+    knock: [0.32, 62, () => { const f = hz(62), b = band(1.2); return t => up(t, 0.0015) * (sin(f * t) * exp(-t / 0.075) + 0.5 * sin(2.71 * f * t) * exp(-t / 0.022) + 0.7 * b(nz(), 1300) * exp(-t / 0.007)); }, AIR], // wood: a hollow bar
+    goo: [0.5, 0, () => { const b = band(0.9), a = glide(t => 120 + 70 * sin(5.5 * t) + 190 * sm(t, 0.13, 0.27)); return t => up(t, 0.02) * (Math.tanh(1.9 * a(t)) * (exp(-t / 0.085) + 0.8 * sm(t, 0.11, 0.17) * (1 - sm(t, 0.2, 0.36))) + 0.35 * b(nz(), 380 + 900 * sm(t, 0, 0.2), 'lo') * exp(-t / 0.12)); }],
+    clang: [1.1, 57, () => { const f = hz(57), Q = [[1, 1, 0.42], [2.01, 0.6, 0.34], [2.99, 0.42, 0.2], [4.17, 0.32, 0.13], [5.43, 0.2, 0.07], [6.8, 0.1, 0.035]]; return t => { let s = 0; for (const [k, a, d] of Q) s += a * sin(f * k * t) * exp(-t / d); return up(t, 0.002) * s; }; }],
+    hiss: [0.95, 0, () => { const b = band(0.6), c = band(0.7); return t => c(b(nz(), 1500 + 2600 * exp(-t / 0.3)), 4600, 'lo') * up(t, 0.05) * exp(-t / 0.24) * (0.85 + 0.15 * sin(11 * t)); }],
+    ha: [0.17, 67, () => { const f = hz(67), T = table([0, 0.7, 1, 0.7, 0.24, 0.1, 0.05]), b = band(1.1); let p = 0; return t => { p += f * (1.06 - 0.16 * sm(t, 0.02, 0.15)) / RATE; return T(p) * up(t, 0.016) * exp(-Math.max(0, t - 0.04) / 0.035) + 0.5 * b(nz(), 1500) * up(t, 0.006) * exp(-t / 0.014); }; }], // one ha of a laugh
+    growl: [0.6, 0, () => { const a = glide(t => 92 + 90 * sm(t, 0, 0.16) - 60 * sm(t, 0.2, 0.55)), b = band(1.1); return t => { const s = a(t); return up(t, 0.03) * b(Math.tanh(4 * s + 1.5 * s * s) * (0.68 + 0.32 * sin(27 * t)), 1500, 'lo') * (1 - sm(t, 0.16, 0.56)); }; }],
+    sob: [1.25, 69, () => { const f = hz(69), a = glide(t => f * (1 + 0.007 * sm(t, 0.12, 0.3) * sin(5.2 * t) - 0.045 * sm(t, 0.5, 1.1))), c = glide(t => 2 * f * (1 + 0.007 * sm(t, 0.12, 0.3) * sin(5.2 * t) - 0.045 * sm(t, 0.5, 1.1))); return t => up(t, 0.05) * (a(t) + 0.2 * c(t)) * exp(-t / 0.42); }],
+    shiver: [0.34, 74, () => { const f = hz(74); return t => up(t, 0.01) * (sin(f * t) + 0.25 * sin(3 * f * t)) * (0.52 + 0.48 * sin(24 * t)) * exp(-t / 0.13); }],
+    drip: [0.5, 74, () => { const f = hz(74), a = glide(t => f * (1 - 0.5 * exp(-t / 0.018))); return t => up(t, 0.004) * (a(t) * exp(-t / 0.12) + 0.26 * sin(2.76 * f * t) * exp(-t / 0.07) + 0.1 * sin(4.1 * f * t) * exp(-t / 0.04)); }, AIR], // liquid metal
+    glass: [1.4, 74, () => { const f = hz(74); return t => up(t, 0.018) * (0.6 * sin(f * t) + 0.4 * sin((f + 1.6) * t) + 0.13 * sin(2 * f * t) * exp(-t / 0.3) + 0.12 * sin(4.02 * f * t) * exp(-t / 0.09)) * exp(-t / 0.42); }, AIR],
+    // the round warm one, only for a level that is done, a new form and the pulse of the next level
+    warm: [1.7, 62, () => { const f = hz(62), A = [1, 0.62, 0.4, 0.24, 0.13, 0.07]; return t => { let s = 0; for (let h = 0; h < 6; h++) s += A[h] * (sin(f * (h + 1) * t) + 0.7 * sin((f * (h + 1) + 1.3) * t + 0.3)) * exp(-t * h * 1.5) * up(t, 0.012 + h * 0.014); return s * exp(-t / 0.5); }; }],
     // the great shadow: a slow, very low choir under everything. It loops
     maw: [2, 0, () => { const T = table([0, 1, 0.8, 0.55, 0.4, 0.22, 0.14, 0.08]); return t => (T(55 * t) + T(55.5 * t) + 0.7 * T(82.5 * t)) * (0.8 + 0.2 * sin(1.5 * t)); }, { loop: 1 }],
     bubble: [0.8, 0, () => { let p = 0; return t => { const k = t / 0.8, w = (t * (6 + 7 * k)) % 1; p += (90 + 120 * k + 170 * w * w) / RATE; return Math.tanh(1.6 * sin(p)) * up(w, 0.12) * (1 - sm(w, 0.5, 0.98)) * Math.pow(k, 0.8) * (1 - sm(t, 0.7, 0.79)); }; }],
@@ -93,13 +109,14 @@ const Snd = (() => {
     baked.set(key, { buf: buffer([q], SR), len: n / SR });
   }
   const pick = (set, midi) => { let b = set[0]; for (const n of set) if (Math.abs(DEF[n][1] - midi) < Math.abs(DEF[b][1] - midi)) b = n; return b; };
-  const ask = (key, name, half) => { if (!baked.has(key) && !bank[name].loop && baked.size < 260) { baked.set(key, null); wish.push([key, name, half]); } };
-  const ORDER = ['tick', 'keys2', 'keys1', 'mal1', 'bell1', 'padG', 'padA', 'bass', 'whoosh', 'keys3', 'kick', 'hat', 'clap', 'shake', 'flick', 'splat', 'slam', 'mal2', 'bell2', 'peep', 'crouch', 'dash', 'sigh', 'heart', 'boom', 'tom', 'zap', 'ice', 'gulp', 'swell', 'open', 'slice', 'crack', 'blast', 'thud', 'fat', 'bubble', 'gush', 'maw', ...Object.keys(CH).slice(2).map(k => 'pad' + k)];
+  const ask = (key, name, half) => { if (!baked.has(key) && !bank[name].loop && baked.size < 340) { baked.set(key, null); wish.push([key, name, half]); } };
+  const ORDER = ['tick', 'keys2', 'keys1', 'mal1', 'bell1', 'padG', 'padA', 'bass', 'whoosh', 'keys3', 'kick', 'hat', 'clap', 'shake', 'flick', 'splat', 'slam', 'mal2', 'bell2', 'peep', 'crouch', 'dash', 'sigh', 'heart', 'boom', 'tom', 'zap', 'ice', 'gulp', 'swell', 'open', 'slice', 'crack', 'blast', 'thud', 'fat', 'bubble', 'gush', 'maw', 'warm', ...Object.keys(CH).slice(2).map(k => 'pad' + k), 'knock', 'clang', 'goo', 'hiss', 'ha', 'drip', 'glass', 'growl', 'sob', 'shiver'];
   /* Every pitch the piece can use, asked for once all instruments are drawn. */
   function fill() { stock = true; const scale = m => [2, 4, 6, 7, 9, 11, 1].includes(m % 12), one = (n, m) => { const b = SETS[n] ? pick(SETS[n], m) : n; ask(b + '|' + (m - DEF[b][1]) * 2, b, (m - DEF[b][1]) * 2); };
-    for (const n of ORDER) if (!bank[n].loop && !/^(keys|mal|bell|bass|fat)/.test(n)) ask(n + '|0', n, 0); for (const n of ['hat', 'flick', 'splat', 'peep', 'zap']) for (const h of [-2, -1, 1, 2]) ask(n + '|' + h, n, h);
+    for (const n of ORDER) if (!bank[n].loop && !/^(keys|mal|bell|bass|fat)/.test(n) && !(DEF[n][1] > 50 && n !== 'tick')) ask(n + '|0', n, 0); for (const n of ['hat', 'flick', 'splat', 'peep', 'zap']) for (const h of [-2, -1, 1, 2]) ask(n + '|' + h, n, h);
     for (let m = 28; m < 50; m++) if (Object.values(CH).some(c => { const l = c[0] < 33 ? c[0] + 12 : c[0]; return l === m; })) { one('bass', m); one('bass', m + 12); one('fat', m); }
-    for (let m = 60; m < 84; m++) if (scale(m)) { one('keys', m); one('mal', m + 5); } for (let m = 72; m < 96; m++) if (scale(m)) one('bell', m); }
+    for (let m = 60; m < 84; m++) if (scale(m)) { one('keys', m); one('mal', m + 5); } for (let m = 72; m < 96; m++) if (scale(m)) one('bell', m);
+    for (const m of [50, 57, 62, 66, 69, 71, 74, 76, 78, 81, 83]) one('warm', m); one('bell', 98); }
   /* Draws and bakes for about so many milliseconds. False when all is ready. */
   function work(ms) { const end = performance.now() + ms; do { if (!job) { const n = stock ? 0 : ORDER.find(n => !bank[n]); if (n) job = draw(n); else { if (!stock) fill(); const w = wish.shift(); if (!w) return false; job = bake(...w); } } if (job.next().done) job = null; } while (performance.now() < end); return true; }
 
@@ -128,7 +145,7 @@ const Snd = (() => {
   function drop(v) { v.s.disconnect(); v.g.disconnect(); }
   function sweep(t) { let j = 0; for (const v of live) if (v.end < t - 0.05) drop(v); else live[j++] = v; live.length = j; }
   /* Effects can land on music that was written before them: then the least important voices leave, softly. */
-  function trim(t) { let n = 0; for (const v of live) if (v.t <= t && v.end > t && !v.gone) n++; for (let r = 0; r < 2 && n > CAP; r++) for (const v of live) if (n > CAP && v.rank === r && v.t <= t && v.end > t && !v.gone && !v.stay) { v.gone = true; quiet(v, t, 0.012); n--; } }
+  function trim(t) { let n = 0; for (const v of live) if (v.t <= t && v.end > t && !v.gone) n++; for (let r = 0; r < 3 && n > CAP; r++) for (const v of live) if (n > CAP && v.rank === r && v.t <= t && v.end > t && !v.gone && !v.stay) { v.gone = true; quiet(v, t, 0.012); n--; } }
   function note(name, bus, t, midi, vol, o = {}) {
     vol *= gain; if (vol < 0.002) return null; const now = ac.currentTime; t = Math.max(t, now);
     const me = o.low ? 0 : rank; let n = 0, weak = null; for (const v of live) if (v.t <= t && v.end > t && !v.gone) { n++; if (v.rank <= me && !v.stay && (!weak || v.rank < weak.rank || v.rank === weak.rank && v.end < weak.end)) weak = v; }
@@ -142,18 +159,24 @@ const Snd = (() => {
   function quiet(v, t, rel) { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, rel); v.end = t + rel * 7; try { v.s.stop(v.end); } catch (e) {} }
 
   // ---------- writing the music ----------
-  let st = { scene: 'menu', heat: 0, mult: 1, uni: null, breath: false, danger: 0 }, scene = '', uni = null, next = 0, i = 0, pos = 0, bars = 0, e = 0, dg = 0, thin = false, back = false, fresh = true, pad = null, chords = [], cur = CH.G, slot = '', sec = 'A', vary = null, lastT = 0, padUni = null, L = {}, snaps = [], cutT = -9;
-  const UNI = { rush: 1, freeze: 1, big: 1, scare: 1, bolt: 1, decoy: 1 }, lull = () => scene === 'menu' || scene === 'over', half = () => lull() || uni === 'freeze';
+  let st = { scene: 'menu', heat: 0, mult: 1, uni: null, breath: false, danger: 0 }, scene = '', mood = 'play', lv = 0, playT = 0, begun = false, anew = false, swift = false, uni = null, next = 0, i = 0, pos = 0, bars = 0, e = 0, dg = 0, thin = false, back = false, fresh = true, pad = null, chords = [], cur = CH.G, slot = '', sec = 'A', vary = null, lastT = 0, padUni = null, L = {}, snaps = [], cutT = -9;
+  const UNI = { rush: 1, freeze: 1, big: 1, scare: 1, bolt: 1, decoy: 1 }, lull = () => scene === 'menu' || scene === 'over', half = () => lull() || mood === 'play' && uni === 'freeze';
+  /* Where in a run: warm (before the first level, nearly only pads), rest (after a level, a slow song) or play. */
+  const moodNow = () => { const l = st.level, w = st.warm !== undefined ? st.warm : l === 0 || l === 1 && !begun && (playT < 8 || st.rest); return w ? 'warm' : st.rest ? 'rest' : 'play'; };
+  const HEAT = [0.9, 2.7, 4, 5.2, 6.4, 7.5, 8.4, 9.2, 10]; // what each level adds: drums and plucks. Clap and shaker. Runs. A second melody. A busier beat. Bells. Then echoes, and the melody doubled
   const M = (name, bus, t, midi, vol, o) => note(name, bus, t, midi, vol, Object.assign({ music: 1 }, o)); // a note of the music, so it can be taken back
 
   /** How loud each player is, and where the faders are. The level goes into each note as it is written. */
   function faders() {
-    const u = lull() ? null : uni, p = scene === 'pause'; L = { kick: 0.3, clap: 0.26 * sm(e, 1.4, 3), hat: 0.09 + 0.09 * sm(e, 0.5, 3), bass: 0.25, pad: 0.13 + 0.07 * sm(e, 0.5, 7), pluck: 0.27, arp: 0.2 * sm(e, 2.2, 5), mel: 0.25 * sm(e, 3.6, 5.6), bell: 0.09 * sm(e, 6, 8.5), fill: 0.7 };
+    const u = lull() || mood !== 'play' ? null : uni, p = scene === 'pause'; L = { kick: 0.3, clap: 0.26 * sm(e, 1.4, 3), hat: 0.09 + 0.09 * sm(e, 0.5, 3), bass: 0.25, pad: 0.13 + 0.07 * sm(e, 0.5, 7), pluck: 0.27, arp: 0.2 * sm(e, 2.2, 5), mel: 0.25 * sm(e, 3.6, 5.6), bell: 0.09 * sm(e, 6, 8.5), fill: 0.7 };
+    if (lv) L.kick *= 0.62 + 0.38 * sm(e, 1, 3), L.bass *= 0.8 + 0.2 * sm(e, 1, 3); // the first level is light
     let f = 5200 + 600 * e, send = 0.24, echo = 0.05, vol = 0.8 - 0.012 * e;
     if (scene === 'menu') Object.assign(L, { bass: 0.22, pad: 0.17, pluck: 0.3, bell: 0.12 }), f = 4400, send = 0.42, echo = 0.12, vol = 0.62;
     else if (scene === 'over') Object.assign(L, { bass: 0.25, pad: 0.18, pluck: 0.3, bell: 0 }), f = 2300, send = 0.45, echo = 0.11, vol = 0.6;
     else {
-      if (thin) L.pad *= 1.5, L.pluck *= 1.1, L.bass *= 0.85, send = 0.4, echo = 0.11, f += 2000, vol *= 0.86;
+      if (mood === 'rest') L.pad = 0.21, L.pluck = 0.13, L.mel = 0.34, L.bell = 0.13, L.bass = 0, f = 6500, send = 0.5, echo = 0.15, vol = 0.66;
+      else if (mood === 'warm') L.pad = 0.2, L.pluck = 0.15, L.bass = L.mel = L.bell = 0, f = 1900 + 380 * Math.min(8, playT), send = 0.42, echo = 0.1, vol = 0.76;
+      else if (thin) L.pad *= 1.5, L.pluck *= 1.1, L.bass *= 0.85, send = 0.4, echo = 0.11, f += 2000, vol *= 0.86;
       if (u === 'rush') f = 13000, L.pad *= 0.7, L.arp = 0.2, L.bell = 0.11, L.hat = 0.2, L.clap = 0.26, L.bass *= 1.05;
       if (u === 'freeze') f = 12000, L.pad *= 0.8, L.bass = 0.17, L.pluck = 0, L.arp = 0, L.mel = 0, L.bell = 0.34, send = 0.55, echo = 0.2;
       if (u === 'big') f = 3600, L.kick = 0.34, L.bass = 0.2, L.pad *= 1.1, L.clap = 0.3, L.arp *= 0.5, L.hat *= 0.7;
@@ -167,10 +190,10 @@ const Snd = (() => {
 
   function chordAt(t) { while (chords.length > 1 && chords[1].t <= t) chords.shift(); return chords.length ? chords[0].c : cur; }
   function bar(t) {
-    const k = Math.floor(pos), cyc = Math.floor(k / 32), in8 = k % 8; sec = scene === 'over' ? 'over' : scene === 'menu' ? 'ACAC'[(k >> 3) % 4] : FORM[cyc % 4][(k >> 3) % 4];
+    const k = Math.floor(pos), cyc = Math.floor(k / 32), in8 = k % 8; sec = scene === 'over' ? 'over' : mood !== 'play' ? mood : scene === 'menu' ? 'ACAC'[(k >> 3) % 4] : FORM[cyc % 4][(k >> 3) % 4];
     const name = SEC[sec][(k >> 3) & 1][in8], id = k + sec; cur = CH[name];
     if (id !== slot || fresh || !pad || pad.end < t) { // a new chord: the old one goes under it
-      const soft = lull() || uni === 'freeze'; if (pad) quiet(pad, t, soft ? 0.4 : 0.13); pad = M('pad' + name, B.pump, t, 0, L.pad * 1.7, { atk: soft ? 0.34 : 0.11, dur: (half() ? 2 : 1) * 16 * STEP + 0.4, rel: 0.12 }); if (pad) pad.rank = 3;
+      const soft = lull() || mood !== 'play' || uni === 'freeze'; if (pad) quiet(pad, t, soft && !swift ? 0.4 : 0.12); swift = false; pad = M('pad' + name, B.pump, t, 0, L.pad * 1.7, { atk: soft ? 0.34 : 0.11, dur: (half() ? 2 : 1) * 16 * STEP + 0.4, rel: 0.12 }); if (pad) pad.rank = 3;
       chords.push({ t, c: cur }); if (chords.length > 6) chords.shift(); slot = id; fresh = !pad; }
     if (!vary || in8 % 4 === 0 || !(sec in vary)) vary = { [sec]: 1, bass: any(BASS), pluck: any(PLUCK), arp: any(ARP), oct: chance(0.25), tune: any(TUNE[sec] || TUNE.A), rest: chance(0.3), ghost: any([14, 15, 7, 11]) };
     pos += half() ? 0.5 : 1; bars++; }
@@ -178,15 +201,20 @@ const Snd = (() => {
   /** Writes one sixteenth. */
   function step(t0) {
     if (i === 0) bar(t0);
-    const u = lull() ? null : uni, t = t0 + (i % 2 ? STEP * 0.09 : 0), v = 0.86 + rnd() * 0.14, k = Math.floor(pos - (half() ? 0.5 : 1)), c = cur, low = c[0] < 33 ? c[0] + 12 : c[0], drums = !lull() && !thin && u !== 'freeze';
+    const u = lull() || mood !== 'play' ? null : uni, t = t0 + (i % 2 ? STEP * 0.09 : 0), v = 0.86 + rnd() * 0.14, k = Math.floor(pos - (half() ? 0.5 : 1)), c = cur, low = c[0] < 33 ? c[0] + 12 : c[0], drums = !lull() && !thin && u !== 'freeze';
     if (lull()) { // sparse: a bass note, a slow falling or rising figure, much air
       if (i === 0 && bars % 2) M('bass', B.lp, t, low, L.bass * 0.7, { dur: 1.1, rel: 0.2 });
       const m = scene === 'menu', at = m ? (bars % 2 ? { 4: 1, 10: 3 } : { 0: 4, 6: 2, 12: 5 }) : (bars % 2 ? { 0: 5, 6: 4, 12: 2 } : { 4: 3 }); if (i in at && (chance(0.8) || i === 0)) M('keys', B.lp, t + rnd() * 0.012, ladder(c, at[i] + (chance(0.25) ? 1 : 0), m ? 62 : 60), L.pluck * (0.42 + 0.16 * rnd()));
       if (m && i === 8 && chance(0.35)) M('bell', B.lp, t, ladder(c, 5 + Math.floor(rnd() * 3), 72), L.bell * 0.4); return; }
 
+    if (mood !== 'play') { // air. In the rest a slow song, one hand low under it. Before the first level only a few drops
+      if (mood === 'warm') { if (i === (k & 1 ? 4 : 8)) M('keys', B.lp, t, ladder(c, k & 1 ? 1 : 3, 62), L.pluck * 0.5 * v); return; }
+      if (i === 0 && k % 4 || i === 8) M('keys', B.lp, t, ladder(c, i ? 2 : 0, 50), L.pluck * 0.6 * v);
+      for (const [b, s, m] of SONG) if (b === k % 8 && s === i) { M('keys', B.lp, t, m, L.mel * 0.6 * v); M('bell', B.lp, t, m > 79 ? m : m + 12, L.bell * 0.42 * v, { low: 1 }); } return; }
+
     if (drums) {
       const big = u === 'big', sly = u === 'scare';
-      if (big ? i === 0 || i === 8 || i === 6 && k % 2 : sly ? i === 0 || i === 8 : i % 4 === 0) { M(big ? 'thud' : 'kick', B.lp, t, 0, L.kick * (i === 0 ? 0.95 : 0.85) * (big && i === 6 ? 0.6 : 1)); dip(t, big ? 0.55 : 0.72); }
+      if (big ? i === 0 || i === 8 || i === 6 && k % 2 : sly || lv && e < 1.6 ? i === 0 || i === 8 : i % 4 === 0) { M(big ? 'thud' : 'kick', B.lp, t, 0, L.kick * (i === 0 ? 0.95 : 0.85) * (big && i === 6 ? 0.6 : 1)); dip(t, big ? 0.55 : 0.72); }
       else if (e > 5 && i === vary.ghost && !u && k % 2) M('kick', B.lp, t, 0, L.kick * 0.35, { low: 1 });
       if ((big ? i === 8 : i === 4 || i === 12) && L.clap > 0.01) M('clap', B.lp, t, 0, L.clap * 0.8 * v, { rate: big ? 0.75 : 1 });
       if (i % 4 === 2) M(e > 6 && !u && i === 10 ? 'open' : 'hat', B.hats, t, 0, L.hat * 0.8 * v, { low: 1, rate: 0.97 + rnd() * 0.06 });
@@ -203,7 +231,7 @@ const Snd = (() => {
       M(u === 'big' ? 'fat' : 'bass', B.lp, t, m, L.bass * (i === 0 ? 0.95 : 0.74) * v, { dur: long ? 1.0 : u === 'big' ? 0.3 : u === 'bolt' || u === 'scare' ? 0.09 : i === 0 ? 0.28 : 0.18, rel: long ? 0.2 : 0.04 }); if (u === 'bolt') dip(t, 0.35); }
 
     // plucks: the hook that is always there
-    if (L.pluck > 0) { const P2 = thin ? [0, 6, 12] : vary.pluck; if (P2.includes(i)) M('keys', B.lp, t, ladder(c, P2.indexOf(i) + (k % 4 === 3 ? 2 : 1) + (vary.oct && i > 8 ? 2 : 0), 60), L.pluck * 0.5 * v); }
+    if (L.pluck > 0) { const P2 = thin ? [0, 6, 12] : vary.pluck; if (P2.includes(i)) M('keys', B.lp, t, ladder(c, P2.indexOf(i) + (k % 4 === 3 ? 2 : 1) + (vary.oct && i > 8 ? 2 : 0), 60), L.pluck * 0.5 * v); if (lv > 6 && !thin && !u && i % 4 === 1 && P2.includes(i - 1)) M('mal', B.aR, t, ladder(c, P2.indexOf(i - 1) + 5, 60), L.pluck * 0.22 * v, { low: 1 }); }
 
     // arpeggio. scare: on tiptoe, two quick steps, a stop, and one step from a half tone below. decoy: every note is answered from the other side
     if (u === 'scare') { const q = [2, 3, 6, 10, 11, 13].indexOf(i); if (q >= 0) M('mal', i & 4 ? B.aR : B.aL, t, ladder(c, [1, 2, 4, 3, 1, 0][q] + (k & 1), 62) - (i === 13 ? 1 : 0), L.arp * 0.6 * v, { low: 1 }); }
@@ -215,7 +243,7 @@ const Snd = (() => {
     else if (e > 6 && !thin && !u && (i === 0 && k % 4 === 0 || i === 10 && k % 4 === 2)) M('bell', B.lp, t, ladder(c, 6, 74), L.bell * 0.4, { low: 1 });
 
     // counter melody, two bars of phrase, sometimes silent
-    if (L.mel > 0.004 && !vary.rest && u !== 'big' && !(thin && k % 2)) for (const [s, m, d] of vary.tune) if (s === i + 16 * (k % 2)) M('keys', B.lp, t, d >= 6 ? near(m, c[2]) : near(m, [...c[2], 2, 4, 9]), L.mel * 0.5 * v);
+    if (L.mel > 0.004 && !vary.rest && u !== 'big' && !(thin && k % 2)) for (const [s, m, d] of vary.tune) if (s === i + 16 * (k % 2)) M('keys', B.lp, t, d >= 6 ? near(m, c[2]) : near(m, [...c[2], 2, 4, 9]), L.mel * 0.5 * v), lv > 7 && !u && M('bell', B.lp, t, near(m, c[2]) + 12, L.mel * 0.13 * v, { low: 1 });
   }
   function dip(t, d) { const g = B.pump.gain; g.setTargetAtTime(d, t, 0.012); g.setTargetAtTime(1, t + 0.07, 0.11); }
 
@@ -227,13 +255,17 @@ const Snd = (() => {
     ({ next, i, pos, bars, slot, fresh, vary, cur, pad, thin, back, sec } = s); snaps.length = 0; }
 
   function changes() {
-    const sc = st.scene || 'menu', un = UNI[st.uni] ? st.uni : null; if (sc !== scene || un !== uni || sc === 'play' && st.breath && !thin) rewind(ac.currentTime);
-    if (sc !== scene) { const was = scene; scene = sc; if (!(was === 'pause' && sc === 'play' || was === 'play' && sc === 'pause')) { i = 0; pos = sc === 'menu' && was === 'over' ? 8 : 0; bars = 0; fresh = true; vary = null; thin = false; mawOff(0.25); if (sc === 'play') { e = 0; dg = 0; } } }
+    const sc = st.scene || 'menu', un = UNI[st.uni] ? st.uni : null; const md = sc === 'pause' ? mood : sc === 'play' ? moodNow() : 'play', turn = md !== mood; lv = sc === 'menu' || sc === 'over' ? 0 : Math.max(0, st.level | 0); if (sc !== scene || un !== uni || turn || anew || sc === 'play' && st.breath && !thin) rewind(ac.currentTime);
+    if (sc !== scene || anew) { const was = anew ? '' : scene; anew = false; scene = sc; if (!(was === 'pause' && sc === 'play' || was === 'play' && sc === 'pause')) { i = 0; pos = sc === 'menu' && was === 'over' ? 8 : 0; bars = 0; fresh = true; vary = null; thin = false; mawOff(0.25); if (sc === 'play') { e = 0; dg = 0; } } }
     uni = un;
-    if (scene === 'play') { if (st.breath) thin = true; else if (thin && i === 0) { thin = false; if (back && uni !== 'freeze') M('open', B.hats, next, 0, 0.13, { rate: 0.7 }); back = false; } } }
+    if (turn) { mood = md; if (scene === 'play') { fresh = true; back = false; thin = true; if (md === 'play') { pos = 8 * Math.max(0, lv - 1); if (vary) i = 12 + i % 4; else { i = 0; thin = false; } } else { i = 0; vary = null; pos = lv & 1 ? 0 : 4; swift = true; } } } // the rest begins its own bar at once. A level begins within one beat, each with another part of the piece
+    if (scene === 'play') { if (st.breath || mood !== 'play') thin = true; else if (thin && i === 0) { thin = false; if (back && uni !== 'freeze') M('open', B.hats, next, 0, 0.13, { rate: 0.7 }); back = false; } } }
 
   // ---------- effects ----------
-  let fxT = {}, popAt = 0, coinAt = 0, crashAt = -9, side = 0, n0 = 0, maw = null;
+  let fxT = {}, popAt = 0, coinAt = 0, crashAt = -9, side = 0, n0 = 0, maw = null, hitN = 0, hitAt = -9, shotN = 0, shotAt = -9;
+  const FIVE = [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86, 88]; // five notes that never clash
+  // for ready: instrument, loudness, then its speed, or for one with a note the lowest note and the step above it
+  const TOUCH = { dot: ['flick', 0.14, 0.9], fire: ['flick', 0.2, 0.7], water: ['gulp', 0.16, 1.5], ice: ['ice', 0.12, 1.3], stone: ['tom', 0.2, 0.9], slime: ['goo', 0.1, 1.7], wood: ['knock', 0.2, 62, 2], gilt: ['bell', 0.1, 72, 3], happy: ['ha', 0.17, 67, 1], iron: ['clang', 0.15, 57, 2], angry: ['growl', 0.12, 1.7], steam: ['hiss', 0.12, 1.8], sad: ['sob', 0.12, 62, 3], scared: ['shiver', 0.14, 67, 2], mercury: ['drip', 0.17, 62, 3], diamond: ['glass', 0.15, 67, 2] };
   function duck(d, stay, rel = 0.3, tau = 0.02) { const t = ac.currentTime; if (t < cutT + 0.5 && d > 0.1) return; const g = B.duck.gain; g.cancelScheduledValues(t); g.setTargetAtTime(d, t, tau); g.setTargetAtTime(1, t + stay, rel); }
   function mawOff(rel) { if (maw) { maw.stay = false; last.delete(maw.g.gain); quiet(maw, ac.currentTime, rel); maw = null; } }
   const climb = n => n < 11 ? n : 7 + (n - 11) % 4; // keeps rising, then circles near the top
@@ -270,15 +302,60 @@ const Snd = (() => {
       else { note('keys', B.fx, t, L(n + 1), 0.22); note('splat', b, t, 0, 0.26, { rate: 1.15, low: 1 }); } },
     /* Lightning: a short dry snap from you to it. */
     zap(a, t, L) { const b = spot(a); note('zap', b, t, 0, 0.34, { rate: 0.95 + rnd() * 0.1 }); note('mal', b, t, L(5 + side++ % 3, 67), 0.12, { low: 1 }); },
-    /* Your ring is full: two small rising notes. */
-    ready(k, t, L) { note('mal', B.far, t, L(4, 67), 0.17); note('bell', B.far, t + 0.09, L(7, 67), 0.13); },
+    /* Your ring is full: two small rising notes, the same for all. Between them a touch of what you are made of. */
+    ready(k, t, L) { note('mal', B.far, t, L(4, 67), 0.17); note('bell', B.far, t + 0.09, L(7, 67), 0.13); const m = TOUCH[k]; if (m) note(m[0], B.fx, t + 0.045, m[2] > 9 ? L(m[3], m[2]) : 0, m[1], { rate: m[2] > 9 ? 1 : m[2], low: 1 }); },
     /* Your element lets loose. Each has its own voice. */
     power(k, t, L) { duck(0.45, 0.35, 0.25);
       if (k === 'fire') { note('blast', B.far, t, 0, 0.46, { rate: 1.6 }); note('swell', B.fx, t, 0, 0.16, { rate: 2 }); run('keys', B.fx, t, [0, 3, 5, 7], 0.05, 0.19, n => L(n, 50)); }
       else if (k === 'water') { note('whoosh', B.far, t, 0, 0.3, { rate: 0.7 }); note('gush', B.fx, t, 0, 0.24, { rate: 0.8 }); [0, 2, 1, 4, 3, 6].forEach((n, j) => note('mal', j & 1 ? B.fxR : B.fxL, t + j * 0.06, L(n, 62), 0.22 - j * 0.018)); }
       else if (k === 'stone') { note('slam', B.far, t, 0, 0.62, { rate: 0.85 }); note('crack', B.fx, t + 0.06, 0, 0.12, { rate: 0.6 }); note('keys', B.fx, t, L(0, 43), 0.26); }
       else if (k === 'gilt') { [0, 2, 4, 6, 8, 9].forEach((n, j) => note('bell', j & 1 ? B.fxR : B.fxL, t + j * 0.05, L(n, 72), 0.13)); note('keys', B.fx, t, L(4, 55), 0.22); note('kick', B.fx, t, 0, 0.3); }
+      else if (k === 'ice') { note('ice', B.far, t, 0, 0.32, { rate: 0.72 }); note('glass', B.fx, t, L(1, 62), 0.2); [8, 6, 5, 3].forEach((n, j) => note('bell', B.place[j + (j > 1)], t + 0.05 + j * 0.075, L(n, 67), 0.12)); }
+      else if (k === 'slime') { note('goo', B.fx, t, 0, 0.25, { rate: 0.85 }); note('goo', B.fxR, t + 0.17, 0, 0.15, { rate: 1.35 }); note('goo', B.fxL, t + 0.29, 0, 0.11, { rate: 1.6 }); [0, 1, 3].forEach((n, j) => note('mal', B.fx, t + 0.02 + j * 0.13, L(n, 57), 0.24)); }
+      else if (k === 'wood') { note('tom', B.far, t, 0, 0.34, { rate: 0.75 }); note('crack', B.fx, t + 0.03, 0, 0.1, { rate: 0.55 }); [0, 1, 2, 3, 4, 5, 7].forEach((n, j) => note('knock', B.place[[2, 1, 0, 1, 3, 4, 2][j]], t + j * 0.052, L(n, 55), 0.3 - j * 0.014)); }
+      else if (k === 'happy') { note('kick', B.fx, t, 0, 0.32); [2, 4, 3, 5, 7].forEach((n, j) => note('keys', j & 1 ? B.fxR : B.fxL, t + j * 0.07, L(n, 62), 0.23)); note('warm', B.far, t, L(0, 62), 0.12); note('bell', B.far, t + 0.3, L(8, 67), 0.12); }
+      else if (k === 'iron') { note('clang', B.far, t, L(0, 50), 0.46); note('kick', B.fx, t, 0, 0.5); note('knock', B.fx, t, L(0, 67), 0.16); note('clang', B.fx, t + 0.13, L(2, 55), 0.2); }
+      else if (k === 'angry') { note('growl', B.fx, t, 0, 0.34); note('blast', B.far, t + 0.09, 0, 0.4, { rate: 1.25 }); note('keys', B.fx, t + 0.09, L(0, 45), 0.26); note('keys', B.fx, t + 0.09, L(2, 45), 0.2); }
+      else if (k === 'steam') { note('hiss', B.far, t, 0, 0.42); note('whoosh', B.fx, t, 0, 0.24, { rate: 0.8 }); [1, 3, 5].forEach((n, j) => note('glass', B.place[j + 1], t + 0.03 + j * 0.09, L(n, 62), 0.26)); }
+      else if (k === 'sad') { note('whoosh', B.far, t, 0, 0.16, { rate: 0.55 }); note('keys', B.fx, t, L(0, 50), 0.22); [6, 5, 3].forEach((n, j) => note('sob', B.far, t + j * 0.24, L(n, 62), 0.23 - j * 0.02)); }
+      else if (k === 'scared') { note('peep', B.fx, t, 0, 0.34, { rate: 1.15 }); note('slice', B.fx, t + 0.02, 0, 0.18, { rate: 1.1 }); [3, 5, 6].forEach((n, j) => note('shiver', B.place[1 + j], t + 0.05 + j * 0.085, L(n, 62), 0.22)); }
+      else if (k === 'mercury') { note('clang', B.far, t, L(1, 57), 0.16); note('gulp', B.fx, t, 0, 0.26, { rate: 1.2 }); [2, 4, 5].forEach((n, j) => { note('drip', B.place[1 - (j > 0)], t + j * 0.09, L(n, 62), 0.22); note('drip', B.place[3 + (j > 0)], t + j * 0.09 + 0.03, L(n + 1, 62), 0.2); }); }
+      else if (k === 'diamond') { note('ice', B.far, t, 0, 0.13, { rate: 0.9 }); note('kick', B.fx, t, 0, 0.26); [0, 2, 4, 5, 7, 8].forEach((n, j) => note('glass', B.place[[2, 3, 4, 2, 1, 0][j]], t + j * 0.058, L(n, 62), 0.19)); }
       else { note('kick', B.fx, t, 0, 0.5); note('splat', B.fx, t, 0, 0.3, { rate: 0.85 }); run('mal', B.fx, t, [0, 2, 4], 0.03, 0.22, n => L(n, 62)); } },
+    /* It is over: two soft falling notes for all of them, and what your material leaves behind. */
+    powerEnd(k, t, L) { const two = (set, a, b, from, vol, gap = 0.09) => { note(set, B.far, t, L(a, from), vol); note(set, B.far, t + gap, L(b, from), vol * 0.85); };
+      if (k === 'fire') { note('hiss', B.fx, t, 0, 0.1, { rate: 1.5 }); two('keys', 3, 1, 55, 0.16); }
+      else if (k === 'water') { note('gulp', B.fx, t + 0.05, 0, 0.12, { rate: 1.3 }); two('mal', 4, 2, 62, 0.2); }
+      else if (k === 'ice') { note('ice', B.far, t, 0, 0.3); note('crack', B.fx, t, 0, 0.1, { rate: 0.8 }); note('bell', B.far, t + 0.05, L(6, 67), 0.13); note('bell', B.far, t + 0.13, L(4, 67), 0.11); } // all of it breaks
+      else if (k === 'stone') { note('tom', B.fx, t, 0, 0.24, { rate: 0.7 }); two('keys', 2, 0, 50, 0.17); }
+      else if (k === 'slime') { note('goo', B.fx, t, 0, 0.14, { rate: 1.5 }); note('flick', B.fxL, t + 0.08, 0, 0.16); note('flick', B.fxR, t + 0.1, 0, 0.16); two('mal', 1, 3, 57, 0.2); } // it lets go
+      else if (k === 'wood') { [4, 2, 0].forEach((n, j) => note('knock', B.place[3 - j], t + j * 0.07, L(n, 55), 0.3)); }
+      else if (k === 'gilt') two('bell', 6, 4, 67, 0.13);
+      else if (k === 'happy') { note('ha', B.far, t, L(1, 62), 0.13); two('keys', 4, 2, 62, 0.16, 0.12); }
+      else if (k === 'iron') { note('clang', B.far, t, L(1, 55), 0.17); note('tick', B.fx, t, 76, 0.1); note('clang', B.far, t + 0.1, L(0, 50), 0.15); }
+      else if (k === 'angry') { note('sigh', B.fx, t, 0, 0.14, { rate: 0.85 }); two('keys', 2, 0, 50, 0.16); }
+      else if (k === 'steam') { note('hiss', B.far, t, 0, 0.24, { rate: 1.5 }); note('tom', B.fx, t, 0, 0.24); two('glass', 4, 2, 62, 0.13); } // a puff
+      else if (k === 'sad') { note('sob', B.far, t, L(2, 62), 0.16); note('keys', B.far, t + 0.16, L(4, 62), 0.16); } // the world turns again: it lifts
+      else if (k === 'scared') { note('sigh', B.fx, t, 0, 0.13, { rate: 1.3 }); two('mal', 4, 2, 62, 0.18); }
+      else if (k === 'mercury') { note('drip', B.place[0], t, L(4, 62), 0.17); note('drip', B.place[4], t, L(5, 62), 0.15); note('drip', B.far, t + 0.09, L(1, 62), 0.2); } // two become one
+      else if (k === 'diamond') { note('glass', B.fxR, t, L(6, 62), 0.26); note('glass', B.fxL, t + 0.09, L(3, 62), 0.25); }
+      else { note('flick', B.fx, t, 0, 0.14, { rate: 0.8 }); two('mal', 4, 2, 62, 0.18); } },
+    /* Three laughs, each a little higher: ha-ha-ha, and a push of air. */
+    laugh(n, t, L) { const a = hold(n || 1, 1, 3); note('whoosh', B.fx, t, 0, 0.13, { rate: 1.6 }); [2, 1, 0].forEach((d, j) => note('ha', B.fx, t + j * 0.088, L(a + d, 62), 0.38 - j * 0.05)); note('mal', B.far, t, L(a + 2, 67), 0.13, { low: 1 }); },
+    /* Iron: danger jumps off you. The ring of it climbs while they come quickly. */
+    bounce(a, t, L) { hitN = t - hitAt < 0.7 ? hitN + 1 : 0; hitAt = t; const b = spot(a); note('clang', b, t, L(climb(hitN), 57), 0.24); note('tom', b, t, 0, 0.18, { rate: 1.3, low: 1 }); },
+    /* What was danger and now is yours hits something. */
+    shot(a, t, L) { shotN = t - shotAt < 0.7 ? shotN + 1 : 0; shotAt = t; const b = spot(a); note('splat', b, t, 0, 0.32, { rate: 1.2 }); note('mal', b, t + 0.02, L(climb(shotN) + 2, 62), 0.22, { low: 1 }); },
+    /* Scared: gone from here, there again. */
+    dash(a, t, L) { const b = spot(a); note('dash', b, t, 0, 0.36, { rate: 1.25 }); note('mal', b, t + 0.05, L(3, 67), 0.17); note('shiver', b, t + 0.1, L(5, 67), 0.12, { low: 1 }); },
+    // ----- levels -----
+    /* A level is done. The best moment of a run: a small run up, then it opens wide and stays. The same tune each time, each time one step higher. It always sings in D: the music starts its rest on that chord. */
+    levelUp(n, t) { n = Math.max(1, n | 0 || 1); const q = n < 7 ? n - 1 : 4 + n % 2, p = FIVE.slice(q), g = STEP * 0.9, T = t + g * 4; duck(0.5, 1.0, 0.5);
+      note('swell', B.far, t - 0.02, 0, 0.07, { rate: 1.9 }); [0, 1, 2].forEach((d, j) => note('keys', B.far, t + j * g, p[d], 0.2 + j * 0.02)); note('keys', B.far, t + g * 3, p[1], 0.17);
+      note('kick', B.fx, T, 0, 0.26); note('warm', B.far, T, 50, 0.17); note('warm', B.fxL, T + 0.012, p[1], 0.13); note('warm', B.fxR, T + 0.024, p[2] > 78 ? p[2] - 12 : p[2], 0.12); note('warm', B.far, T, p[3], 0.2); note('bell', B.far, T + 0.03, p[3], 0.11);
+      [4, 3, 5].forEach((d, j) => note('bell', j & 1 ? B.fxL : B.fxR, T + g * (2 + j * 2), Math.min(90, p[d]), 0.075 - j * 0.012, { low: 1 })); },
+    /* The next one begins: two calm steps forward. */
+    level(n, t) { const hi = n > 1 ? 57 : 62; note('heart', B.fx, t, 0, 0.2); note('warm', B.fx, t, 50, 0.25, { dur: 0.22, rel: 0.07 }); note('heart', B.fx, t + STEP * 2, 0, 0.24); note('warm', B.far, t + STEP * 2, hi, 0.27, { dur: 0.45, rel: 0.12 }); note('knock', B.fx, t + STEP * 2, 74, 0.07, { low: 1 }); },
     /* You crash. Everything else stops at once, one heavy thud, a little dust, and then the calm. */
     hit(a, t, L) { cutT = t; duck(0.015, 0.6, 0.45, 0.004); mawOff(0.03); let j = 0; for (const v of live) if (!v.music && v.t > t) { try { v.s.stop(0); } catch (e) {} drop(v); } else { if (!v.music && v.end > t) quiet(v, t, 0.012); live[j++] = v; } live.length = j;
       note('slam', B.fx, t, 0, 1.02); note('boom', B.far, t + 0.012, 0, 0.26, { rate: 0.9 }); note('keys', B.far, t + 0.2, L(2, 50), 0.15); note('keys', B.far, t + 0.42, L(0, 50), 0.13); },
@@ -308,6 +385,15 @@ const Snd = (() => {
     count(n, t, L) { if (n > 0) { note('keys', B.fx, t, L(3 - Math.min(3, n) + 1, 62), 0.22); note('tick', B.fx, t, 79, 0.12); } else { [2, 4, 6].forEach(k => note('keys', B.far, t, L(k, 62), 0.18)); note('kick', B.fx, t, 0, 0.36); } },
     best(a, t, L) { duck(0.5, 1.0, 0.4); [0, 1, 2, 3, 4, 5, 6].forEach((n, j) => note('keys', B.far, t + j * STEP / 2, L(n, 67), 0.16 + j * 0.008)); [4, 6, 8].forEach((n, j) => note('bell', B.far, t + STEP * 4 + j * 0.02, L(n, 67), 0.13)); note('kick', B.fx, t + STEP * 4, 0, 0.32); },
     unlock(a, t, L) { duck(0.45, 1.2, 0.4); note('swell', B.far, t, 0, 0.1, { rate: 2 }); [0, 2, 4, 3, 5, 7].forEach((n, j) => note('bell', B.far, t + j * STEP, L(n, 69), 0.15)); [0, 2, 3, 4].forEach((n, j) => note('keys', B.far, t + STEP * 6 + j * 0.018, L(n, 57), 0.16)); note('bell', B.far, t + STEP * 6, L(8, 69), 0.14); note('boom', B.fx, t + STEP * 6, 0, 0.18); },
+    // ----- your characters -----
+    /* It is yours: the coins go down, one warm yes. */
+    buy(a, t, L) { duck(0.6, 0.4, 0.4); [7, 6, 4].forEach((n, j) => note('bell', j & 1 ? B.fxR : B.fxL, t + j * 0.045, L(n, 72), 0.1)); note('kick', B.fx, t + 0.17, 0, 0.26); [0, 2, 4].forEach((n, j) => note('keys', B.far, t + 0.17 + j * 0.012, L(n, 62), 0.18)); note('warm', B.far, t + 0.17, L(1, 57), 0.12); },
+    /* One step of a bar, 1 to 5: always one note higher. */
+    step(n, t, L) { const a = hold(n || 1, 1, 9); note('knock', B.fx, t, L(a - 1, 62), 0.2); note('keys', B.far, t + 0.012, L(a + 1, 62), 0.2); note('tick', B.dry, t, 84, 0.1); if (a > 4) note('bell', B.far, t + 0.07, L(a + 3, 67), 0.12); },
+    /* A new form, 1 to 3: it draws breath, swells and is there. */
+    grow(n, t, L) { const a = hold(n || 1, 1, 3), T = t + 0.34; duck(0.5, 0.9, 0.5); note('swell', B.far, t, 0, 0.14, { rate: 2.7 }); for (let j = 0; j < 4; j++) note('keys', B.far, t + j * 0.08, L(j + a - 1, 57), 0.13 + j * 0.02); note('tom', B.fx, T, 0, 0.22, { rate: 0.8 }); [0, 2, 3 + a].forEach((n, j) => note('warm', B.place[1 + j], T, L(n, 57), 0.15)); for (let j = 0; j < a; j++) note('bell', B.far, T + 0.07 + j * 0.09, L(5 + a + j, 67), 0.11); },
+    /* The picture of the end lands on the table. */
+    land(a, t, L) { note('slam', B.fx, t, 0, 0.32, { rate: 1.45 }); note('knock', B.fx, t, L(0, 55), 0.3); note('flick', B.fx, t + 0.02, 0, 0.1, { rate: 0.7 }); },
     // ----- fingers on the menus -----
     tap(a, t, L) { note('tick', B.dry, t, 81 + side++ % 2, 0.26); note('mal', B.dry, t, L(4), 0.14); },
     back(a, t, L) { note('tick', B.dry, t, 76, 0.22); note('mal', B.dry, t, L(2), 0.14); note('mal', B.dry, t + 0.06, L(0), 0.12); },
@@ -315,7 +401,7 @@ const Snd = (() => {
     slide(a, t) { note('slice', B.dry, t, 0, 0.18, { rate: 0.97 + rnd() * 0.06 }); note('tick', B.dry, t + 0.05, 79, 0.12); },
     score(a, t, L) { n0 = t - (fxT.scoreLast || 0) > 0.35 ? 0 : n0 + 1; fxT.scoreLast = t; note('tick', B.dry, t, 79 + Math.min(10, n0 / 3 | 0), 0.2, { low: 1 }); if (n0 % 4 === 0) note('mal', B.dry, t, L(2 + climb(n0 / 4 | 0)), 0.1, { low: 1 }); },
   };
-  const LEVEL = { near: 1.7, fan: 2.4, zap: 1.7, coin: 1.35, offer: 1.3, ready: 1.3, aim: 1.25, tap: 1.4, back: 1.2, toggle: 1.2, slide: 1.8, score: 1.5 }, RANK = { hit: 3, crash: 2, power: 2, orb: 2, saved: 2, best: 2, unlock: 2, near: 0, coin: 0, tired: 0 }, GAP = { near: 0.06, pop: 0, coin: 0, crash: 0, lock: 0.09, zap: 0.08, tired: 0.12, boom: 0.07, warn: 0.08, aim: 0.1, leap: 0.06, hit: 0.3 };
+  const LEVEL = { near: 1.7, fan: 2.4, zap: 1.7, coin: 1.35, offer: 1.3, ready: 1.3, aim: 1.25, tap: 1.4, back: 1.2, toggle: 1.2, slide: 1.8, score: 1.5, levelUp: 1.15, bounce: 1.3, shot: 1.2 }, RANK = { hit: 3, crash: 2, power: 2, orb: 2, saved: 2, best: 2, unlock: 2, levelUp: 2, level: 2, grow: 2, buy: 2, near: 0, coin: 0, tired: 0 }, GAP = { near: 0.06, pop: 0, coin: 0, crash: 0, lock: 0.09, zap: 0.08, tired: 0.12, boom: 0.07, warn: 0.08, aim: 0.1, leap: 0.06, bounce: 0.05, shot: 0.05, laugh: 0.1, step: 0.05, levelUp: 0.5, level: 0.5, hit: 0.3 };
 
   // ---------- staying alive ----------
   let wakeT = -9, h0 = 0, hA = 0, hP = 0, hBad = 0;
@@ -331,7 +417,7 @@ const Snd = (() => {
     beatIn(min) { if (!ac || !next || ac.state !== 'running') return min + 0.1; let d = next - ac.currentTime + (4 - i % 4) % 4 * STEP; while (d - STEP * 4 >= min) d -= STEP * 4; while (d < min) d += STEP * 4; return d; },
     get ac() { return ac; }, get now() { return ac ? ac.currentTime : 0; },
     /** What it costs, for tests. */
-    get info() { const t = ac ? ac.currentTime : 0; return { live: live.filter(v => v.t <= t && v.end > t && !v.gone).length, peakLive, made, ready: Object.keys(bank).length, of: ORDER.length, baked: baked.size - wish.length, wish: wish.length, lite, e, i, pos, thin, dg, chord: Object.keys(CH).find(k => CH[k] === cur) }; },
+    get info() { const t = ac ? ac.currentTime : 0; return { live: live.filter(v => v.t <= t && v.end > t && !v.gone).length, peakLive, made, ready: Object.keys(bank).length, of: ORDER.length, baked: baked.size - wish.length, wish: wish.length, lite, e, i, pos, thin, mood, lv, dg, chord: Object.keys(CH).find(k => CH[k] === cur) }; },
     /** Call from a touch. A test may hand in its own (offline) context. */
     start(ctx) {
       off = false; if (ac) { wake(); to(B.all.gain, 1, 0.03); return; }
@@ -342,14 +428,15 @@ const Snd = (() => {
     suspend() { if (!ac || off) return; off = true; to(B.all.gain, 0, 0.012); setTimeout(() => { if (off) ac.suspend().catch(() => {}); }, 70); },
     resume() { if (ac) this.start(); },
     tick(s) {
-      if (s) st = s; work(st.scene !== 'play' ? 6 : 1.5); if (!ac || off) return; health(); if (ac.state !== 'running' && !test) return;
+      if (s) st = s; if (st.scene === 'menu' || st.scene === 'over') playT = 0, begun = false; work(st.scene !== 'play' ? 6 : 1.5); if (!ac || off) return; health(); if (ac.state !== 'running' && !test) return;
       const now = ac.currentTime, dt = Math.min(0.5, Math.max(0, now - lastT)); lastT = now;
-      const goal = Math.min(9, Math.max(1, st.mult || 1)) - 1 + 2 * Math.min(1, Math.max(0, st.heat || 0)); e += (goal - e) * (1 - Math.exp(-dt / 0.7)); const d = hold(+st.danger || 0, 0, 1); dg += (d - dg) * (1 - Math.exp(-dt / (d > dg ? 0.25 : 0.9)));
+      if (st.scene === 'play') playT += dt; const goal = st.level === undefined ? Math.min(9, Math.max(1, st.mult || 1)) - 1 + 2 * Math.min(1, Math.max(0, st.heat || 0)) : HEAT[hold((st.level | 0) - 1, 0, 8)] + 0.5 * hold(+st.prog || 0, 0, 1); e += (goal - e) * (1 - Math.exp(-dt / 0.7)); const d = hold(+st.danger || 0, 0, 1); dg += (d - dg) * (1 - Math.exp(-dt / (d > dg ? 0.25 : 0.9)));
       if (!next) next = now + 0.06; else if (next < now) { const miss = Math.ceil((now + 0.02 - next) / STEP), a = i + miss; next += miss * STEP; if (a >= 16) { fresh = true; pos += ((a >> 4) - 1) * (half() ? 0.5 : 1); } i = a % 16; if (i && a >= 16) { faders(); bar(next); } } // very late: stay on the grid, drop what was missed
       changes(); faders();
       while (next < now + AHEAD) { snaps.push({ next, i, pos, bars, slot, fresh, vary, cur, pad, thin, back, sec }); if (snaps.length > 8) snaps.shift(); if (S.music) step(next); else { fresh = true; if (i === 0) bar(next); } next += STEP; i = (i + 1) % 16; if (i === 0) { changes(); faders(); } }
       sweep(now); trim(now); },
     fx(name, arg) {
+      if (name === 'start') { playT = 0; begun = false; anew = true; } else if (name === 'level') begun = true; // the music follows these also when effects are off
       if (!ac || off || !S.sound || !FX[name] || ac.state !== 'running' && !test) return; const now = test ? ac.currentTime : performance.now() / 1000, g = GAP[name] === undefined ? 0.035 : GAP[name]; if (now - (fxT[name] === undefined ? -1 : fxT[name]) < g) return; fxT[name] = now;
       const t = ac.currentTime + 0.002; if (t - cutT < 0.5 && !/^(hit|tap|back|start|toggle|slide)$/.test(name)) return; // the crash is alone
       let n = 0; for (const v of live) if (!v.music && v.t <= t && v.end > t) n++; const c = chordAt(t + 0.03); rank = RANK[name] === undefined ? 1 : RANK[name]; gain = (LEVEL[name] || 1) * (rank > 2 ? 1 : 1 / Math.sqrt(1 + n / 7)); FX[name](arg, t, (n, from = 67) => ladder(c, n, from)); gain = 1; rank = 1; },
