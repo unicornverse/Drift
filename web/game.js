@@ -345,7 +345,7 @@ class Drift {
 
   /* ---- waves ---- */
   /* How hot this wave is: from the level, and from the wave inside it. So it climbs, falls back a little after each rest, and climbs again. A second boost pool makes it only slightly hotter. */
-  get heat() { const [a, b, c] = this.M.heat, h = a + b * (Math.min(4, this.lvl - 1) + 0.5 * Math.max(0, this.lvl - 5)) + c * (this.novice ? Math.max(0, (this.wave.i || 1) - 1) : [1.7, 0.3, 2.5][(this.wave.i || 1) - 1]) + (this.novice ? 0 : (0.16 + 0.62 * this.skill) * clamp((6 - this.lvl) / 5, 0, 1)) + 0.03 * Math.min(3, this.pool.length - 3) + (WORLD[this.place] ? WORLD[this.place].hot * Math.min(1, (this.lvl - 1) / 2) : 0); return this.teach ? -0.35 + (h + 0.35) * clamp((this.t - 14) / 30, 0, 1) : h; }
+  get heat() { const [a, b, c] = this.M.heat, h = a + b * (Math.min(4, this.lvl - 1) + 0.5 * Math.max(0, this.lvl - 5)) + c * (this.novice ? Math.max(0, (this.wave.i || 1) - 1) : [this.M === MODES.hard ? 0.3 : 1.7, 0.3, 2.5][(this.wave.i || 1) - 1]) + (this.novice ? 0 : (0.16 + 0.62 * this.skill) * clamp((6 - this.lvl) / 5, 0, 1)) + 0.03 * Math.min(3, this.pool.length - 3) + (WORLD[this.place] ? WORLD[this.place].hot * Math.min(1, (this.lvl - 1) / 2) : 0); return this.teach ? -0.35 + (h + 0.35) * clamp((this.t - 14) / 30, 0, 1) : h; }
   /* 0..1: how far you are in this level. */
   get prog() { const w = this.wave; return w.rest ? 1 : clamp(((w.i || 1) - 1 + (w.breath ? w.i ? 1 : 0 : clamp(w.t / w.T, 0, 1))) / 3, 0, 1); }
   /* Seconds between darts and their speed at the present heat. */
