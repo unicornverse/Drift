@@ -147,13 +147,13 @@ const UI = (() => {
   // ---------- characters: all of them on one page, and a page for each like a car in a racing game ----------
   const who = k => PALS[k], me = () => PALS[S.pal] ? S.pal : 'dot', pbg = k => k === 'dot' ? col() : Pal.bg(k), owns = k => k === 'dot' || S.pals.includes(k), upOf = k => S.up[k] || [0, 0, 0], stepsOf = k => upOf(k).reduce((a, b) => a + b, 0), formFor = k => formOf(upOf(k));
   const body = (k, x, y, r, o = {}) => Pal.draw(k, x, y, r / BODY, { t: V.t, eyes: 1, form: formFor(k), up: upOf(k), ...o }); // r: the circle of the character
-  /** A small being, painted once in a few looks and then only stamped: it breathes, and its eyes jump to somewhere else now and then. Under a finger (v) it is drawn alive. o.eye: -1, 0 or 1, where it looks. o.shade: one flat colour. */
+  /** A small being, painted once in a few looks and then only stamped: it breathes, and its eyes jump to somewhere else now and then. Under a finger (v) it is drawn alive. o.eye: -1, 0 or 1, where it looks. o.shade: one flat colour. o.sleep: its eyes are shut. */
   let painted = 0; // new small pictures in this frame: a page full of them must not stop the movement, so they come a few at a time
   function mini(k, x, y, r, o = {}) {
     const v = o.v || 0, form = o.form === undefined ? formFor(k) : o.form, t = calm ? 0 : V.t + (o.n || 0) * 1.7; if (Math.abs(v) > 0.004) { squash(x, y + r, v, () => body(k, x, y, r, { form, ...eyesOn(x, y, r, v, 0, 0.2), ...(o.shade ? { shade: o.shade } : {}) })); return; }
-    let e = o.shade ? 1 : o.eye !== undefined ? 1 + o.eye : [1, 1, 2, 1, 0, 1, 1, 2, 0][Math.floor(t * 0.7) % 9], b = o.shade ? 0 : 0.014 * Math.sin(t * 2.4), R = Math.round(o.size || r); if (R < 1) return; // room for a grown one: wider and much taller than its circle
-    const name = e => 'mini' + k + form + e + R + (o.shade || ''), has = e => SPR.has(name(e) + '@' + V.P.toFixed(2)); if (!has(e)) { if (painted >= (form > 1 ? 1 : 2)) { if (e !== 1 && has(1)) e = 1; else if (o.wait) return false; } if (!has(e)) painted++; }
-    const s = sprite(name(e), R * 3.6, R * 4, () => body(k, 0, R * 0.6, R, { form, lx: (e - 1) * 0.7, ly: 0.2, t: 1.3, ...(o.shade ? { shade: o.shade } : {}) })), z = r / R; X.save(); X.translate(x, y + r); X.scale((1 - b) * z, (1 + b) * z); stamp(s, 0, -R * 1.6); X.restore(); return true;
+    let e = o.shade || o.sleep ? 1 : o.eye !== undefined ? 1 + o.eye : [1, 1, 2, 1, 0, 1, 1, 2, 0][Math.floor(t * 0.7) % 9], b = o.shade ? 0 : 0.014 * Math.sin(t * 2.4), R = Math.round(o.size || r); if (R < 1) return; // room for a grown one: wider and much taller than its circle
+    const name = e => 'mini' + k + form + e + R + (o.shade || '') + (o.sleep ? 'z' : ''), has = e => SPR.has(name(e) + '@' + V.P.toFixed(2)); if (!has(e)) { if (painted >= (form > 1 ? 1 : 2)) { if (e !== 1 && has(1)) e = 1; else if (o.wait) return false; } if (!has(e)) painted++; }
+    const s = sprite(name(e), R * 3.6, R * 4, () => body(k, 0, R * 0.6, R, { form, lx: (e - 1) * 0.7, ly: 0.2, t: 1.3, ...(o.sleep ? { mood: 'blink' } : {}), ...(o.shade ? { shade: o.shade } : {}) })), z = r / R; X.save(); X.translate(x, y + r); X.scale((1 - b) * z, (1 + b) * z); stamp(s, 0, -R * 1.6); X.restore(); return true;
   }
   /** The finest thing you can have now: a new character first, then a step for the one you play. */
   const best = () => { const L = Game.shop().filter(q => q.of <= S.coins); return L.filter(q => q.t === 'pal').pop() || L[0] || null; };
@@ -169,53 +169,100 @@ const UI = (() => {
   function wallet(c, a) { const n = String(myCoins()), px = z(20), x = V.W - M() - wide(n, px) / 2, b = calm ? 0 : 0.1 * Math.max(0, 1 - purseT / 0.14); X.save(); X.translate(x + shake(), head()); X.scale(1 + b, 1 + b); X.translate(-x, -head()); pursed(V.W - M(), head(), n, px, c, a); X.restore(); }
   const walletAt = () => ({ x: V.W - M() - wide(String(myCoins()), z(20)) - z(20), y: head() });
 
-  /* All sixteen: one large on the stage, and everyone on the ground below, four by four. A tap sends one up to the stage and the last one back to its place. */
-  let sel = null, wasSel = null, carry = null, stood = null, slideX = 0; // sel: who is on the stage. carry: a ball that goes from one page to the next, from where it stood
-  const onStage = () => PALS[sel] ? sel : me();
-  /* Tall: the hero above, its name and button below it. Shorter: the hero on the left, name and button beside it, so that it can stay large. */
+  /* All sixteen. One stands large on the stage; its place among the others is an empty hollow. They stand three in a row on a ground that you move with the finger.
+     Choose another one: it jumps out of its hollow up to the stage, and the one that stood there jumps home. Both really jump (see hop), and both can be called back at any moment. */
+  let sel = null, carry = null, stood = null, slideX = 0; // sel: who is on the stage. carry: a ball that goes from one page to the next, from where it stood
+  let air = [], landT = 9, homeT = 9, homeK = null, poke = { t: 9, n: 0, a: 0 }; // air: who is jumping now. landT, homeT: seconds since one landed on the stage, or at home (homeK). poke: you tapped the one on the stage
+  const onStage = () => PALS[sel] ? sel : me(), COLN = 3, ROWS = Math.ceil(PKEYS.length / COLN);
+  /* Tall: the hero above, its name and button below it. Shorter: the hero on the left, name and button beside it, so that it can stay large. Below, down to the edge of the screen, the ground with everyone. */
   const castL = () => {
-    const U = u(), m = M(), P = pane(), W = P.wide, B = P.B, side_ = !W && V.H < V.W * 1.95, o = { m, P, A: P.A, B, side: side_, top: W ? V.top + m * 0.5 : head() + backR() + 6 * U, bh: Math.max(48, 56 * U) }, row = o.row = W ? Math.min((floor() - head() - backR() - 4 * U) / 4, 116 * U) : clamp(V.H * 0.124, 66, 122 * U);
-    o.cw = B.w / 4; o.r = Math.min((row - 25 * U) / 2.35, o.cw * 0.4, 44 * U); o.grid = floor() - row * 4 + 8 * U; if (W) o.grid = Math.max(head() + backR() + 4 * U, o.grid);
-    if (side_) { o.bot = o.grid - 14 * U; o.R = Math.min(B.w * 0.2, (o.bot - o.top) * 0.35); o.hx = B.l + B.w * 0.225; o.nx = B.l + B.w * 0.735; o.nw = B.w * 0.51; const c = (o.top + o.bot) / 2; o.cy = lerp(o.top, o.bot, 0.56); o.name = c - 24 * U; o.btn = o.name + 36 * U + o.bh / 2; }
-    else { o.hx = o.nx = P.A.x; o.nw = P.A.w; o.btn = W ? floor() - o.bh / 2 : o.grid - 20 * U - o.bh / 2; o.name = o.btn - o.bh / 2 - 34 * U; o.bot = o.name - 30 * U; o.R = Math.min(P.A.w * 0.25, 190 * U, (o.bot - o.top) * 0.36); o.cy = lerp(o.top, o.bot, W ? 0.55 : 0.5); } return o;
+    const U = u(), m = M(), P = pane(), W = P.wide, B = P.B, side_ = !W && V.H < V.W * 1.95, o = { m, P, A: P.A, B, side: side_, top: W ? V.top + m * 0.5 : head() + backR() + 6 * U, bh: Math.max(48, 56 * U) };
+    o.cw = B.w / COLN; o.r = Math.min(o.cw * 0.37, 56 * U); o.row = o.r * 2.4 + 44 * U; o.pad = 16 * U; o.grid = W ? head() + backR() + 2 * U : V.H * (side_ ? 0.43 : 0.53); o.h = V.H - o.grid; o.max = Math.max(0, o.pad + o.row * ROWS + V.bottom + 14 * U - o.h);
+    if (side_) { o.bot = o.grid - 8 * U; o.R = Math.min(B.w * 0.2, (o.bot - o.top) * 0.33); o.hx = B.l + B.w * 0.225; o.nx = B.l + B.w * 0.735; o.nw = B.w * 0.51; const c = (o.top + o.bot) / 2; o.cy = lerp(o.top, o.bot, 0.56); o.name = c - 24 * U; o.btn = o.name + 36 * U + o.bh / 2; }
+    else { o.hx = o.nx = P.A.x; o.nw = P.A.w; o.btn = W ? floor() - o.bh / 2 : o.grid - 12 * U - o.bh / 2; o.name = o.btn - o.bh / 2 - 34 * U; o.bot = o.name - 30 * U; o.R = Math.min(P.A.w * 0.27, 190 * U, (o.bot - o.top) * 0.37); o.cy = lerp(o.top, o.bot, W ? 0.55 : 0.51); } o.foot = o.cy + o.R * 1.08; return o;
   };
-  const SLIM = [1, 0.95, 0.89, 0.82], place = (L, i) => ({ x: L.B.l + L.cw * (i % 4 + 0.5), y: L.grid + L.row * Math.floor(i / 4) + L.r * 1.2 }); // SLIM: grown ones are taller, so that they fit under the row above
-  /** Who calls you: the best one your coins can pay, or else the next one you save for. */
-  const calls = () => { const L = PKEYS.filter(k => !owns(k)), can = L.filter(k => who(k).cost <= S.coins); return can.length ? can.pop() : L[0] || null; };
-  function show(k) {
-    const a = onStage(); if (k === a) { sel = k; meet(k); return; } wasSel = a; sel = k; turnC = pbg(a); turnT = 0; turnD = 0; const p = place(castL(), PKEYS.indexOf(k)); turnO = { x: p.x, y: p.y }; gotT = 9; gotI = -1; landed_ = 0; if (owns(k)) { S.pal = k; keep(); } Snd.fx('slide');
+  const SLIM = [1, 0.95, 0.89, 0.82], cellR = (L, k) => L.r * (owns(k) ? SLIM[formFor(k)] : 0.94), heroR = (L, k) => L.R * [1, 0.95, 0.88, 0.8][owns(k) ? formFor(k) : 0]; // grown ones are taller, so that they fit
+  /** Where the i-th one stands: x, the middle of its circle y, its foot. The last one, alone in its row, stands in the middle. */
+  const place = (L, i) => { const row = Math.floor(i / COLN), n = Math.min(COLN, PKEYS.length - row * COLN), y = L.grid + L.pad + L.row * row + L.r * 1.38 - sc.y; return { x: L.B.x + (i % COLN - (n - 1) / 2) * L.cw, y, foot: y + L.r }; };
+  // the ground under your finger: it follows one to one, runs on, and gives softly at both ends
+  const sc = { y: 0, v: 0, to: null, on: false, fresh: 1 };
+  const aim = (L, k) => clamp(L.pad + L.row * (Math.floor(PKEYS.indexOf(k) / COLN) + 0.5) - L.h * 0.44, 0, L.max);
+  function rolling(dt, L) {
+    if (sc.fresh) { sc.fresh = 0; sc.v = 0; sc.to = null; sc.on = false; sc.y = aim(L, onStage()); } if (sc.on) return; if (calm) sc.y = clamp(sc.y, 0, L.max);
+    if (sc.to !== null) { sc.y = lerp(sc.y, clamp(sc.to, 0, L.max), 1 - Math.exp(-dt * 10)); if (Math.abs(sc.y - sc.to) < 0.5) sc.to = null; return; }
+    const n = Math.ceil(dt / 0.008), h = dt / n; for (let i = 0; i < n; i++) { const o = sc.y < 0 ? sc.y : sc.y > L.max ? sc.y - L.max : 0; if (o) sc.v += (-o * 190 - sc.v * 25) * h; else sc.v *= Math.exp(-h * 2.4); sc.y += sc.v * h; } if (Math.abs(sc.v) < 5 && sc.y > -0.5 && sc.y < L.max + 0.5) { sc.v = 0; sc.y = clamp(sc.y, 0, L.max); }
   }
-  let landed_ = 1;
-  const GO = 0.34; // seconds a ball needs to the stage
+  /** Who calls you: the best one your coins can pay. */
+  const calls = () => PKEYS.filter(k => !owns(k) && who(k).cost <= S.coins).pop() || null;
+  const PRE = 0.05, HOP = 0.38; // seconds: it crouches, it is in the air
+  /** One jump at the time f.t: up to the highest point and down again as things really fall. k: how fast it goes up or down (-1..1), p: how much of the way. */
+  function hop(f, L) {
+    const q = place(L, PKEYS.indexOf(f.k)), r1 = f.up ? heroR(L, f.k) : cellR(L, f.k), x1 = f.up ? L.hx : q.x, y1 = (f.up ? L.foot : q.foot) - r1, p = clamp((f.t - f.pre) / HOP, 0, 1), top = Math.min(f.y, y1) - L.R * (f.up ? 0.42 : 0.3), a = Math.sqrt(f.y - top), b = Math.sqrt(y1 - top), h = a / (a + b), d = p < h ? (p - h) / h : (p - h) / (1 - h);
+    return { x: lerp(f.x, x1, p), y: top + ((p < h ? f.y : y1) - top) * d * d, r: lerp(f.r, r1, p * p * (3 - 2 * p)), k: f.t < f.pre ? 0 : d, p, dx: x1 - f.x };
+  }
+  function show(k) {
+    const a = onStage(), L = castL(); if (k === a) { poked(); return; } const now = (q, x, foot, r) => { const f = air.find(o => o.k === q); if (f) { const h = hop(f, L); return { x: h.x, y: h.y, r: h.r, pre: 0 }; } return { x, y: foot - r, r, pre: PRE }; }, i = PKEYS.indexOf(k), p = place(L, i);
+    const go1 = { k, up: 1, t: 0, ...now(k, p.x, p.foot, cellR(L, k)) }, go2 = { k: a, up: 0, t: 0, ...now(a, L.hx, L.foot, heroR(L, a)), pre: 0 }; air = calm ? [] : [...air.filter(o => o.k !== k && o.k !== a), go2, go1];
+    turnC = pbg(a); turnT = 0; turnD = 0; turnO = { x: p.x, y: p.y }; sel = k; gotT = 9; gotI = -1; gotF = 0; landT = 9; poke.t = 9; if (owns(k)) { S.pal = k; keep(); } Snd.fx('slide'); buzz('leap');
+    const y0 = L.pad + L.row * Math.floor(i / COLN) - 6 * u(), y1 = y0 + L.row + 40 * u() - L.h; if (sc.y > y0 || sc.y < y1) { sc.to = clamp(sc.y > y0 ? y0 : y1, 0, L.max); sc.v = 0; } // a hollow that is half outside comes in
+  }
+  /** You touch the one on the stage: it feels it, each in its own way, and jumps for joy. */
+  function poked() { const L = castL(); poke = { t: 0, n: poke.t < 1.2 ? poke.n + 1 : 1, a: Math.atan2(L.cy - last.y, L.hx - last.x) }; Snd.fx('giftHop', 1 + (poke.n - 1) % 6); buzz('bounce'); }
   /** The time since something was bought, on both pages of the characters. The new form springs out at GR.H. */
   function since(dt) { const t0 = gotT; turnT += dt; gotT += dt; const h = calm ? 0 : GR.H; if (gotF && t0 < h && gotT >= h) { Snd.fx('grow', gotI < 0 ? 1 : formFor(one)); buzz('grow'); } }
   /** Pays for a character. The coins fly into it. */
   function get(k, x, y) { const w = walletAt(); if (!Game.buy({ t: 'pal', k, of: who(k).cost })) { nope(); return false; } one = k; fly(12, w.x, w.y, x, y, { r: 9, gap: 0.02 }); gotT = 0; gotI = -1; gotF = 1; still(); Snd.fx('buy'); buzz('buy'); return true; }
   function pals(dt) {
-    const L = castL(), U = u(), k = onStage(), mine = owns(k), P = who(k), bg = pbg(k), c = say3(bg), e = at(0.6), t = calm ? 0 : V.t, cx = L.hx; if (inn) since(dt); header('', c); wallet(c, e.a);
-    const come = turnT > 5 || calm ? 1 : clamp(turnT / GO, 0, 1), up = come * come * (3 - 2 * come), call = calls(), grow = gotF && gotT < GR.end && !calm ? gotT : 9, light = near(bg, GOLD);
+    const L = castL(), U = u(), k = onStage(), mine = owns(k), P = who(k), bg = pbg(k), c = say3(bg), e = at(0.6), t = calm ? 0 : V.t, cx = L.hx, i0 = PKEYS.indexOf(k), light = near(bg, GOLD), grow = gotF && gotT < GR.end && !calm ? gotT : 9, call = calls();
+    if (inn) { since(dt); rolling(dt, L); landT += dt; homeT += dt; poke.t += dt; for (const f of air) { f.t += dt; if (f.t >= f.pre + HOP) { f.done = 1; if (f.up) { landT = 0; Snd.fx('land', { pal: f.k }); buzz('land'); } else { homeT = 0; homeK = f.k; } } } if (air.some(f => f.done)) air = air.filter(f => !f.done); if (press && press.id[0] === 'c' && PALS[press.id.slice(1)]) body(press.id.slice(1), -900, -900, L.R, { later: 1 }); } // under your finger its large picture is already being painted
+    // everyone in their place. Yours: awake, with a name. To get: asleep, with a price; awake and hopping when you can pay it. The one on the stage left its hollow
+    X.save(); X.beginPath(); X.rect(L.P.wide ? L.B.l - L.m : -V.W, L.grid, V.W * 3, L.h); X.clip();
+    PKEYS.forEach((p, i) => {
+      const q = place(L, i), row = Math.floor(i / COLN), y0 = q.y - L.r * 1.38, seen_ = y0 < V.H && y0 + L.row > L.grid; if (!seen_) return; const h0 = Math.max(L.grid, y0), h1 = Math.min(V.H, y0 + L.row); if (h1 - h0 > 30 * U) hit('c' + p, q.x, (h0 + h1) / 2, L.cw, h1 - h0, () => show(p));
+      const e = at(1 + (i % COLN + Math.floor((y0 - L.grid) / L.row)) * 0.5), own = owns(p), can = !own && who(p).cost <= S.coins, gone_ = p === k || air.some(f => f.k === p), v = clamp(pr['c' + p] ? pr['c' + p].v : 0, -0.3, 1), r1 = cellR(L, p), r = r1 * (0.7 + 0.3 * e.k), ly = q.foot + 19 * U, px = clamp(L.cw * 0.132, 14, 19 * U); X.save(); X.globalAlpha *= e.a;
+      if (gone_) hollow(p, q.x, q.foot, r1, bg); else {
+        const soft = homeK === p && homeT < 0.6 && !calm ? Math.exp(-homeT * 9) * Math.cos(homeT * 25) * 0.9 : 0, j = PKEYS.indexOf(homeK), feel = homeT < 0.3 && homeK !== p && Math.abs(j % COLN - i % COLN) + Math.abs(Math.floor(j / COLN) - row) === 1 && !calm ? Math.sin(homeT / 0.3 * Math.PI) * 5 * U : 0; // the ones beside feel it
+        const w = (t * 0.55 + i * 0.13) % 1, jump = feel || (p === call && w < 0.3 ? Math.abs(Math.sin(w / 0.3 * TAU)) * (w < 0.15 ? 11 : 6) * U : 0), look_ = turnT < 0.9 && Math.abs(q.x - cx) > 20 ? Math.sign(cx - q.x) : undefined; // they turn to the one that goes up
+        ground_(q.x, q.foot + 1 * U, r * (1 - jump / (50 * U)), bg, 1); if (mini(p, q.x, q.foot - r - jump, r, { wait: 1, v: v + soft, n: i * 0.7, eye: look_, size: r1, sleep: !own && !can }) === false) { X.restore(); return; } } // it comes in one of the next frames
+      if (own) { const s = who(p).name; T(s, q.x, ly, size(s, px, L.cw - 8), c); }
+      else { const n = points(who(p).cost), w = wide(n, px) + px * 1.35; if (can) fillPill(q.x, ly, w + 18 * U, 26 * U, light ? WHITE : GOLD); if (can && !light) { X.fillStyle = WHITE; disc(q.x - w / 2 + px * 0.5, ly, px * 0.62); } Uni.chip(q.x - w / 2 + px * 0.5, ly, px * 0.52, 0.25); T(n, q.x - w / 2 + px * 1.3, ly, px, can ? INK : c, 1, 'left'); } X.restore();
+    });
+    X.restore(); edges(L, bg);
     // its name, and the one button: open its page, get it, or how much is missing
     { const can = !mine && P.cost <= S.coins, step = mine && stepsOf(k) < 15 && UPS.some((q, i) => UPCOST[upOf(k)[i]] <= S.coins), o = { ground: bg, px: z(22) };
-      if (mine) Object.assign(o, { word: stepsOf(k) >= 15 ? 'Open' : 'Grow', fill: step && !light ? GOLD : WHITE, ink: INK, go: 1 }); else if (can) Object.assign(o, { word: L.side ? 'Get' : 'Get ' + P.name, price: P.cost, fill: light ? WHITE : GOLD, ink: INK, px: z(20) }); else Object.assign(o, { word: P.cost - S.coins + ' more', coin: 1, fill: tone(bg, 0.22), part: S.coins / P.cost, part_: tone(bg, 0.42), ink: say3(tone(bg, 0.3)), px: z(20) });
+      if (mine) Object.assign(o, { word: stepsOf(k) >= 15 ? 'Open' : 'Grow', fill: step && !light ? GOLD : WHITE, ink: INK, go: 1 }); else if (can) Object.assign(o, { word: L.side ? 'Get' : 'Get ' + P.name, price: P.cost, fill: light ? WHITE : GOLD, ink: INK, px: z(20) }); else Object.assign(o, { word: points(P.cost - S.coins) + ' more', coin: 1, fill: tone(bg, 0.22), part: S.coins / P.cost, part_: tone(bg, 0.42), ink: say3(tone(bg, 0.3)), px: z(20) });
       const w = Math.min(L.nw, (mine ? 210 : 290) * U); X.save(); X.translate(mine || can ? 0 : shake(), 0); pill('more', L.nx, L.btn, w, L.bh, o, () => { if (mine) { tap(); meet(k); } else get(k, cx, L.cy); }, 1.3); X.restore();
-      const e1 = at(1), a = calm ? 1 : clamp((turnT - 0.06) / 0.2, 0, 1), dy = (1 - ease(a)) * 12 * U; T(P.name, L.nx, L.name + e1.y + dy, size(P.name, 54 * U, L.nw), c, e1.a * a); }
-    // everyone in their place. Yours: in full colour, with a name. To get: with a price, on white when you can pay it. The one you look at stands in a light
-    PKEYS.forEach((p, i) => {
-      const q = place(L, i), e = at(1 + (i % 4 + Math.floor(i / 4)) * 0.4), sel_ = p === k, have_ = owns(p), can = !have_ && who(p).cost <= S.coins, v = clamp(pr['c' + p] ? pr['c' + p].v : 0, -0.3, 1), r = L.r * (0.7 + 0.3 * e.k) * (have_ ? SLIM[formFor(p)] : 0.92), ly = q.y + L.r + 14 * U; hit('c' + p, q.x, L.grid + L.row * (Math.floor(i / 4) + 0.5) - 3 * U, L.cw, L.row, () => { tap(); show(p); }); X.save(); X.globalAlpha *= e.a;
-      if (sel_) { const z1 = calm ? 1 : spring(clamp(turnT / 0.28, 0, 1)); X.fillStyle = once('lit' + bg, () => mix(bg, WHITE, 0.3)); const h = L.row - 5 * U; pillPath(q.x, L.grid + L.row * (Math.floor(i / 4) + 0.5) - 3 * U, (L.cw - 3) * z1, h * z1, 30 * U); X.fill(); }
-      const hop = p === call && can ? Math.max(0, Math.sin(t * 5.2)) * 5 * U * (Math.sin(t * 1.3) > 0.1 ? 1 : 0) : 0, look = turnT < 1.1 && !sel_ && Math.abs(q.x - cx) > 20 ? Math.sign(cx - q.x) : undefined; // they turn to the one that goes up
-      if (!sel_) ground_(q.x, q.y + L.r * 1.0, r * (1 - hop / (40 * U)), bg, have_ ? 1 : 0.6); X.save(); if (!have_) X.globalAlpha *= can || sel_ ? 1 : 0.5; const there = mini(p, q.x, q.y + L.r - r - hop, r, { wait: 1, v, n: i * 0.7, eye: look, size: L.r * (have_ ? SLIM[formFor(p)] : 0.92) }); X.restore(); if (there === false) { X.restore(); return; } // it comes in one of the next frames
-      const px = Math.min(z(14), Math.max(13, L.cw * 0.18)); if (have_) { const s = who(p).name; T(s, q.x, ly, size(s, px, L.cw - 8), sel_ ? say3(mix(bg, WHITE, 0.3)) : c); }
-      else { const n = String(who(p).cost), w = wide(n, px) + px * 1.35; if (can) fillPill(q.x, ly, Math.min(w + 14 * U, L.cw - 8), 21 * U, WHITE); Uni.chip(q.x - w / 2 + px * 0.5, ly, px * 0.52, 0.25); T(n, q.x - w / 2 + px * 1.3, ly, px, can ? INK : sel_ ? say3(mix(bg, WHITE, 0.3)) : c, can || sel_ ? 1 : 0.85, 'left'); } X.restore();
-    });
-    // the one you chose rises out of its place
-    { const q = place(L, PKEYS.indexOf(k)), moving = come < 1 && wasSel !== null, v = clamp(pr.big ? pr.big.v : 0, -0.3, 1), dip = turnT > GO && turnT < GO + 0.5 && wasSel && !calm ? Math.exp(-(turnT - GO) * 9) * Math.cos((turnT - GO) * 24) * 0.8 : 0, a1 = X.globalAlpha; let x = cx, r = L.R * [1, 0.95, 0.88, 0.8][mine ? formFor(k) : 0] * (inn ? 0.75 + 0.25 * e.k : e.k), y = L.cy + e.y + Math.sin(t * 1.7) * 3 * U * up, al = e.a;
-      if (moving) { const b = Math.sin(up * Math.PI); x = lerp(q.x, cx, up) + b * (q.x < cx ? -26 : 26) * U; y = lerp(q.y, L.cy, up); r = lerp(L.r, L.R, up); } else if (inn && carry) { const j = carried(x, y, r); x = j.x; y = j.y; r = j.r; al = 1; } if (inn && come >= 1 && !landed_) { landed_ = 1; Snd.fx('land'); buzz('land'); }
-      X.globalAlpha = a1 * al; ground_(x, L.cy + L.R * 1.16, r * up, bg, up * clamp(1.3 - Math.abs(y - L.cy) / L.R, 0, 1)); const o = eyesOn(x, y, r, v, Math.sin(t * 0.8), Math.cos(t * 0.63) * 0.6); if (cur !== 'pal') { if (moving) ball(k, x, y, r, L.R); else if (grow < GR.end) becoming(k, x, y, r, grow, { ...o, mood: grow > GR.H ? 'win' : '' }, bg); else squash(x, y + r, v + dip, () => body(k, x, y, r, { ...o, max: L.R, mood: gotF && gotT < 2 ? 'win' : '' })); } X.globalAlpha = a1; if (inn) stood = { x, y, r }; }
-    hit('big', cx, (L.top + L.bot) / 2, L.side ? L.B.w * 0.46 : L.A.w * 0.62, L.bot - L.top, () => { tap(); meet(k); });
+      const e1 = at(1), a = calm ? 1 : clamp((turnT - 0.16) / 0.2, 0, 1), dy = (1 - spring(a)) * 16 * U; T(P.name, L.nx, L.name + e1.y + dy, size(P.name, 54 * U, L.nw), c, e1.a * clamp(a * 2, 0, 1)); }
+    header('', c); wallet(c, e.a);
+    // the ones that jump, and the one that stands there
+    const f0 = air.find(f => f.k === k && f.up), a1 = X.globalAlpha; for (const f of air) if (f !== f0) jumper(f, L, bg);
+    if (f0) { const h = jumper(f0, L, bg); if (inn) stood = { x: h.x, y: h.y, r: h.r }; }
+    else { const v = clamp(pr.big ? pr.big.v : 0, -0.3, 1), dip = landT < 0.7 && !calm ? Math.exp(-landT * 7.5) * Math.cos(landT * 23) * 1.15 : 0, pt = calm ? 9 : poke.t, big = poke.n % 4 === 0 ? 1.7 : 1, pj = pt < 0.4 ? Math.sin(clamp(pt / 0.4, 0, 1) * Math.PI) * 0.24 * big : 0, pd = pt < 0.4 ? -pj * 0.6 : pt < 1 ? Math.exp(-(pt - 0.4) * 9) * Math.cos((pt - 0.4) * 25) * 0.6 : 0; let r = heroR(L, k) * (inn ? 0.75 + 0.25 * e.k : e.k), x = cx, y = L.foot - r + e.y, al = e.a;
+      if (inn && carry) { const j = carried(x, y, r); x = j.x; y = j.y; r = j.r; al = 1; } X.globalAlpha = a1 * al; ground_(x, L.foot + 2 * U, r * (1 - pj * 0.5), bg, clamp(1.3 - Math.abs(y + r - L.foot) / L.R, 0, 1)); if (landT < 0.4 && !calm) dust(cx, L.foot, L.R, landT / 0.4, bg);
+      const o = eyesOn(x, y, r, v, Math.sin(t * 0.8), Math.cos(t * 0.63) * 0.6), mood = gotF && gotT < 2 || pt < 0.9 && poke.n % 4 === 0 ? 'win' : pt < 0.9 && pt > 0.12 ? 'happy' : ''; if (cur !== 'pal') { if (grow < GR.end) becoming(k, x, y, r, grow, { ...o, mood: grow > GR.H ? 'win' : '' }, bg); else squash(x, y + r - pj * r, v + dip + pd, () => large(k, x, y - pj * r, r, L.R, { ...o, mood, ...(pt < 0.6 && poke.n % 4 ? { touch: { t: pt / 0.6, a: poke.a } } : {}) })); } X.globalAlpha = a1; if (inn) stood = { x, y, r }; }
+    hit('big', cx, (L.top + L.bot) / 2, L.side ? L.B.w * 0.46 : L.A.w * 0.62, L.bot - L.top, poked);
+  }
+  /** The large picture. While it is still being painted (a few frames) the small one from its place stands in for it. */
+  const large = (k, x, y, r, R, o) => { if (body(k, x, y, r, { ...o, max: R, later: 1 }) === false) mini(k, x, y, r, { eye: 0, size: Math.round(cellR(castL(), k)) }); };
+  /** One that is in the air: long and thin when it is fast, and it leans to where it goes. */
+  function jumper(f, L, bg) {
+    const h = hop(f, L), crouch = f.t < f.pre ? Math.sin(f.t / f.pre * Math.PI / 2) * 0.9 : 0, thin = f.t < f.pre ? crouch : -0.95 * Math.abs(h.k) * clamp(h.p * 8, 0, 1), foot = f.up ? L.foot : place(L, PKEYS.indexOf(f.k)).foot, a = X.globalAlpha;
+    if (h.p > 0.5) ground_(lerp(h.x, f.up ? L.hx : h.x, 0.5), foot + 2 * u(), h.r * (0.4 + 0.6 * h.p), bg, (h.p - 0.5) * 2); if (!f.up) { const lost = Math.max(L.grid - foot + L.r, foot - L.r - V.H); if (lost > 0 && h.p > 0.55) X.globalAlpha = a * (1 - (h.p - 0.55) / 0.45); } // its home is out of sight
+    X.save(); X.translate(h.x, h.y + h.r); X.rotate(clamp(h.dx / V.W, -1, 1) * 0.55 * Math.sin(h.p * Math.PI)); X.translate(-h.x, -h.y - h.r); squash(h.x, h.y + h.r, thin, () => large(f.k, h.x, h.y, h.r, L.R, { ly: f.up ? -0.5 : 0.6, lx: clamp(h.dx / 120, -1, 1), ...(f.up ? {} : { mood: 'wide' }) })); X.restore(); X.globalAlpha = a; return h;
+  }
+  /** An empty place: the shape of the one that is on the stage, pressed into the ground. */
+  function hollow(k, x, foot, r, bg) { const form = formFor(k), o = { form, wait: 0, size: r }; mini(k, x, foot - r + 2.5 * u(), r, { ...o, shade: tone2(bg, 0.16) }); mini(k, x, foot - r, r, { ...o, shade: tone(bg, 0.3) }); }
+  const tone2 = (c, k) => once('t2' + k + c, () => mix(c, WHITE, k));
+  /** Small clouds from under the foot. q: 0..1. */
+  function dust(x, y, R, q, bg) { X.fillStyle = tone2(bg, 0.34); const e = ease(q); for (let i = 0; i < 6; i++) { const d = i % 2 ? 1 : -1, n = hash(i + 2); disc(x + d * R * (0.7 + e * (0.35 + 0.5 * n)), y - R * 0.16 * e * (i >> 1), R * (0.05 + 0.05 * n) * (1 - q)); } }
+  /** Above and below the ground fades away, as long as there is more. One painted strip, stretched. While a new colour runs over the page, it runs over the strips too. */
+  function edges(L, bg) {
+    const U = u(), l = L.P.wide ? L.B.l - L.m : -60, w = L.P.wide ? V.W - l + 60 : V.W + 120, h1 = 34 * U, h2 = 96 * U + V.bottom, a1 = clamp(sc.y / (26 * U), 0, 1), a2 = clamp((L.max - sc.y) / (40 * U), 0, 1), a = X.globalAlpha * (inn ? clamp((tt - GLIDE + 0.08) / 0.12, 0, 1) : 1 - clamp(tt / LEAVE, 0, 1)); if (a <= 0) return;
+    const strip = c => { const s = sprite('edge' + c, 8, 64, () => { const [r, g, b] = rgb(c), q = X.createLinearGradient(0, -32, 0, 32); for (let i = 0; i <= 8; i++) { const v = i / 8; q.addColorStop(v, `rgba(${r},${g},${b},${v * v * (3 - 2 * v)})`); } X.fillStyle = q; X.fillRect(-5, -33, 10, 66); }), H = s.c.height; if (a2 > 0) { X.globalAlpha = a * a2; X.drawImage(s.c, 2, 0, 4, H, l, V.H - h2, w, h2 + 1); } if (a1 > 0) { X.save(); X.globalAlpha = a * a1; X.translate(0, L.grid + h1); X.scale(1, -1); X.drawImage(s.c, 2, 0, 4, H, l, 0, w, h1 + 1); X.restore(); } };
+    X.save(); if (turnT < GLIDE && turnC) { strip(turnC); X.beginPath(); X.arc(turnO.x, turnO.y, reach(turnO.x, turnO.y) * ease(turnT / GLIDE), 0, TAU); X.clip(); } strip(bg); X.restore();
   }
   /** While you rest at home the page of the characters is painted, one picture at a time. False when all is there. */
-  api.warm = i => { const L = castL(), n = PKEYS.length, k = PKEYS[i % n], f = Math.floor(i / n), own = owns(k), r = L.r * (own ? SLIM[formFor(k)] : 0.92); if (i > n * 2 + 11) return false; if (i > n * 2 + 8) { [() => boost(chosen(), -900, -900, 120), () => Foe.warm('sea'), () => Foe.warm('space')][i - n * 2 - 9](); return true; } painted = 0; if (f === 0) mini(k, -900, -900, r, { eye: 0, size: r }); else if (f === 1) { if (own) mini(k, -900, -900, r, { eye: 1, size: r }); } else { const j = PKEYS.indexOf(onStage()), q = PKEYS[j + [0, 1, -1][Math.floor((i - n * 2) / 3)]]; if (q) body(q, -900, -900, L.R, { later: 1 }); } return true; };
+  api.warm = i => { const L = castL(), n = PKEYS.length, k = PKEYS[i % n], f = Math.floor(i / n), own = owns(k), r = cellR(L, k), sleep = !own && who(k).cost > S.coins; if (i > n * 2 + 11) return false; if (i > n * 2 + 8) { [() => boost(chosen(), -900, -900, 120), () => Foe.warm('sea'), () => Foe.warm('space')][i - n * 2 - 9](); return true; } painted = 0; if (f === 0) mini(k, -900, -900, r, { eye: 0, size: r, sleep }); else if (f === 1) { if (own) mini(k, -900, -900, r, { eye: 1, size: r }); } else { const j = PKEYS.indexOf(onStage()), q = PKEYS[j + [0, 1, -1][Math.floor((i - n * 2) / 3)]]; if (q) body(q, -900, -900, L.R, { later: 1 }); } return true; };
   const SMALL = 0.58; // how large a neighbour is
   /** The two neighbours of the one on the stage. They stand on the same ground, smaller, half outside the page. */
   function sides(cx, cy, R, bg, a, sh = 1) { if (a <= 0.01) return; const i = PKEYS.indexOf(one), S_ = stepW(); for (const d of [-1, 1]) { const k = PKEYS[i + d], q = d + pg.off; if (!k || Math.abs(q) > 1.5) continue; const r = R * lerp(1, SMALL, Math.min(1, Math.abs(q))), x = cx + q * S_, y = cy + R - r; X.save(); X.globalAlpha *= a * sh * lerp(1, 0.9, Math.min(1, Math.abs(q))); ground_(x, cy + R * 1.17, r, bg); ball(k, x, y, r, R); X.restore(); } }
@@ -798,7 +845,7 @@ const UI = (() => {
   function go(v) {
     if (v === 'pause' && cur === 'count') { /* the count was interrupted */ } else if (v === cur && started) return; if (!VIEW[v]) return; Object.assign(was, { x: dot.x, y: dot.y, r: dot.r, c: seen.c, g: seen.g, i: seen.i });
     if (cur === 'play' && Game.g) Object.assign(was, { x: Game.g.p.x, y: Game.g.p.y, r: 10.5, c: field().you, g: 0, i: INK }); const y = swAt(cur); sw0 = started && y && swAt(v) ? y : null; pg.off = pg.v = 0; pg.on = false; if (slides(v) && !S.met.slid && (S.met.nud || 0) <= 3) S.met.nud = (S.met.nud || 0) + 1;
-    colWas = colNow; left0 = started ? ease((tt - 0.05) / 0.19) : 0; prev = started ? cur : null; side = Math.sign(DEPTH[v] - DEPTH[cur]) || 1; const old = groundOf0; carry = stood && (cur === 'pals' && v === 'pal' || cur === 'pal' && v === 'pals' || cur === 'home' && v === 'pals') ? stood : cur === 'home' && v === 'finds' ? stoodF : null; if (v === 'finds') { pickF = null; joyT = -1; atPlace = firstPlace(); } if (v === 'pals') { sel = cur === 'pal' ? one : null; wasSel = null; landed_ = 1; if (cur !== 'pal') { gotT = 9; gotF = 0; } } cur = v; tt = 0; from = { ...last }; hits = []; press = null; count = 0; erase = 0; if (v === 'orbs' || v === 'pal' || v === 'pals' || v === 'finds') { turnT = 9; still(); } if (v === 'orbs' && prev !== 'over') pick = null; Demo.stop(); if (prev === 'over' && !fieldOn(v)) Object.assign(was, { x: V.W / 2, y: dockY(), r: PR(), c: WHITE, g: 1, i: INK }); if (v === 'home') bestA = { m: null, d: 1, t: 9 };
+    colWas = colNow; left0 = started ? ease((tt - 0.05) / 0.19) : 0; prev = started ? cur : null; side = Math.sign(DEPTH[v] - DEPTH[cur]) || 1; const old = groundOf0; carry = stood && (cur === 'pals' && v === 'pal' || cur === 'pal' && v === 'pals' || cur === 'home' && v === 'pals') ? stood : cur === 'home' && v === 'finds' ? stoodF : null; if (v === 'finds') { pickF = null; joyT = -1; atPlace = firstPlace(); } if (v === 'pals') { sel = cur === 'pal' ? one : null; air = []; landT = homeT = poke.t = 9; sc.fresh = 1; if (cur !== 'pal') { gotT = 9; gotF = 0; } } cur = v; tt = 0; from = { ...last }; hits = []; press = null; count = 0; erase = 0; if (v === 'orbs' || v === 'pal' || v === 'pals' || v === 'finds') { turnT = 9; still(); } if (v === 'orbs' && prev !== 'over') pick = null; Demo.stop(); if (prev === 'over' && !fieldOn(v)) Object.assign(was, { x: V.W / 2, y: dockY(), r: PR(), c: WHITE, g: 1, i: INK }); if (v === 'home') bestA = { m: null, d: 1, t: 9 };
     if (fieldOn(v) || v === 'over' || !started) floods = []; else { if (!floods.length && prev && !fieldOn(prev)) base = old; flood(null, from.x, from.y); }
     hint = 0; if (v === 'over') over = {}; for (const id in knobs) knobs[id] = { v: S[id] ? 1 : 0, s: 0 }; gain = v === 'home' && S.coins > cash + 0.5 ? S.coins - Math.round(cash) : 0;
   }
@@ -817,16 +864,18 @@ const UI = (() => {
   // ---------- the finger ----------
   const find = (x, y) => { for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return h; } return null; };
   function down(x, y) {
-    last = { x, y }; const h = find(x, y); swipe = slides(cur) || cur === 'orbs' ? { x, y, at: performance.now(), off: pg.off } : null; if (!h) return cur !== 'play' && cur !== 'count'; // a finger laid down during 3, 2, 1 already steers
+    last = { x, y }; const h = find(x, y); roll = null; if (cur === 'pals') { const L = castL(); if (y >= L.grid && (!L.P.wide || x > L.B.l - L.m)) { const fast = Math.abs(sc.v) > 70; roll = { y, y0: sc.y, at: performance.now(), v: 0 }; if (fast) { sc.v = 0; roll.y0 = sc.y; press = null; return true; } } } swipe = slides(cur) || cur === 'orbs' ? { x, y, at: performance.now(), off: pg.off } : null; if (!h) return cur !== 'play' && cur !== 'count'; // a finger laid down during 3, 2, 1 already steers
     if (h.down) { if (cur === 'over' && Game.endT !== undefined && Game.endT < (Game.result && (Game.result.isBest || over.gifts || over.go || (over.w && over.w.ready && over.w.from < over.w.of)) ? 1.1 : 0.6)) return true; if (cur === 'home' && prev && tt < 0.18) return true; buzz('ui'); Game.start(x, y); if (cur !== 'play') go('play'); return true; }
     if (h.quick) { h.act(); return true; } if (!pr[h.id]) pr[h.id] = { v: 0, s: 0 }; press = { id: h.id, h, inside: true }; pr[h.id].v = Math.max(pr[h.id].v, 0.6); if (h.act) buzz('ui'); return true; // it gives way in the same frame
   }
-  let swipe = null;
-  function move(x, y) { last = { x, y }; if (press) { const h = press.h; press.inside = x >= h.x - 14 && x <= h.x + h.w + 14 && y >= h.y - 14 && y <= h.y + h.h + 14; } if (!swipe) return; const dx = x - swipe.x, now = performance.now();
+  let swipe = null, roll = null; // roll: a finger on the ground of the characters
+  function move(x, y) { last = { x, y }; if (press) { const h = press.h; press.inside = x >= h.x - 14 && x <= h.x + h.w + 14 && y >= h.y - 14 && y <= h.y + h.h + 14; } if (roll) { const now = performance.now(); if (!roll.on && Math.abs(y - roll.y) > 9) { roll.on = 1; roll.y = y; roll.y0 = sc.y; roll.t = now; sc.on = true; sc.to = null; sc.v = 0; press = null; }
+      if (roll.on) { const max = castL().max, w = roll.y0 + roll.y - y, soft = o => o * 0.5 / (1 + o / 300), n = w < 0 ? -soft(-w) : w > max ? max + soft(w - max) : w, d = now - roll.t; if (d > 3) { roll.v = lerp(roll.v, (n - sc.y) / d * 1000, d > 60 ? 1 : 0.6); roll.t = now; sc.y = n; } } return; }
+    if (!swipe) return; const dx = x - swipe.x, now = performance.now();
     if (!swipe.on && !swipe.no) { if (Math.abs(y - swipe.y) > 22 && Math.abs(y - swipe.y) > Math.abs(dx)) swipe.no = 1; else if (Math.abs(dx) > (slides(cur) ? 10 : 24)) { swipe.on = 1; swipe.x0 = slides(cur) ? x : swipe.x; press = null; swipe.off = pg.off; if (slides(cur) && demo) still(); } }
     if (swipe.on && slides(cur)) { let o = swipe.off + (x - swipe.x0) / stepW(); if (!nextOf(cur, o < 0 ? 1 : -1)) o *= 0.28; o = clamp(o, -0.98, 0.98); const d = Math.max(1, now - (swipe.lt || now - 16)) / 1000; pg.vx = lerp(pg.vx, (o - pg.off) / d, 0.5); swipe.lt = now; pg.off = o; pg.on = true; pg.hand = 0; } }
   function up(x, y) {
-    const p = press, s = swipe; press = null; swipe = null; if (x > -900) last = { x, y };
+    const p = press, s = swipe, q = roll; press = null; swipe = null; roll = null; if (q && q.on) { sc.on = false; sc.v = performance.now() - q.t < 80 ? clamp(q.v, -4200, 4200) : 0; return; } if (x > -900) last = { x, y };
     if (s && s.on && slides(cur)) { const v = performance.now() - (s.lt || 0) < 90 ? pg.vx : 0, o = pg.off, d = o < -0.3 || o < -0.04 && v < -0.9 ? 1 : o > 0.3 || o > 0.04 && v > 0.9 ? -1 : 0; pg.on = false; pg.vx = 0; pg.v = clamp(v, -7, 7); if (d && x > -900 && nextOf(cur, d) && !(d > 0 ? v > 0.9 : v < -0.9)) { slideTo(d); pg.v = clamp(v, -7, 7); } return; }
     if (s && x > -900 && cur === 'orbs' && Math.abs(x - s.x) > 44 && Math.abs(x - s.x) > Math.abs(y - s.y) * 1.2) { nextTo(x < s.x ? 1 : -1); return; }
     if (!p) return; const h = p.h, inside = x >= h.x - 14 && x <= h.x + h.w + 14 && y >= h.y - 14 && y <= h.y + h.h + 14; if (inside && h.act) h.act();
