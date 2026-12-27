@@ -99,7 +99,7 @@ class Haptics(context: Context) {
     private fun build(name: String, f: Feel): VibrationEffect {
         if (Build.VERSION.SDK_INT >= 30 && f.touches != null) compose(f.touches)?.let { return it }
         if (Build.VERSION.SDK_INT >= 29) when (name) {
-            "tick", "ui", "near", "step", "shot" -> return VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+            "tick", "ui", "near", "step", "shot", "soap", "poke", "fly" -> return VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
             "chain" -> return VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
         }
         return pattern(f.wave)
@@ -168,9 +168,9 @@ class Haptics(context: Context) {
             "mine" to Feel(2, intArrayOf(20, 210, 20, 80, 24, 35), listOf(Touch(PRIMITIVE_CLICK, 0.8f), Touch(PRIMITIVE_THUD, 0.4f, 10))),
             "gust" to Feel(1, intArrayOf(24, 40, 24, 80, 30, 40), listOf(Touch(PRIMITIVE_QUICK_RISE, 0.35f), Touch(PRIMITIVE_QUICK_FALL, 0.35f))),
             "gift" to Feel(2, intArrayOf(8, 90, 70, 0, 12, 150), listOf(Touch(PRIMITIVE_TICK, 0.5f), Touch(PRIMITIVE_CLICK, 0.55f, 72))),
-            // the next level: two calm steps. A level done: three soft taps that rise, and a round end
-            "level" to Feel(2, intArrayOf(16, 80, 100, 0, 22, 130), listOf(Touch(PRIMITIVE_LOW_TICK, 0.6f), Touch(PRIMITIVE_LOW_TICK, 1f, 100))),
-            "levelUp" to Feel(4, intArrayOf(10, 70, 105, 0, 12, 105, 105, 0, 14, 145, 219, 0, 34, 215, 40, 90, 50, 35), listOf(Touch(PRIMITIVE_TICK, 0.45f), Touch(PRIMITIVE_TICK, 0.65f, 105), Touch(PRIMITIVE_CLICK, 0.55f, 105), Touch(PRIMITIVE_CLICK, 0.9f, 219), Touch(PRIMITIVE_THUD, 0.45f, 15))),
+            // the next chapter: a short step and a firm one. A chapter beaten: three proud beats with its three notes, and a round end
+            "level" to Feel(2, intArrayOf(16, 100, 113, 0, 26, 170), listOf(Touch(PRIMITIVE_LOW_TICK, 0.7f), Touch(PRIMITIVE_CLICK, 0.65f, 115))),
+            "levelUp" to Feel(4, intArrayOf(14, 120, 180, 0, 16, 150, 178, 0, 36, 215, 40, 90, 50, 35), listOf(Touch(PRIMITIVE_CLICK, 0.45f), Touch(PRIMITIVE_CLICK, 0.6f, 182), Touch(PRIMITIVE_CLICK, 0.95f, 182), Touch(PRIMITIVE_THUD, 0.45f, 15))),
             "grow" to Feel(3, intArrayOf(60, 25, 60, 55, 60, 100, 40, 150, 30, 0, 26, 220, 40, 60), listOf(Touch(PRIMITIVE_SLOW_RISE, 0.55f), Touch(PRIMITIVE_CLICK, 0.85f), Touch(PRIMITIVE_THUD, 0.4f, 20))),
             "buy" to Feel(3, intArrayOf(8, 90, 45, 0, 8, 110, 60, 0, 20, 200), listOf(Touch(PRIMITIVE_TICK, 0.5f), Touch(PRIMITIVE_TICK, 0.65f, 45), Touch(PRIMITIVE_CLICK, 0.8f, 60))),
             "boost" to Feel(3, intArrayOf(18, 60, 18, 130, 24, 230), listOf(Touch(PRIMITIVE_QUICK_RISE, 0.7f), Touch(PRIMITIVE_CLICK, 0.9f))),
@@ -196,9 +196,32 @@ class Haptics(context: Context) {
             "diamond" to Feel(3, intArrayOf(18, 210, 30, 0, 7, 110, 30, 0, 7, 110, 30, 0, 7, 110, 30, 0, 7, 110, 30, 0, 7, 110), listOf(Touch(PRIMITIVE_CLICK, 0.85f), Touch(PRIMITIVE_TICK, 0.5f, 32), Touch(PRIMITIVE_TICK, 0.5f, 32), Touch(PRIMITIVE_TICK, 0.5f, 32), Touch(PRIMITIVE_TICK, 0.5f, 32), Touch(PRIMITIVE_TICK, 0.5f, 32))),
             "big" to Feel(3, intArrayOf(18, 120, 30, 0, 20, 170, 30, 0, 34, 240), listOf(Touch(PRIMITIVE_QUICK_RISE, 0.8f), Touch(PRIMITIVE_CLICK, 1f))),
             "best" to Feel(3, intArrayOf(12, 120, 80, 0, 14, 170, 80, 0, 30, 240, 40, 60), listOf(Touch(PRIMITIVE_CLICK, 0.5f), Touch(PRIMITIVE_CLICK, 0.7f, 80), Touch(PRIMITIVE_CLICK, 1f, 80), Touch(PRIMITIVE_QUICK_FALL, 0.5f))),
-            // a goal is done, a gift that shakes and opens (550 ms), a secret that floats up, a full set, a heart, one more chance (1200 ms)
+            // a goal is done, a gift whose lid flies off, a secret that floats up, a full set, a heart, one more chance (1200 ms)
             "goalDone" to Feel(3, intArrayOf(9, 90, 66, 0, 10, 120, 65, 0, 24, 200, 30, 60), listOf(Touch(PRIMITIVE_TICK, 0.5f), Touch(PRIMITIVE_TICK, 0.7f, 68), Touch(PRIMITIVE_CLICK, 0.8f, 68), Touch(PRIMITIVE_LOW_TICK, 0.5f, 15))),
-            "giftOpen" to Feel(3, intArrayOf(8, 60, 179, 0, 8, 80, 135, 0, 9, 100, 101, 0, 10, 120, 61, 0, 10, 140, 29, 0, 28, 220, 40, 80, 40, 30), listOf(Touch(PRIMITIVE_TICK, 0.3f), Touch(PRIMITIVE_TICK, 0.4f, 185), Touch(PRIMITIVE_TICK, 0.5f, 140), Touch(PRIMITIVE_TICK, 0.6f, 107), Touch(PRIMITIVE_TICK, 0.7f, 68), Touch(PRIMITIVE_CLICK, 0.9f, 35), Touch(PRIMITIVE_THUD, 0.4f, 15))),
+            "giftOpen" to Feel(3, intArrayOf(24, 200, 26, 0, 8, 90), listOf(Touch(PRIMITIVE_CLICK, 0.8f), Touch(PRIMITIVE_TICK, 0.5f, 30))),
+            // a gift, step by step: your finger on it, it rattles, it hops, and what it was in three grades. The rare one holds its breath first
+            "giftTap" to Feel(1, intArrayOf(12, 130), listOf(Touch(PRIMITIVE_CLICK, 0.45f))),
+            "giftShake" to Feel(1, intArrayOf(7, 70, 63, 0, 7, 85, 58, 0, 8, 100, 52, 0, 9, 120), listOf(Touch(PRIMITIVE_TICK, 0.35f), Touch(PRIMITIVE_TICK, 0.45f, 65), Touch(PRIMITIVE_TICK, 0.55f, 60), Touch(PRIMITIVE_TICK, 0.65f, 55))),
+            "giftHop" to Feel(1, intArrayOf(12, 110, 12, 40), listOf(Touch(PRIMITIVE_LOW_TICK, 0.7f))),
+            "reveal1" to Feel(3, intArrayOf(11, 120), listOf(Touch(PRIMITIVE_TICK, 0.7f))),
+            "reveal2" to Feel(3, intArrayOf(9, 90, 81, 0, 10, 115, 80, 0, 24, 180, 30, 50), listOf(Touch(PRIMITIVE_TICK, 0.5f), Touch(PRIMITIVE_TICK, 0.65f, 85), Touch(PRIMITIVE_CLICK, 0.75f, 85))),
+            "reveal3" to Feel(4, intArrayOf(12, 90, 338, 0, 7, 70, 68, 0, 7, 85, 68, 0, 8, 100, 67, 0, 8, 115, 67, 0, 9, 130, 66, 0, 36, 230, 50, 100, 60, 40), listOf(Touch(PRIMITIVE_LOW_TICK, 0.6f), Touch(PRIMITIVE_TICK, 0.35f, 340), Touch(PRIMITIVE_TICK, 0.42f, 70), Touch(PRIMITIVE_TICK, 0.5f, 70), Touch(PRIMITIVE_TICK, 0.58f, 70), Touch(PRIMITIVE_TICK, 0.66f, 70), Touch(PRIMITIVE_CLICK, 1f, 68), Touch(PRIMITIVE_THUD, 0.5f, 15))),
+            "fly" to Feel(0, intArrayOf(7, 70), listOf(Touch(PRIMITIVE_TICK, 0.35f))),
+            // bubbles: caught, and burst. The hole: a swallow, and the hiccup with the plop
+            "bubble" to Feel(0, intArrayOf(7, 45), listOf(Touch(PRIMITIVE_LOW_TICK, 0.3f))),
+            "soap" to Feel(0, intArrayOf(8, 100), listOf(Touch(PRIMITIVE_TICK, 0.6f))),
+            "gulp" to Feel(1, intArrayOf(12, 60, 43, 0, 22, 130, 20, 50), listOf(Touch(PRIMITIVE_LOW_TICK, 0.4f), Touch(PRIMITIVE_THUD, 0.4f, 45))),
+            "holeOut" to Feel(2, intArrayOf(14, 130, 76, 0, 9, 100, 101, 0, 24, 110, 30, 50), listOf(Touch(PRIMITIVE_CLICK, 0.5f), Touch(PRIMITIVE_TICK, 0.6f, 78), Touch(PRIMITIVE_THUD, 0.45f, 100))),
+            // the hot streak breaks loose: one blow, two sparks. It lands softly. Your best is near: two heartbeats
+            "dbl" to Feel(4, intArrayOf(36, 240, 30, 90, 20, 0, 9, 120, 53, 0, 10, 150), listOf(Touch(PRIMITIVE_CLICK, 1f), Touch(PRIMITIVE_THUD, 0.6f, 10), Touch(PRIMITIVE_TICK, 0.6f, 40), Touch(PRIMITIVE_TICK, 0.8f, 55))),
+            "dblEnd" to Feel(2, intArrayOf(20, 90, 90, 0, 16, 50), listOf(Touch(PRIMITIVE_LOW_TICK, 0.7f), Touch(PRIMITIVE_LOW_TICK, 0.4f, 90))),
+            "closing" to Feel(2, intArrayOf(22, 120, 178, 0, 24, 90), listOf(Touch(PRIMITIVE_THUD, 0.45f), Touch(PRIMITIVE_THUD, 0.35f, 178))),
+            // a hair away: the tick of near, and the heart behind it
+            "nearer" to Feel(1, intArrayOf(10, 140, 40, 0, 20, 110), listOf(Touch(PRIMITIVE_TICK, 0.9f), Touch(PRIMITIVE_LOW_TICK, 0.7f, 42))),
+            // the menus: a character jumps away, lands, answers a finger
+            "hopOut" to Feel(0, intArrayOf(9, 70), listOf(Touch(PRIMITIVE_TICK, 0.4f))),
+            "hopIn" to Feel(1, intArrayOf(15, 130, 60, 0, 7, 50), listOf(Touch(PRIMITIVE_CLICK, 0.45f), Touch(PRIMITIVE_TICK, 0.25f, 62))),
+            "poke" to Feel(0, intArrayOf(9, 100), listOf(Touch(PRIMITIVE_TICK, 0.55f))),
             "treasure" to Feel(4, intArrayOf(8, 130, 52, 0, 8, 100, 52, 0, 8, 75, 112, 0, 8, 75, 92, 0, 9, 100, 111, 0, 10, 130, 150, 0, 20, 170, 50, 70, 60, 30), listOf(Touch(PRIMITIVE_TICK, 0.6f), Touch(PRIMITIVE_TICK, 0.45f, 55), Touch(PRIMITIVE_TICK, 0.35f, 55), Touch(PRIMITIVE_TICK, 0.35f, 115), Touch(PRIMITIVE_TICK, 0.45f, 95), Touch(PRIMITIVE_TICK, 0.6f, 115), Touch(PRIMITIVE_CLICK, 0.65f, 155), Touch(PRIMITIVE_LOW_TICK, 0.5f, 20))),
             "set" to Feel(4, intArrayOf(9, 80, 120, 0, 9, 90, 120, 0, 10, 100, 120, 0, 10, 115, 120, 0, 11, 130, 120, 0, 11, 145, 248, 0, 34, 230, 40, 100, 60, 40), listOf(Touch(PRIMITIVE_TICK, 0.4f), Touch(PRIMITIVE_TICK, 0.45f, 122), Touch(PRIMITIVE_TICK, 0.5f, 122), Touch(PRIMITIVE_TICK, 0.6f, 122), Touch(PRIMITIVE_TICK, 0.7f, 122), Touch(PRIMITIVE_TICK, 0.8f, 122), Touch(PRIMITIVE_CLICK, 1f, 250), Touch(PRIMITIVE_THUD, 0.5f, 15))),
             "heart" to Feel(3, intArrayOf(24, 170, 176, 0, 30, 120, 30, 50), listOf(Touch(PRIMITIVE_THUD, 0.7f), Touch(PRIMITIVE_THUD, 0.5f, 176))),
@@ -213,6 +236,6 @@ class Haptics(context: Context) {
         )
 
         /** Words of older versions. */
-        val OLD: Map<String, String> = mapOf("shell" to "shield", "burst" to "fire", "melt" to "water", "tie" to "gilt", "gold" to "gilt", "bite" to "crash", "tongue" to "lock", "ghost" to "tick")
+        val OLD: Map<String, String> = mapOf("shell" to "shield", "burst" to "fire", "melt" to "water", "tie" to "gilt", "gold" to "gilt", "tongue" to "lock", "ghost" to "tick")
     }
 }
