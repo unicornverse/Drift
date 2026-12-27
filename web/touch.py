@@ -14,14 +14,18 @@ scr=lambda pg: pg.evaluate("__d.UI.view")
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
-        full=json.dumps({'runs':5,'orbs':20,'use':{'rush':9},'fresh':'shield','pals':['fire'],'coins':300,'mode':'easy','music':True,'sound':True,'buzz':True,'taught':True,'scores':{'easy':[{'s':900,'d':1}],'medium':[],'hard':[]}})
+        full=json.dumps({'runs':5,'orbs':20,'use':{'rush':9},'fresh':'shield','pals':['fire'],'coins':300,'gifts':2,'hearts':1,'finds':{'key':1,'moon':1},'mode':'easy','music':True,'sound':True,'buzz':True,'taught':True,'scores':{'easy':[{'s':900,'d':1}],'medium':[],'hard':[]}})
         for w,h in [(412,892),(320,568)]:
             pg=await page(b,w,h,"localStorage['drift.full']=`%s`"%full); await pg.screenshot(path=f'shots-home{w}.png'); r=[await scr(pg)]
-            for t in ['mode2','orbs','o1','o5','o0','try','back','scores','back','settings','back','pals','cfire','big','up0','f0','f3','back','cdot','cdiamond','more','cdot','big','back','back','coins','back']: await tap(pg,t); r.append(t+':'+await scr(pg))
+            for t in ['mode2','orbs','o1','o5','o11','o0','try','back','finds','t0','t23','bigF','back','scores','back','settings','back','pals','cfire','big','up0','f0','f3','back','cdot','cdiamond','more','cdot','big','back','back','coins','back']: await tap(pg,t); r.append(t+':'+await scr(pg))
             await pg.mouse.move(w/2,h*.35); await pg.mouse.down(); await pg.mouse.up(); await pg.wait_for_timeout(1500); r.append('starts at %.2f'%await pg.evaluate('__d.Game.g.p.y/__d.V.H')); r.append(await scr(pg)); await pg.evaluate("__d.Game.g.grace=99;__d.Game.g.score=5000")
             await tap(pg,'pause'); r.append(await scr(pg)); await tap(pg,'resume'); r.append(await scr(pg)); a=await pg.evaluate("__d.Game.g.p.x"); await pg.mouse.move(w/2,h*.7); await pg.mouse.down(); await pg.wait_for_timeout(2600); r.append(await scr(pg)); await pg.mouse.move(w/2+50,h*.7,steps=5); await pg.wait_for_timeout(100); c=await pg.evaluate("__d.Game.g.p.x"); await pg.mouse.up()
             fr=await pg.evaluate("__d.S.fresh"); await pg.evaluate("__d.Game.g.taken=3"); await tap(pg,'pause'); print('  ids',await pg.evaluate('__d.UI.hits.map(h=>h.id)')); await tap(pg,'pHome' if await pg.evaluate("!!__d.UI.hits.find(h=>h.id==='pHome')") else 'quit'); sv=await pg.evaluate("[__d.UI.view,__d.S.orbs,__d.S.scores.hard.length,__d.S.fresh]")
             print(w,r,'moved after count',round(c-a),'| fresh',fr,'| after home',sv,pg.errs)
+            # the end: two gifts, one after the other, a tap hurries them on, then one more chance
+            await pg.evaluate("()=>{__d.Game.start();const g=__d.Game.g;g.t=20;g.score=800;g.shield=0;g.grace=0;g.darts=[{x:g.p.x,y:g.p.y,vx:0,vy:0,a:1,r:9,in:true}]}"); await pg.wait_for_timeout(2600); q=[await scr(pg)]; await tap(pg,'gift'); q.append(await pg.evaluate("__d.S.gifts"))
+            for _ in range(8): await tap(pg,'skip') if await pg.evaluate("!!__d.UI.hits.find(h=>h.id==='skip')") else await pg.wait_for_timeout(300)
+            await pg.wait_for_timeout(1500); q+=[await pg.evaluate("[__d.S.gifts,__d.S.hearts]")]; await tap(pg,'goon'); print('  gifts and go on',q,await scr(pg),await pg.evaluate("[!!__d.Game.g&&__d.Game.g.over,__d.S.hearts,__d.Game.g&&__d.Game.g.score>=800]")); await pg.evaluate("__d.Game.quit()"); await pg.wait_for_timeout(300)
             for _ in range(2): await pg.evaluate("__d.Game.start()"); await pg.wait_for_timeout(300)
             await pg.set_viewport_size({'width':w-40,'height':500}); await pg.wait_for_timeout(300); print('  resized, dot y',await pg.evaluate("[__d.Game.g.p.y,__d.V.H]")); 
             for s in ['play','pause','home']: print('  back from',await scr(pg),await pg.evaluate("window.onBack()"),end=''); await pg.wait_for_timeout(500)
