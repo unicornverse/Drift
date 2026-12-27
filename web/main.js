@@ -80,7 +80,7 @@ const Game = {
       case 'king': this.shake = Math.max(this.shake, 0.6); Snd.fx('king'); buzz('king'); this.say('The king', (S.met.king || 0) < 3 ? 'Make shadows crash into him' : ''); S.met.king = (S.met.king || 0) + 1; break;
       case 'kingSpit': Snd.fx('kingSpit', side(e)); break; case 'kingHit': this.shake = Math.max(this.shake, 0.6); this.slow = Math.max(this.slow, 0.07); this.pop = 1; Snd.fx('kingHit', e.hp); buzz('kingHit'); break;
       case 'kingDown': this.shake = 1; this.slow = 0.22; this.pop = 1; this.punch = 1; Snd.fx('kingDown'); buzz('kingDown'); this.say('The king is down', ''); break;
-      case 'mine': this.shake = Math.max(this.shake, 0.35); Snd.fx('mine', side(e)); buzz('mine'); break; case 'gust': Snd.fx('gust', side(e)); buzz('gust'); break; case 'full_belly': if (e.n > 2) { Snd.fx('burp'); buzz('burp'); } break;
+      case 'mine': this.shake = Math.max(this.shake, 0.35); Snd.fx('mine', side(e)); buzz('mine'); break; case 'gust': Snd.fx('gust', side(e)); buzz('gust'); break; case 'full_belly': if (e.n > 2) { Snd.fx('burp', e.n); buzz('burp'); } break;
       case 'full': this.pop = 1; Snd.fx('ready', e.pal); buzz('ready'); break;
       case 'power': this.pop = 1; this.punch = 1; this.shake = Math.max(this.shake, { stone: 0.8, angry: 0.9 }[e.pal] || 0.3); this.slow = e.pal === 'stone' || e.pal === 'angry' ? 0.1 : 0.05; Snd.fx('power', e.pal); buzz(e.pal); break;
       case 'powerEnd': Snd.fx('powerEnd', e.pal); break;
@@ -107,7 +107,7 @@ const Game = {
     V.t += dt; this.no = Math.max(0, (this.no || 0) - dt); if (UI.screen === 'over') { if (this.hold > 0) this.hold -= dt; else this.endT += dt; } this.shake = Math.max(0, this.shake - dt * 2.6); this.pop = Math.max(0, this.pop - dt * 3.2); this.punch = Math.max(0, this.punch - dt * 3.5); this.born = Math.min(1, this.born + dt * 3.5); if (this.word && this.running) this.word.t += dt;
     if (this.running && this.g) { let d = dt; if (this.slow > 0) { this.slow -= dt; d *= 0.3; } const n = Math.ceil(d / 0.009); const left = Math.max(0, ...Object.values(this.g.on)); for (let i = 0; i < n && !this.g.over; i++) this.g.step(d / n); this.events(); const now = Math.max(0, ...Object.values(this.g.on)); if (now > 0 && now < 1.2 && Math.floor(left / 0.4) !== Math.floor(now / 0.4)) { Snd.fx('count', 1); buzz('tick'); } }
     const g = this.g, scene = UI.screen === 'play' && g ? 'play' : UI.screen === 'pause' ? 'pause' : UI.screen === 'over' ? 'over' : 'menu';
-    Snd.tick({ scene, heat: g ? clamp((g.lvl - 1 + g.prog) / 7, 0, 1) : 0, mult: g && g.wave ? clamp(1 + g.lvl, 1, 9) : 1, uni: scene === 'play' || scene === 'pause' ? this.now() : null, breath: !!(g && g.wave && g.wave.breath), rest: !!(g && g.wave && g.wave.rest), level: g && scene !== 'menu' ? g.lvl : undefined, prog: g ? g.prog : 0, boss: g && scene === 'play' ? (q => q ? 1.2 - q.hp / q.hpMax : 0)(g.darts.find(d => d.kind === 'king' && !d.gone)) : 0, danger: g && scene === 'play' ? g.fear : 0 });
+    Snd.tick({ scene, heat: g ? clamp((g.lvl - 1 + g.prog) / 7, 0, 1) : 0, mult: g && g.wave ? clamp(1 + g.lvl, 1, 9) : 1, uni: scene === 'play' || scene === 'pause' ? this.now() : null, breath: !!(g && g.wave && g.wave.breath), rest: !!(g && g.wave && g.wave.rest), level: g && scene !== 'menu' ? g.lvl : undefined, prog: g ? g.prog : 0, boss: g && scene === 'play' ? (q => q ? 1 - q.hp / q.hpMax : undefined)(g.darts.find(d => d.kind === 'king' && !d.gone)) : undefined, danger: g && scene === 'play' ? g.fear : 0 });
   },
 
   draw(dt) {
@@ -130,7 +130,7 @@ const Game = {
   },
 
   /** The name of a new universe, painted under all danger. */
-  caption(L) { if (!this.word) return; const w = this.word; const hold = w.long ? 3 : w.sub ? 2.1 : 1.2, a = clamp((hold - w.t) * 4, 0, 1), k = spring(w.t * 3.6), p = fit(w.s, V.W * 0.16, V.W * 0.8), y = Math.max(V.top + 92, V.H * 0.17); X.save(); X.translate(V.W / 2, y); X.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); text(w.s, 0, 0, p, L.ink || WHITE, a); X.restore(); if (w.sub) text(w.sub, V.W / 2, y + p * 0.5 + 22, fit(w.sub, 15, V.W - 40), L.ink || WHITE, a * ease(w.t * 4)); if (w.t > hold) this.word = null; },
+  caption(L) { if (!this.word) return; const w = this.word; const hold = w.long ? 3 : w.sub ? 2.1 : 1.2, a = clamp((hold - w.t) * 4, 0, 1), k = spring(w.t * 3.6), p = fit(w.s, V.W * 0.16, V.W * 0.8), y = Math.max(V.top + 118, V.H * 0.17); X.save(); X.translate(V.W / 2, y); X.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); text(w.s, 0, 0, p, L.ink || WHITE, a); X.restore(); if (w.sub) text(w.sub, V.W / 2, y + p * 0.5 + 22, fit(w.sub, 15, V.W - 40), L.ink || WHITE, a * ease(w.t * 4)); if (w.t > hold) this.word = null; },
 
   /** A poster of the run for the share sheet. */
   share() {
