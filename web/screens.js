@@ -545,7 +545,7 @@ const UI = (() => {
       for (let i = 0; i < 24; i++) { const d = r + h * (best ? 0.9 : 0.5); hx = o.x - c * d; hy = o.y - q * d; const ty = hy - q * h * 5.2, tx = hx - c * h * 5.2; if (hy + h < zb && (ty < zb || tx < -20 || tx > W + 20 ? (q >= 0 || hy + (tx < 0 ? hx / Math.max(0.01, c) * -q : (W - hx) / Math.max(0.01, -c) * -q) + h * 0.3 < zb || ty < zb) : false)) break; h *= 0.93; }
       if (!best && side) { o.side = side; o.x = W / 2 + side * W * 0.05; o.y = clamp(top + zh * 0.64, top + r * 2.1, zb - r * dnK); h = r * 0.44; hx = o.x + side * r * 0.92; hy = o.y - r * 1.14; } // the wall lies on your head
       if (!best && K.k === 'blast') { h = Math.min(r * 1.12, (zb - top) * 0.3); for (let i = 0; i < 16; i++) { const d = r + h * 0.62; hx = o.x - c * d; hy = o.y - q * d; if (hy + h * 1.05 < zb) break; h *= 0.92; } }
-    if (!best && K.kind === 'king' && q > -0.3) { const r2 = Math.min(r, zh * 0.225); o.y = Math.min(Math.max(o.y, top + r2 * (1 + 2.1 * Math.max(0, q))), zb - r2 * dnK * 0.85); o.R = r = r2; h = r2; hx = o.x - c * (r + h * 0.85); hy = o.y - q * (r + h * 0.95); } // the boss needs room above you
+    if (!best && K.kind === 'king' && q > -0.3) { const r2 = Math.min(r, zh * 0.225); o.y = Math.min(Math.max(o.y, top + r2 * (1 + 2.1 * Math.max(0, q))), zb - r2 * dnK * 0.85); o.R = r = r2; h = r2 * 0.86; hx = o.x - c * (r + h * 0.85); hy = o.y - q * (r + h * 1.32); } // the boss needs room above you
     if (!best && K.maw) { h = r * 0.62; hx = o.x; hy = o.y + r * 0.84; } // it has risen to your feet, and the score stands on it
       o.h = h; o.hx0 = hx; o.hy0 = hy; o.a = a; o.zb = zb;
     return over.L = o;

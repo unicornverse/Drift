@@ -15,7 +15,7 @@ One-finger Android arcade game, plain JavaScript on one 2D canvas, no libraries,
 Flat colour fields (COLS), INK for danger, WHITE for you. Font "Unb" (Unbounded 700) for all text. No gradients, glows, drop shadows or neon in the base world. Motion is springy, short and purposeful; nothing cuts. A phone is about 412 x 892 points; everything must also work at 320 x 568 and 480 x 1040. Respect V.top (camera cutout) and V.bottom. Touch targets at least 48.
 
 ## Files, joined in this order into ONE block scope (so top-level names are shared: do not declare names that other files use)
-`core.js` (read it first), `logo.js` (`logoMark`), `game.js`, `sound.js`, `foes.js`, `universes.js`, `pals.js`, `demo.js`, `screens.js`, `main.js`.
+`core.js` (read it first), `logo.js` (`logoMark`), `game.js`, `sound.js`, `foes.js`, `things.js`, `universes.js`, `pals.js`, `demo.js`, `screens.js`, `main.js`.
 Each file may declare at top level only the names given below. Everything else goes inside those objects or functions.
 
 ### game.js -> `clamp`, `PALS`, `PKEYS`, `GONE`, `QUESTS`, `LESSONS`, `ORBS`, `KEYS`, `LEVELS`, `MODES`, `Drift` (no drawing, no DOM, also runs in Node)
@@ -93,3 +93,11 @@ For tests: `window.__d` holds Game, UI, S, V, Snd, Uni. Setting `window.__shots 
 
 ## What is saved
 One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (total ever taken), use (times each orb was taken), fresh (a new orb not yet offered), mode, music, sound, buzz, scores (top 10 per mode, `{ s: score, d: date }`), taught, school (practice done), coins, pals (characters owned), pal (who you play as), up (three steps per character), gifts (not used yet), magnet (level 0 to 4), met (how often a helper was named). Every field is checked on load, so a damaged save cannot stop the game. Best scores from older versions (`drift.uni`, `drift.me`, `drift.best`) are brought over.
+
+## New in 4.1
+- **things.js -> `Thing`:** `draw(id, x, y, r, t, { shade, still, open })` for `'gift'`, `'heart'` and the 24 treasures. `open` 0..1 opens the gift; the screen draws what comes out.
+- **game.js:** `GOALS`, `FINDS`, `FSETS`. State `g.goal`, `g.presents`, `g.finds`, `g.prey` (food in reach), `g.moons`, `g.mines`, `g.hole`, `g.crowdOf` (`crowd` is a method). Events `goal`, `goalStep`, `goalDone`, `gift`, `find`, `king`, `kingSpit`, `kingHit`, `kingDown`, `kingGone`, `mine`, `gust`, `full_belly`.
+- **main.js -> `Game`:** `openGift()`, `canGoOn()`, `goOn()` (takes back the saved run, then `revive()`).
+- **pals.js:** `Pal.draw` takes `prey`, `eat {t,a,r}`, `belly`, `burp`, `touch`, `glance`, `brace`, `relief`.
+- **foes.js:** `Foe.one('king', x, y, r, a, { hp, mood })`.
+- **core.js `S`:** `gifts`, `hearts`, `armour`, `finds`, `sets`, `all` (the test app has opened everything).

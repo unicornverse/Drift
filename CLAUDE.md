@@ -1,15 +1,15 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 4.0.0, 27 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 4.1.0, 27 December 2026). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
 ## The game in five lines
 1. You are a dot made of something. You always race forward. Drag anywhere: the dot moves one to one with your finger. Black kills you in one hit.
-2. A run is a row of levels: three waves of black shadows that hunt you, then a real rest with coins. Each level brings one new danger. The score stands at the top, one line. Trick two into each other and they crash: coins, points, and your ring fills.
+2. A run is a row of levels: three waves of black shadows that hunt you, then a real rest with coins. Each level brings one new danger and one small goal; every fourth ends with the king. The score stands at the top, one line. Trick two into each other and they crash: coins, points, and your ring fills.
 3. A ring round you fills by itself. Full: double tap and your power breaks loose. Sixteen characters, each with its own.
-4. In the breath two boosts appear. Take one: Rush, Freeze, Big, Scare, Bolt or Decoy, for 4 to 8 seconds. (The code still calls them orbs.)
-5. Coins buy characters and make them stronger, like a car: Power, Lasts, Ready, five steps each. Now and then a magnet or a shield. Then "one more go".
+4. In the breath two boosts appear. Take one of twelve, for 4 to 9 seconds: Rush, Freeze, Big, Scare, Bolt, Decoy, Moons, Bombs, Hole, Wind, Crowd, Tiny. (The code still calls them orbs.)
+5. Coins buy characters and make them stronger, like a car: Power, Lasts, Ready, five steps each. Now and then a magnet or a shield. Gifts and hidden treasures are found on the way. Then "one more go".
 
 ## Working with the owner
 - Use plain, simple words. Short answers. No technical talk unless asked.
@@ -41,7 +41,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 - Original art, characters, music and code only. Do not copy any existing game or any picture. Pinterest and other games are for learning only.
 - If you browse Pinterest on the owner's account: never save, follow or post.
 - He wants to earn money later, in a way that helps the player: watch to continue, double coins, no ads for a price (see the end of `docs/GAME_DESIGN.md`). Nothing of it is built. Never random boxes, fake timers or pay to win.
-- No chests, streaks or guilt. The pull comes from choice, surprise, near goals and a fast restart.
+- Gifts are earned by playing, never empty, never sold (he asked for mystery boxes for 4.1). No streaks, no countdowns, no guilt. The pull comes from choice, surprise, near goals and a fast restart.
 
 ## Where things are
 | Path | What |
@@ -51,6 +51,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 | `web/game.js` | All rules and difficulty. No drawing, so it also runs in Node |
 | `web/sound.js` | Music and effects, all made in code |
 | `web/foes.js` | How the enemies look, move and break |
+| `web/things.js` | How gifts, hearts and the 24 treasures look |
 | `web/universes.js` | The ground, boosts, coins, powers and the player in a run |
 | `web/pals.js` | How the sixteen characters look, in four forms each (they grow with upgrades), and how each is hit |
 | `web/demo.js` | The live demos on the boost and character pages. They run the real rules with a scripted finger |
@@ -72,14 +73,15 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
 ## State now
-**Works, checked by tests:** all screens and buttons, 6 boosts, hunters, crashes, the great shadow, levels and rests, 16 characters with their powers and upgrades, double tap (also with a second finger), coins given back for old animals and places, three modes, top 10 per mode, saving, damaged saves, small and large screens, back button, pausing when the app is hidden, five simulated minutes per mode without errors.
+The debug app opens all characters and boosts once and gives 99 999 coins (`Native.all`), because the owner asked for it on his phone. A release build does not.
 
-**Not checked by a person yet:** all of 4.0 on a real phone: whether the difficulty now feels right (bots only show that nothing is broken), the new sounds and vibrations, smoothness, prices of the characters.
+**Works, checked by tests:** all screens and buttons, 12 boosts, eating, goals, the king, gifts, treasures, one more chance, hunters, crashes, the great shadow, levels and rests, 16 characters with their powers and upgrades, double tap (also with a second finger), coins given back for old animals and places, three modes, top 10 per mode, saving, damaged saves, small and large screens, back button, pausing when the app is hidden, five simulated minutes per mode without errors.
+
+**Not checked by a person yet:** all of 4.1 on a real phone: whether the difficulty now feels right (bots only show that nothing is broken), the new sounds and vibrations, smoothness, prices of the characters.
 
 ## What could come next
-Wait for what the owner says about 4.0, then follow `docs/PLAN.md`:
+Wait for what the owner says about 4.1, then follow `docs/PLAN.md`:
 1. Fix what they feel on the phone. He liked 3.0 as "a good first version" and said nothing bad about the double tap.
-2. Gifts, pieces and one more chance (`revive()` is ready in the rules).
-3. Roads. Then the first way to earn money: watch to continue.
-4. A Play Store release: own signing key, icon, store pictures, privacy text (see `docs/WORKFLOW.md`). Search properly whether the logo is free.
-5. World top scores need a server, so ask first.
+2. Roads. Then the first way to earn money: watch to continue.
+3. A Play Store release: own signing key, icon, store pictures, privacy text (see `docs/WORKFLOW.md`). Search properly whether the logo is free.
+4. World top scores need a server, so ask first.
