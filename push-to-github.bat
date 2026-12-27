@@ -7,7 +7,7 @@ where git >nul 2>nul || set "GIT=%ProgramFiles%\Git\cmd\git.exe"
 "%GIT%" config user.name >nul || "%GIT%" config user.name "unicornverse"
 "%GIT%" config user.email >nul || "%GIT%" config user.email "unicornverse@users.noreply.github.com"
 "%GIT%" add CLAUDE.md AGENTS.md HANDOFF.md README.md push-to-github.bat app docs web
-"%GIT%" diff --cached --quiet || "%GIT%" commit -m "Drift 4.3.1: places, equipment, new levels, lighter drawing, new start screen, handover"
+"%GIT%" diff --cached --quiet || "%GIT%" commit -m "Drift: work of today"
 if errorlevel 1 goto bad
 echo.
 echo Sending to GitHub. If a window asks you to sign in, sign in to GitHub.
