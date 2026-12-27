@@ -11,18 +11,29 @@ const Pal = (() => {
     water: { bg: '#f2608c', c: '#2f8dfa', d: '#1a4fd0', e: '#8fdcff', i: '#0b1f5c', h: '#d3f1ff' },
     stone: { bg: '#e0662b', c: '#8e90b4', d: '#5d5c86', e: '#c3c6de', i: '#23203c', h: '#e6e8f5' },
     gilt: { bg: '#0b7a62', c: '#ffbf24', d: '#d97706', e: '#fff3c4', i: '#5a2a05', h: '#fff0b8' },
+    ice: { bg: '#2558d8', c: '#bdebff', d: '#5aa8ea', e: '#f2fdff', i: '#12305f', h: WHITE },
+    slime: { bg: '#6d35c4', c: '#4fd45a', d: '#149a5c', e: '#c8ff8a', i: '#0b3f35', h: '#e4ffc0' },
+    wood: { bg: '#f2ae2e', c: '#a9683c', d: '#6a3a2c', e: '#ffe0ac', i: '#32141c', h: '#ffe0ac' },
+    happy: { bg: '#1788cc', c: '#ff9a5e', d: '#ec4a68', e: '#ffdf80', i: '#6a1638', h: '#ffeeb8' },
+    iron: { bg: '#d63550', c: '#66789a', d: '#39466b', e: '#d6e4f8', i: '#121833', h: '#dbe8fb' },
+    angry: { bg: '#0d6470', c: '#e02a3a', d: '#a01045', e: '#ffb347', i: '#4a0628', h: '#ffc2b0' },
+    steam: { bg: '#4f7df0', c: '#f0f0fb', d: '#b9bbe4', e: WHITE, i: '#3a3a68', h: WHITE },
+    sad: { bg: '#ff9466', c: '#6470ea', d: '#3f31a8', e: '#b9c8ff', i: '#1a124f', h: '#dfe6ff' },
+    scared: { bg: '#b82a78', c: '#e2c8ff', d: '#a878ea', e: '#fbf2ff', i: '#3a1a66', h: WHITE },
+    mercury: { bg: '#7c2350', c: '#c3d0e4', d: '#5b6a94', e: '#ffffff', i: '#1c2144', h: WHITE },
+    diamond: { bg: '#2b2f6e', c: '#bfe8ff', d: '#7f8cff', e: '#ffffff', i: '#1c2470', h: WHITE },
   };
   const MOVE = { dot: [0.12, 0.05], fire: [0.09, 0.3], water: [0.13, 0.2], stone: [0, 0], gilt: [0.09, 0.13] }; // how far it stretches along its way, how far its top is left behind
   const BEAT = { dot: [1, 1], fire: [8, 11], water: [8, 5], stone: [1, 1], gilt: [8, 3] }; // how many frames its body has, how many of them a second
   /* On the pages: how big and how far down, for each form. Every one stands on the same floor, and grows up from it. */
-  const FIT = { dot: [[0.86, 0.37], [0.94, 0.22], [0.96, 0.16], [0.95, 0.02]], fire: [[0.84, 0.32], [0.8, 0.34], [0.74, 0.39], [0.7, 0.42]], water: [[0.84, 0.32], [0.88, 0.28], [0.84, 0.3], [0.82, 0.29]], stone: [[0.86, 0.39], [0.9, 0.26], [0.86, 0.25], [0.86, 0.23]], gilt: [[0.88, 0.32], [0.88, 0.2], [0.84, 0.1], [0.8, 0.0]] };
+  const FIT = { dot: [[0.86, 0.37], [0.94, 0.22], [0.96, 0.16], [0.95, 0.02]], fire: [[0.84, 0.32], [0.8, 0.34], [0.74, 0.39], [0.7, 0.42]], water: [[0.84, 0.32], [0.88, 0.28], [0.84, 0.3], [0.82, 0.29]], stone: [[0.86, 0.39], [0.9, 0.26], [0.86, 0.25], [0.86, 0.23]], gilt: [[0.88, 0.33], [0.9, 0.25], [0.86, 0.26], [0.82, 0.27]], ice: [[0.86, 0.33], [0.9, 0.26], [0.88, 0.24], [0.8, 0.3]], slime: [[0.86, 0.32], [0.88, 0.26], [0.86, 0.23], [0.82, 0.23]], wood: [[0.86, 0.27], [0.88, 0.19], [0.88, 0.17], [0.84, 0.2]], happy: [[0.84, 0.37], [0.84, 0.32], [0.84, 0.29], [0.84, 0.25]], iron: [[0.88, 0.3], [0.88, 0.28], [0.86, 0.27], [0.84, 0.27]], angry: [[0.92, 0.22], [0.92, 0.2], [0.88, 0.19], [0.86, 0.14]], steam: [[0.94, 0.27], [0.94, 0.24], [0.9, 0.22], [0.86, 0.22]], sad: [[0.86, 0.12], [0.84, 0.02], [0.8, 0.0], [0.78, -0.04]], scared: [[0.88, 0.26], [0.86, 0.25], [0.8, 0.28], [0.75, 0.32]], mercury: [[0.88, 0.35], [0.88, 0.3], [0.82, 0.32], [0.76, 0.36]], diamond: [[0.92, 0.17], [0.88, 0.09], [0.84, 0.02], [0.8, -0.05]] };
 
   const lum = c => { const [r, g, b] = rgb(c); return (r * 0.3 + g * 0.59 + b * 0.11) / 255; }, far = (a, b) => { const p = rgb(a), q = rgb(b); return hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }, al = (c, a) => { const [r, g, b] = rgb(c); return `rgba(${r},${g},${b},${a})`; };
   /** The colour of the bits that fly off k: its own, unless danger or the ground looks like it. */
   const on = (k, ground, bad = INK, body = WHITE) => { if (k === 'dot') return body; const c = SET[k].c; return far(c, bad) > 110 && far(c, ground) > 60 ? c : body; };
   /* A thin light rim, only where the body would be lost. Asked for every frame, so it is remembered. */
   const EDGE = { fire: ['#ff6a22', '#f4452a', '#e8362a', '#d42a3a'], stone: ['#8e90b4', '#8587ae', '#77759f', '#6a6796'], water: ['#2f8dfa', '#2a80f5', '#2470ee', '#1f5fe0'], gilt: ['#ffbf24', '#f9b01c', '#f2a013', '#e8930f'], dot: [WHITE, WHITE, WHITE, WHITE] };
-  const rims = {}; function rimOf(k, form, body, ground, bad) { const id = k + form + body + ground + bad; if (id in rims) return rims[id]; const c = k === 'dot' ? body : EDGE[k][form]; return rims[id] = far(c, ground) < (k === 'dot' ? 70 : 92) || (k !== 'dot' && far(c, bad) < 92) ? (lum(ground) > 0.72 ? (k === 'dot' ? INK : SET[k].i) : SET[k].h) : ''; }
+  const rims = {}; function rimOf(k, form, body, ground, bad) { const id = k + form + body + ground + bad; if (id in rims) return rims[id]; const c = k === 'dot' ? body : EDGE[k] ? EDGE[k][form] : SET[k].c; return rims[id] = far(c, ground) < (k === 'dot' ? 70 : 92) || (k !== 'dot' && far(c, bad) < 92) ? (lum(ground) > 0.72 ? (k === 'dot' ? INK : SET[k].i) : SET[k].h) : ''; }
 
   // ---------- soft shapes and soft light ----------
   let Q = null; // what is being drawn now
@@ -55,12 +66,39 @@ const Pal = (() => {
     fire: [[0, 0.32, 0.36, 0.155, 1], [0, 0.28, 0.31, 0.15, 0.86], [0, 0.22, 0.27, 0.15, 0.74], [0, 0.16, 0.26, 0.16, 0.78]],
     water: [[0, 0.24, 0.36, 0.23, 1], [0, 0.2, 0.33, 0.235, 0.9], [0, 0.18, 0.3, 0.225, 0.8], [-0.04, 0.2, 0.29, 0.215, 0.7]],
     stone: [[0, 0.12, 0.36, 0.2, 0.62], [0, 0.14, 0.33, 0.2, 0.6], [0, 0.22, 0.31, 0.195, 0.58], [-0.04, 0.16, 0.29, 0.18, 0.56]],
-    gilt: [[0, 0.18, 0.35, 0.18, 0.5], [0.01, 0.1, 0.33, 0.185, 0.48], [0.01, 0.02, 0.31, 0.185, 0.47], [0.01, -0.03, 0.3, 0.19, 0.46]],
+    gilt: [[0, 0.18, 0.35, 0.18, 0.5], [0, 0.14, 0.33, 0.185, 0.48], [-0.06, 0.02, 0.32, 0.195, 0.47], [-0.12, -0.06, 0.33, 0.21, 0.46]],
+    ice: [[-0.06, 0.36, 0.34, 0.16, 0.62], [-0.08, 0.24, 0.32, 0.165, 0.58], [-0.06, 0.04, 0.3, 0.165, 0.54], [-0.04, -0.2, 0.29, 0.17, 0.5]],
+    slime: [[0, 0.2, 0.34, 0.21, 1], [0, 0.0, 0.33, 0.23, 1], [0, -0.16, 0.32, 0.235, 1], [0, -0.4, 0.31, 0.24, 1]],
+    wood: [[0, 0.3, 0.34, 0.155, 0.6], [0, 0.18, 0.33, 0.16, 0.55], [0, 0.16, 0.32, 0.165, 0.5], [0, 0.12, 0.32, 0.17, 0.46]],
+    happy: [[0, 0.14, 0.36, 0.17, 1], [0, 0.12, 0.35, 0.18, 1], [0, 0.06, 0.34, 0.185, 1], [0, 0.06, 0.34, 0.19, 1]],
+    iron: [[0.04, 0.32, 0.32, 0.165, 0.58], [0.05, 0.2, 0.32, 0.18, 0.54], [0.06, 0.1, 0.33, 0.195, 0.5], [0.07, 0.02, 0.34, 0.21, 0.48]],
+    angry: [[0, 0.16, 0.34, 0.19, 0.7], [0, 0.14, 0.32, 0.195, 0.66], [0, 0.12, 0.3, 0.2, 0.64], [0, 0.12, 0.29, 0.2, 0.62]],
+    steam: [[0, 0.3, 0.34, 0.15, 0.5], [0, 0.22, 0.32, 0.155, 0.5], [0, 0.2, 0.31, 0.16, 0.5], [0, 0.18, 0.3, 0.165, 0.5]],
+    sad: [[-0.02, 0.18, 0.35, 0.22, 0.76], [-0.02, 0.12, 0.34, 0.235, 0.72], [-0.02, 0.1, 0.34, 0.25, 0.68], [-0.02, 0.08, 0.35, 0.265, 0.66]],
+    scared: [[0.02, 0.0, 0.34, 0.26, 1], [0.02, -0.36, 0.34, 0.285, 1], [0.02, -0.76, 0.35, 0.31, 1], [0.02, -1.16, 0.37, 0.34, 1]],
+    mercury: [[-0.04, 0.12, 0.33, 0.165, 0.52], [-0.1, 0.06, 0.31, 0.165, 0.48], [-0.18, 0.04, 0.3, 0.17, 0.46], [-0.24, 0.02, 0.3, 0.175, 0.44]],
+    diamond: [[0, 0.02, 0.32, 0.16, 0.5], [0, 0.02, 0.3, 0.165, 0.46], [0, 0.0, 0.3, 0.17, 0.44], [0, 0.0, 0.3, 0.175, 0.42]],
   };
+  /* The others: how the lids slant, what the mouth does. eye: 'lid' dark, 'ball' white, 'shut' asleep, 'glad' laughing. */
+  const MIEN = { ice: ['lid', -0.05, 'flat'], slime: ['ball', 0, 'silly'], wood: ['lid', -0.14, 'soft'], happy: ['glad', 0, 'grin'], iron: ['lid', 0, 'line'], angry: ['ball', 0.5, 'grr'], steam: ['shut', 0, 'soft'], sad: ['ball', -0.36, 'low'], scared: ['ball', 0, 'shake'], mercury: ['lid', 0.24, 'sly'], diamond: ['lid', 0.1, 'sly'] };
+  function mien(k, form, look, gx, gy, c, s, g, op) {
+    let [eye, lean, mouth] = MIEN[k]; if (look === 'fierce') lean = 0.46; X.fillStyle = X.strokeStyle = c; const glad = look === 'happy' || (eye === 'glad' && look !== 'fierce' && look !== 'scared'), shut = look === 'blink' || (eye === 'shut' && (look === 'calm' || look === 'blink'));
+    if (glad || shut) line(s * 0.44, () => { const h = glad ? -0.8 : 0.34, y = glad ? s * 0.3 : 0; arc(-g, y, s, h * s); arc(g, y, s, h * s); });
+    else if (eye === 'ball') { const tiny = k === 'scared' || look === 'scared'; for (const e of [-1, 1]) { const q = s * (k === 'slime' && e > 0 ? 0.76 : 1), y = k === 'slime' && e > 0 ? -0.05 : 0, d = q * (op * 2 - 1), p = q * (tiny ? 0.36 : 0.56), u = gx * (q - p) * 0.75 + (k === 'slime' ? -e * q * 0.16 : 0), v = gy * (q - p) * 0.6 + q * (k === 'sad' ? 0.2 : 0.06), l = -e * lean; fill(WHITE, () => lid(e * g, y, q, d, l)); fill(c, () => lid(e * g + u, y + v, p, d + v * cos(l) - u * sin(l), l)); if (!tiny && op > 0.6) fill(WHITE, () => circ(e * g + u - p * 0.3, y + v - p * 0.32, p * 0.28)); }
+      if (k === 'angry' && !Q.sh) { X.fillStyle = '#5a0830'; for (const e of [-1, 1]) { X.save(); X.translate(e * g * 1.02, -s * 0.86); X.rotate(e * -0.42); const h = 0.075 + form * 0.012; X.beginPath(); curve([[-s * 1.3, h * 0.5], [-s * 1.0, -h], [0, -h * 1.2], [s * 1.0, -h], [s * 1.3, h * 0.5], [0, h * 0.8]]); X.fill(); X.restore(); } X.fillStyle = c; }
+      if (k === 'sad' && !Q.sh && look !== 'fierce') { const x = -g - s * 0.5, y = s * 1.5; fill('#c9f0ff', () => { X.moveTo(x, y - 0.15); X.quadraticCurveTo(x + 0.13, y + 0.06, x, y + 0.1); X.quadraticCurveTo(x - 0.13, y + 0.06, x, y - 0.15); }); X.fillStyle = c; } }
+    else { const d = s * (op * 2 - 1); fill(c, () => { lid(-g, 0, s, d, lean); lid(g, 0, s, d, -lean); }); }
+    X.fillStyle = X.strokeStyle = c; const y = s * 1.75; line(0.06, () => {
+      if (mouth === 'silly') return; if (mouth === 'soft') arc(0, y - 0.02, 0.085, 0.035); else if (mouth === 'flat') { X.moveTo(-0.08, y); X.lineTo(0.08, y - 0.01); } else if (mouth === 'line') { X.moveTo(-0.13, y + 0.03); X.lineTo(0.13, y + 0.03); } else if (mouth === 'grin') arc(0, y - 0.04, 0.17, 0.085); else if (mouth === 'grr') arc(0, y + 0.07, 0.12, -0.045); else if (mouth === 'low') arc(0.02, y - 0.01, 0.085, -0.04);
+      else if (mouth === 'shake') { X.moveTo(-0.12, y - 0.02); X.quadraticCurveTo(-0.08, y - 0.08, -0.04, y - 0.02); X.quadraticCurveTo(0, y + 0.04, 0.04, y - 0.02); X.quadraticCurveTo(0.08, y - 0.08, 0.12, y - 0.02); } else { X.moveTo(-0.1, y); X.quadraticCurveTo(0.06, y + 0.07, 0.15, y - 0.06); } });
+    if (mouth === 'silly') {  line(0.06, () => { X.moveTo(-0.22, y - 0.03); X.quadraticCurveTo(0.06, y + 0.16, 0.25, y - 0.14); }); }
+    if ((k === 'diamond' || k === 'mercury') && form && (look === 'calm' || look === 'blink')) line(0.05, () => arc(g + 0.02, -s * 1.4, s * 0.8, -0.028));
+  }
   const LOOKS = ['calm', 'blink', 'wide', 'fierce', 'happy', 'scared'];
   /** The face, its middle at 0, 0. look: calm, blink, wide, fierce, happy or scared. gx, gy: where the pupils go. */
   function face_(k, form, look, gx = 0, gy = 0) {
-    const [, , g, s0, open] = FACE[k][form], c = Q.sh ? Q.sh : k === 'dot' && Q.body !== WHITE ? (lum(Q.body) < 0.5 ? WHITE : INK) : SET[k].i, balls = k === 'water' || k === 'stone', s = s0 * (look === 'wide' ? 1.08 : look === 'scared' ? 1.16 : 1), op = look === 'calm' ? open : look === 'wide' ? min(1, open + 0.28) : look === 'fierce' ? 0.6 : look === 'scared' ? 1 : 0.1;
+    const [, , g, s0, open] = FACE[k][form], c = Q.sh ? Q.sh : k === 'dot' && Q.body !== WHITE ? (lum(Q.body) < 0.5 ? WHITE : INK) : SET[k].i, balls = 'water stone slime angry sad scared'.includes(k), s = s0 * (look === 'wide' ? 1.08 : look === 'scared' ? 1.16 : 1), op = look === 'calm' ? open : look === 'wide' ? min(1, open + 0.28) : look === 'fierce' ? 0.6 : look === 'scared' ? 1 : 0.1;
+    if (MIEN[k]) return mien(k, form, look, gx, gy, c, s, g, op);
     const lean = look === 'fierce' ? 0.46 : look === 'scared' ? -0.2 : k === 'stone' ? 0.3 : k === 'water' ? -0.16 : k === 'fire' ? [0, 0.08, 0.14, 0.12][form] : k === 'gilt' ? 0.02 : 0; X.fillStyle = X.strokeStyle = c;
     if (look === 'blink' || look === 'happy') line(s * 0.42, () => { const h = look === 'happy' ? -0.75 : 0.3; arc(-g, s * (look === 'happy' ? 0.3 : 0), s * 0.95, h * s); arc(g, s * (look === 'happy' ? 0.3 : 0), s * 0.95, h * s); });
     else if (balls) { const d = s * (op * 2 - 1), p = s * (look === 'scared' ? 0.36 : 0.56), u = gx * (s - p) * 0.75, v = gy * (s - p) * 0.6 + s * 0.06; fill(WHITE, () => { lid(-g, 0, s, d, lean); lid(g, 0, s, d, -lean); }); fill(c, () => { lid(-g + u, v, p, d + v * cos(lean) - u * sin(lean), lean); lid(g + u, v, p, d + v * cos(lean) + u * sin(lean), -lean); }); if (look !== 'scared' && op > 0.65) fill(WHITE, () => { circ(-g + u - p * 0.3, v - p * 0.32, p * 0.27); circ(g + u - p * 0.3, v - p * 0.32, p * 0.27); }); }
@@ -116,7 +154,7 @@ const Pal = (() => {
     },
   };
 
-  const PEARL = [egg(1.13, 0.93, 0.06, 0.08, 0.1), egg(1.05, 1.03, 0.03, 0, 0.03), egg(1.06, 1.2, 0.1, -0.1, 0.05, 0.05), egg(1.2, 1.2, 0.02, 0, 0, 0.03)]; // a drop of milk, a ball, an egg, the great pearl
+  const PEARL = [egg(1.13, 0.93, 0.06, 0.08, 0.1), egg(1.05, 1.03, 0.03, 0, 0.03), egg(1.12, 1.13, 0.05, -0.05, 0.03, 0.04), egg(1.2, 1.2, 0.02, 0, 0, 0.03)]; // a drop of milk, a ball, an egg, the great pearl
   const ROCK = [
     [[0.1, 0.9], [-0.66, 0.84], [-1.1, 0.36], [-1.0, -0.28], [-0.48, -0.74], [0.26, -0.86], [0.88, -0.5], [1.14, 0.1], [0.84, 0.72]],
     [[0.05, 1.0], [-0.72, 0.96], [-1.12, 0.5], [-1.12, -0.26], [-0.74, -0.88], [-0.02, -1.08], [0.7, -0.9], [1.12, -0.34], [1.16, 0.4], [0.8, 0.94]],
@@ -183,14 +221,160 @@ const Pal = (() => {
         flesh(M, down(-1.3, -0.2, 0, '#8fd36a', 0.6, '#55b465', 1, '#36935c'), () => { skirt(M, '#1f6b52', 0.6, -0.12, -0.16); skirt(M, '#dcf5a0', 0.5, 0.07, 0.09, 6); }); }
       if (form === 3) { const N = SNOW[+!Q.half]; flesh(N, down(Q.half ? -1.15 : -1.85, -0.3, 0, '#ffffff', 0.6, '#eef2ff', 1, '#cdd6fb'), () => { skirt(N, '#8a94dd', 0.63, -0.14, -0.18); }); }
     },
-    gilt(form, p) {
-      const P = form ? petals(form, p) : [[0, 0.96], [-0.66, 0.88], [-1.06, 0.42], [-1.02, -0.18], [-0.62, -0.7], [0.02, -0.92], [0.66, -0.7], [1.04, -0.18], [1.06, 0.42], [0.66, 0.88]];
-      COAT.gilt(P, form, -0.9, p); if (Q.sh) return;
-      if (form) { const [x, y, q] = [[-0.6, -0.64, 0.9], [-0.68, -0.74, 1], [-0.86, -0.86, 1.1]][form - 1]; shine(x, y, 0.19 * q, 0.085 * q, -0.75); shine(x + 0.24 * q, y - 0.14 * q, 0.05 * q, 0.045 * q, 0); }
-      else { X.strokeStyle = 'rgba(255,255,255,0.95)'; line(0.13, () => { X.moveTo(-0.8, 0.02); X.quadraticCurveTo(-0.74, -0.3, -0.5, -0.5); }); shine(-0.3, -0.66, 0.07, 0.055, -0.4); }
-    },
+
   };
 
+/*NEW*/
+  // ---------- gold, and the eleven others ----------
+  /** A soft plane of light or shade: L is [x, y, ...], b how far its edge melts. */
+  const plane = (L, c, a, b = 0.12) => { X.lineJoin = 'round'; X.fillStyle = X.strokeStyle = al(c, 1 - Math.pow(1 - a, 0.2)); X.beginPath(); for (let i = 0; i < L.length; i += 2) X[i ? 'lineTo' : 'moveTo'](L[i], L[i + 1]); X.closePath(); for (let i = 0; i < 5; i++) { X.fill(); if (i) { X.lineWidth = b * i / 2; X.stroke(); } } };
+  /** The outline of a pile of balls [x, y, r], seen from x0, y0. */
+  const pile = (B, x0 = 0, y0 = 0, n = 90) => { const P = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, c = cos(a), s = sin(a); let m = 0; for (const [x, y, r] of B) { const dx = x - x0, dy = y - y0, b = dx * c + dy * s, q = b * b - dx * dx - dy * dy + r * r; if (q > 0) m = max(m, b + Math.sqrt(q)); } P.push([x0 + c * m, y0 + s * m]); } return P; };
+  /** A body with flat sides: corners [x, y, how far the corner is rounded]. */
+  const chunk = C => { const P = [], n = C.length; C.forEach(([x, y, r], i) => { const a = C[(i + n - 1) % n], b = C[(i + 1) % n], la = hypot(a[0] - x, a[1] - y), lb = hypot(b[0] - x, b[1] - y), u = min(r, la * 0.48) / la, v = min(r, lb * 0.48) / lb, ax = lerp(x, a[0], u), ay = lerp(y, a[1], u), bx = lerp(x, b[0], v), by = lerp(y, b[1], v); for (const t of [0, 0.25, 0.5, 0.75, 1]) { const q = 1 - t; P.push([q * q * ax + 2 * q * t * x + t * t * bx, q * q * ay + 2 * q * t * y + t * t * by, t === 0 || t === 1 ? 0.45 : 0]); } }); return P; };
+  const wave = (P, p, a) => P.map(([x, y, s], i) => { const h = max(0, 0.9 - y); return [x + a * h * 0.5 * sin(p + y * 1.6), y + a * 0.5 * sin(p * 2 + x * 2) * min(1, h), s]; });
+  const base = (P, tone, dark, light, g) => flesh(P, tone, () => { if (g) g(); skirt(P, dark[0], dark[1], -0.24, -0.31); if (dark[2]) skirt(P, dark[2], 0.55, -0.035, -0.045, 3); skirt(P, light[0], light[1], 0.08, 0.105, 6); });
+  /* corners of the nugget, clockwise from the lower left, and where the middle of its front plane is */
+  const LUMP = [null,
+    [[-0.9, 1.02, 0.5], [-1.2, 0.14, 0.5], [-0.92, -0.82, 0.55], [-0.06, -1.14, 0.5], [0.72, -0.72, 0.45], [1.24, 0.0, 0.5], [0.9, 1.02, 0.5]],
+    [[-1.0, 1.06, 0.46], [-1.44, 0.2, 0.5], [-1.2, -0.94, 0.55], [-0.32, -1.46, 0.5], [0.66, -1.06, 0.4], [1.02, -0.5, 0.35], [1.5, 0.12, 0.46], [1.02, 1.06, 0.46]],
+    [[-1.08, 1.1, 0.46], [-1.66, 0.26, 0.5], [-1.44, -1.02, 0.55], [-0.56, -1.74, 0.5], [0.56, -1.36, 0.42], [1.0, -0.72, 0.35], [1.72, -0.02, 0.48], [1.2, 1.1, 0.46]]];
+  const NUGGET = [[[0, 0.94], [-0.68, 0.88], [-1.07, 0.42], [-1.02, -0.18], [-0.62, -0.7], [0.02, -0.92], [0.66, -0.72], [1.04, -0.18], [1.06, 0.42], [0.66, 0.88]], chunk(LUMP[1]), chunk(LUMP[2]), chunk(LUMP[3])];
+  const BERG = [ // lower left, upper left, top, upper right, lower right
+    [[-0.98, 0.98, 0.34], [-0.96, -0.5, 0.34], [-0.3, -0.76, 0.3], [0.88, -0.68, 0.34], [1.0, 0.98, 0.34]],
+    [[-1.02, 1.0, 0.34], [-1.0, -0.62, 0.34], [-0.36, -1.12, 0.3], [0.88, -0.94, 0.34], [1.06, 1.0, 0.34]],
+    [[-1.08, 1.02, 0.34], [-1.1, -0.72, 0.34], [-0.38, -1.58, 0.3], [0.86, -1.22, 0.34], [1.14, 1.02, 0.34]],
+    [[-1.14, 1.06, 0.34], [-1.2, -0.94, 0.34], [-0.34, -2.12, 0.32], [0.92, -1.5, 0.34], [1.24, 1.06, 0.34]]], BERGS = BERG.map(chunk);
+  const DOME = [
+    [[0, 0.96], [-0.8, 0.98], [-1.3, 0.86], [-1.22, 0.6], [-0.96, 0.3], [-0.76, -0.2], [-0.4, -0.58], [0.06, -0.68], [0.5, -0.54], [0.82, -0.14], [0.98, 0.32], [1.2, 0.6], [1.26, 0.86], [0.8, 0.98]],
+    [[0, 1.0], [-0.8, 1.02], [-1.36, 0.9], [-1.3, 0.62], [-1.02, 0.3], [-0.92, -0.3], [-0.62, -0.86], [0.02, -1.12], [0.64, -0.84], [0.94, -0.28], [1.02, 0.32], [1.32, 0.66], [1.34, 0.92], [0.8, 1.02]],
+    [[0, 1.02], [-0.7, 1.0], [-1.1, 1.08], [-1.54, 0.94], [-1.42, 0.62], [-1.1, 0.26], [-1.04, -0.42], [-0.76, -1.1], [0.0, -1.44], [0.74, -1.1], [1.04, -0.42], [1.1, 0.26], [1.44, 0.64], [1.48, 0.94], [1.0, 1.08], [0.6, 1.0]],
+    [[0.1, 1.06], [-0.5, 1.02], [-1.0, 1.14], [-1.62, 1.02], [-1.6, 0.7], [-1.22, 0.34], [-1.12, -0.4], [-0.98, -1.12], [-0.54, -1.68], [0.06, -1.86], [0.66, -1.66], [1.02, -1.08], [1.12, -0.4], [1.2, 0.34], [1.58, 0.66], [1.68, 0.98], [1.16, 1.14], [0.7, 1.02]],
+  ];
+  const SMILE = [
+    [[0, 0.94], [-0.66, 0.84], [-1.14, 0.42], [-1.28, -0.12], [-0.98, -0.42], [-0.5, -0.4], [0, -0.42], [0.5, -0.42], [0.98, -0.44], [1.28, -0.14], [1.14, 0.42], [0.66, 0.84]],
+    [[0, 1.0], [-0.74, 0.86], [-1.24, 0.38], [-1.46, -0.3], [-1.24, -0.68], [-0.84, -0.66], [-0.4, -0.56], [0.04, -0.54], [0.44, -0.58], [0.86, -0.7], [1.26, -0.72], [1.46, -0.32], [1.24, 0.38], [0.74, 0.86]],
+    [[0, 1.04], [-0.8, 0.88], [-1.32, 0.34], [-1.6, -0.46], [-1.46, -0.96], [-1.04, -1.0], [-0.6, -0.84], [0.02, -0.76], [0.62, -0.86], [1.06, -1.04], [1.48, -1.0], [1.6, -0.48], [1.32, 0.34], [0.8, 0.88]],
+    [[0, 1.08], [-0.84, 0.92], [-1.4, 0.34], [-1.72, -0.56], [-1.66, -1.16], [-1.24, -1.3], [-0.76, -1.08], [-0.36, -0.86], [0.04, -0.81], [0.44, -0.88], [0.84, -1.08], [1.28, -1.36], [1.68, -1.2], [1.74, -0.56], [1.4, 0.34], [0.84, 0.92]],
+  ];
+  const STEAM = [[[0, 0.24, 0.72], [-0.6, 0.42, 0.5], [0.6, 0.46, 0.48], [-0.16, -0.16, 0.56]], [[0, 0.26, 0.76], [-0.8, 0.42, 0.54], [0.78, 0.46, 0.52], [-0.36, -0.3, 0.64], [0.4, -0.1, 0.56]], [[0, 0.3, 0.76], [-0.98, 0.42, 0.58], [0.98, 0.48, 0.54], [-0.5, -0.42, 0.74], [0.44, -0.24, 0.64], [0.0, 0.5, 0.52]], [[0, 0.34, 0.76], [-1.14, 0.42, 0.64], [1.16, 0.5, 0.56], [-0.62, -0.46, 0.84], [0.42, -0.68, 0.72], [0.92, -0.12, 0.62], [0, 0.52, 0.54]]];
+  const DROOP = [ // a heavy drop that sags, nods, and drips
+    [[0.5, 0.94], [0.06, 1.0], [-0.12, 1.2], [-0.34, 1.24], [-0.5, 0.98], [-0.9, 0.7], [-1.1, 0.22], [-0.92, -0.32], [-0.5, -0.78], [0.02, -1.02], [0.46, -0.92], [0.62, -0.6], [0.84, -0.22], [1.04, 0.24], [0.96, 0.68]],
+    [[0.6, 0.96], [0.1, 1.0], [-0.08, 1.12], [-0.16, 1.44], [-0.38, 1.54], [-0.58, 1.38], [-0.64, 1.0], [-1.0, 0.74], [-1.2, 0.26], [-1.04, -0.3], [-0.66, -0.78], [-0.32, -1.2], [0.16, -1.38], [0.56, -1.18], [0.66, -0.78], [0.88, -0.3], [1.12, 0.2], [1.06, 0.68]],
+    [[0.96, 0.84], [0.72, 1.04], [0.64, 1.26], [0.46, 1.28], [0.4, 1.06], [0.12, 1.02], [-0.1, 1.12], [-0.2, 1.52], [-0.44, 1.66], [-0.66, 1.48], [-0.72, 1.06], [-1.08, 0.82], [-1.32, 0.32], [-1.18, -0.24], [-0.8, -0.74], [-0.52, -1.24], [-0.1, -1.62], [0.4, -1.64], [0.72, -1.34], [0.7, -1.0], [0.72, -0.66], [0.98, -0.26], [1.22, 0.2], [1.2, 0.58]],
+    [[1.04, 0.84], [0.8, 1.06], [0.72, 1.38], [0.52, 1.42], [0.42, 1.1], [0.14, 1.04], [-0.1, 1.14], [-0.2, 1.66], [-0.46, 1.84], [-0.72, 1.64], [-0.78, 1.12], [-1.18, 0.86], [-1.46, 0.34], [-1.34, -0.24], [-0.94, -0.76], [-0.66, -1.3], [-0.28, -1.78], [0.3, -1.98], [0.82, -1.74], [0.96, -1.32], [0.8, -1.12], [0.72, -0.86], [0.92, -0.46], [1.22, -0.06], [1.36, 0.36], [1.28, 0.64]],
+  ];
+  const BEAN = [[0.92, 0.96, 0.06], [0.95, 1.24, 0.14], [0.98, 1.52, 0.2], [1.02, 1.8, 0.25]]; // half as wide, half as high, how much thinner it is below
+  const shiver = (form, p) => { const [w, h, z] = BEAN[form], A = [], y0 = 1.1 - h, k = 0.03 + form * 0.016; for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, c = cos(a), y = y0 + sin(a) * h; A.push([Math.sign(c) * Math.pow(abs(c), 0.86) * w * (1 - z * sin(a)) + k * sin(y * 3.3 + p * 2) * clamp((1.1 - y) / 0.5, 0, 1), y]); } return A; };
+  const SILVER = [
+    [[0, 0.92], [-0.7, 0.84], [-1.14, 0.42], [-1.06, -0.18], [-0.56, -0.62], [0.1, -0.76], [0.74, -0.64], [1.08, -0.16], [1.12, 0.4], [0.7, 0.84]],
+    [[0, 0.98], [-0.78, 0.9], [-1.26, 0.42], [-1.2, -0.22], [-0.72, -0.74], [0, -0.92], [0.56, -1.0], [1.0, -1.06], [1.3, -0.74], [1.28, 0.1], [0.8, 0.86]],
+    [[-0.1, 1.02], [-0.9, 0.94], [-1.44, 0.44], [-1.36, -0.24], [-0.84, -0.76], [-0.1, -0.92], [0.46, -1.14], [0.92, -1.46], [1.32, -1.3], [1.36, -0.78], [1.28, -0.2], [1.24, 0.4], [0.76, 0.92]],
+    [[-0.2, 1.06], [-1.0, 1.0], [-1.6, 0.5], [-1.56, -0.18], [-1.04, -0.72], [-0.3, -0.92], [0.3, -1.16], [0.66, -1.62], [1.1, -1.96], [1.5, -1.76], [1.48, -1.22], [1.28, -0.66], [1.34, 0.02], [1.2, 0.62], [0.68, 0.98]],
+  ];
+  const gem = (w, up, dn, t, s) => [[0, dn, s * 0.7], [-w * 0.52, dn * 0.5, 0.2], [-w, -up * 0.24, s], [-w * 0.82, -up * 0.68, 0.2], [-t, -up, s], [0, -up - 0.03], [t, -up, s], [w * 0.82, -up * 0.68, 0.2], [w, -up * 0.24, s], [w * 0.52, dn * 0.5, 0.2]];
+  const IRON = [[0.8, 1.06, -0.34, 0.98], [0.94, 1.26, -0.66, 1.0], [1.08, 1.46, -0.94, 1.03], [1.2, 1.66, -1.2, 1.06]], // half as wide at the shoulders, at the foot; where the top is, and the foot
+    WEIGHT = IRON.map(([a, c, t, f]) => chunk([[-c, f, 0.3], [-a, t, 0.36], [a, t, 0.36], [c, f, 0.3]]));
+  const GEM = [gem(1.12, 0.84, 1.08, 0.5, 0), gem(1.24, 1.0, 1.22, 0.64, 0.12), gem(1.4, 1.14, 1.36, 0.78, 0.25), gem(1.6, 1.26, 1.52, 0.94, 0.32)];
+  const spikes = (form, p) => { const n = [9, 9, 11, 11][form], a0 = [1.0, 1.02, 1.08, 1.16][form], h = [0.14, 0.3, 0.42, 0.56][form], P = []; for (let i = 0; i < n; i++) { const a = -PI / 2 + i / n * TAU, w = PI / n, s0 = -sin(a), q = h * clamp(0.5 + 0.8 * s0, 0, 1) * (i % 2 ? 0.86 : 1.02) * (1 + 0.05 * sin(p + i * 2)), lean = -0.45 * q * (1 - abs(s0)), at = (b, r, k, s) => P.push([cos(b) * r * 1.05, sin(b) * r + 0.02 + lean * k, s]); if (q < 0.03) { at(a - w * 0.5, a0, 0, 0); at(a + w * 0.5, a0, 0, 0); continue; } at(a - w, a0, 0, 0.55); at(a - w * 0.5, a0 + q * 0.52, 0.4, 0.1); at(a - w * 0.13, a0 + q, 1, 0); at(a + w * 0.13, a0 + q, 1, 0); at(a + w * 0.5, a0 + q * 0.52, 0.4, 0.1); } return P; }; // the bristles stand up, the belly is round
+  const LOG = [[0.94, -0.62, 0.92, 0.26, 0], [0.98, -0.94, 0.98, 0.28, 0.06], [1.1, -1.08, 1.0, 0.34, 0.2], [1.24, -1.16, 1.02, 0.42, 0.42]]; // half as wide, top, foot, how round the cut is, how far the roots go
+  const log = form => { const [w, t, b, e, r] = LOG[form], P = [[0, t - e], [-w * 0.7, t - e * 0.7], [-w, t], [-w * 0.97, lerp(t, b, 0.45)], [-w - r * 0.35, lerp(t, b, 0.78)], [-w - r, b - 0.1]]; if (form > 1) P.push([-w - r * 0.7, b + 0.08], [-w * 0.62, b - 0.02], [-w * 0.3, b + 0.12], [w * 0.1, b + 0.02], [w * 0.5, b + 0.1], [w * 0.8, b - 0.02], [w + r * 0.8, b + 0.07]); else P.push([-w * 0.7, b + 0.06], [0, b + 0.12], [w * 0.7, b + 0.06]); P.push([w + r, b - 0.12], [w + r * 0.3, lerp(t, b, 0.76)], [w * 0.98, lerp(t, b, 0.45)], [w, t], [w * 0.7, t - e * 0.7]); return P; };
+  Object.assign(BODY, {
+    /* Gold: a nugget. Heavy, a little crooked, and very pleased with that. */
+    gilt(form, p) {
+      const P = NUGGET[form], u = (p / TAU) % 1; if (!form) { base(P, down(-0.9, 1, 0, '#ffe27a', 0.5, '#ffc62e', 1, '#f59a10'), ['#b34a00', 0.55, '#ffd98a'], ['#fff8d8', 0.8]); if (!Q.sh) { shine(-0.58, -0.36, 0.2, 0.09, -0.8); shine(-0.34, -0.6, 0.05, 0.045, 0); } return; }
+      const C = LUMP[form], k = [0, 0.62, 0.88, 1][form], In = C.map(([x, y], i) => [x * (0.6 + 0.05 * sin(i * 2.3)) - 0.04, y * (0.58 + 0.05 * cos(i * 1.7)) + 0.03]), n = C.length;
+      base(P, down(-1.6, 1.1, 0, '#ffd34e', 0.5, '#ffb71e', 1, '#f0920e'), ['#a03c00', 0.4, '#ffd27a'], ['#fffbe0', 0.85], () => {
+        for (let i = 0; i < n; i++) { const a = C[i], b = C[(i + 1) % n], c = In[(i + 1) % n], d = In[i], l = hypot(b[0] - a[0], b[1] - a[1]), q = ((b[1] - a[1]) * -0.55 + (a[0] - b[0]) * -0.0 + (b[0] - a[0]) * 0.83) / l; plane([a[0] * 1.3, a[1] * 1.3, b[0] * 1.3, b[1] * 1.3, c[0], c[1], d[0], d[1]], q > 0 ? mix('#ffc02c', '#fff0a4', min(1, q * 1.05)) : mix('#fba814', '#b84e00', min(1, -q * 1.15)), k, 0.12); } // each side plane has its own light
+        plane(In.flat(), '#ffc234', 0.9 * k, 0.12); pool(-0.4, -0.45, 0.85, '#ffe27a', 0.85); pool(0.5, 0.5, 0.8, '#ee8a08', 0.55 * k);
+        if (form > 1) { const x = -3.4 + u * 6.8, G = X.createLinearGradient(x, 0, x + 0.8, 0); X.save(); X.rotate(-0.5); [[0, 0], [0.5, 0.5], [0.72, 0.12], [0.8, 0.3], [1, 0]].forEach(([v, a]) => G.addColorStop(v, `rgba(255,250,225,${a})`)); X.fillStyle = G; X.fillRect(x, -4, 0.8, 8); X.restore(); } // a slow sheen
+      });
+      if (!Q.sh) { const [x, y, q] = [[-0.76, -0.5, 0.9], [-0.98, -0.6, 1], [-1.18, -0.66, 1.15]][form - 1]; shine(x, y, 0.21 * q, 0.085 * q, -0.98); shine(x + 0.21 * q, y - 0.25 * q, 0.05 * q, 0.045 * q, 0); }
+    },
+    /* Ice: clear, cool, never in a hurry. */
+    ice(form) {
+      const C = BERG[form], P = BERGS[form], k = [0.6, 0.8, 0.95, 1][form], [A, B, T, D, E] = C, t = min(B[1], T[1], D[1]), g = 0.36, a = [A[0], A[1]], q = [B[0] + 0.02, B[1] + g * 1.15], r = [T[0] - 0.02, T[1] + g * 1.1], v = [D[0] - g, D[1] + g], e = [E[0] - g * 0.9, E[1]];
+      base(P, down(t, 1.05, 0, '#e8fbff', 0.45, '#b4e6ff', 1, '#79c0f6'), ['#2a74d2', 0.5, '#d8f7ff'], [WHITE, 0.95], () => {
+        plane([B[0] - 0.4, B[1] - 0.4, T[0], T[1] - 0.4, r[0], r[1], q[0] - 0.3, q[1]], '#a6e6ff', 0.75 * k, 0.05); plane([T[0], T[1] - 0.4, D[0] + 0.4, D[1] - 0.4, v[0], v[1], r[0], r[1]], WHITE, 0.95 * k, 0.05); plane([D[0] + 0.4, D[1] - 0.4, E[0] + 0.4, E[1] + 0.4, e[0], e[1] + 0.4, v[0], v[1]], '#4a9ae8', 0.6 * k, 0.05); // two cut planes on top, one side
+        if (form) plane([q[0], q[1], r[0], r[1], lerp(r[0], v[0], 0.35), lerp(r[1], v[1], 0.35), a[0] + 0.1, lerp(q[1], a[1], 0.7), a[0], lerp(q[1], a[1], 0.6)], WHITE, 0.42 * k, 0.05); pool(0.3, 1.0, 1.0, '#8d8bff', 0.55 * k, 1.1, 0.6); pool(-0.4, 0.6, 0.7, '#dcfaff', 0.6);
+      });
+      if (!Q.sh) { const x = q[0] + 0.2, y = q[1] + 0.2; X.strokeStyle = 'rgba(255,255,255,0.95)'; line(0.1, () => { X.moveTo(x - 0.03, y + 0.36 + form * 0.05); X.lineTo(x, y + 0.08); }); }
+    },
+    /* Slime: it slips off itself and finds that funny. */
+    slime(form, p) {
+      const P = wave(DOME[form], p, 0.05), t = [-0.68, -1.12, -1.44, -1.86][form]; if (!Q.sh) X.globalAlpha *= 0.93;
+      base(P, down(t, 1.1, 0, '#8ff06a', 0.45, '#4fd45a', 1, '#1fae62'), ['#0a7a58', 0.6, '#b8ff9a'], ['#f0ffd0', 0.85], () => { pool(0.25, 0.62, 0.95, '#d6ff7a', 0.85, 1.1, 0.6); if (form > 1) pool(-0.3, t + 0.7, 0.7, '#c8ff9a', 0.6); });
+      if (Q.sh) return; X.globalAlpha /= 0.93; const bub = (x, y, r) => { fill('rgba(240,255,220,0.4)', () => circ(x, y, r)); shine(x - r * 0.32, y - r * 0.34, r * 0.3, r * 0.22, -0.7, 0.9); }, u = (p / TAU) % 1; bub(0.62, 0.5 - 0.1 * sin(p), 0.11); if (form) bub(-0.72, 0.34 + 0.08 * sin(p + 1), 0.08); if (form > 1) bub(0.5, t + 0.72 + 0.06 * sin(p + 2), 0.14);
+      const [x, y] = [[-0.46, -0.28], [-0.56, -0.62], [-0.64, -0.86], [-0.68, -1.18]][form]; shine(x, y, 0.2, 0.09, -0.95); shine(x - 0.13, y + 0.32, 0.055, 0.055, 0);
+    },
+    /* Wood: it has seen many summers and kept a ring of each. */
+    wood(form) {
+      const [w, t, b, e] = LOG[form], P = TRUNK[form], k = [0.5, 0.75, 0.9, 1][form];
+      base(P, down(t, b, 0, '#c98a56', 0.5, '#a9683c', 1, '#7f4630'), ['#4a2130', 0.6, '#d99a68'], ['#ffd9a8', 0.4], () => {
+        X.lineCap = 'round'; X.strokeStyle = `rgba(84,38,34,${0.34 * k})`; for (const [x, y0, y1, d, l] of [[-0.8, 0.0, 0.7, 0.06, 0.07], [-0.52, 0.52, 0.95, -0.04, 0.06], [0.62, -0.1, 0.3, 0.03, 0.06], [0.84, 0.2, 0.85, 0.08, 0.07], [0.36, 0.66, 1.0, 0.03, 0.06]].slice(0, 2 + form)) { X.lineWidth = l; X.beginPath(); X.moveTo(x * w, y0); X.quadraticCurveTo(x * w - d, (y0 + y1) / 2, x * w + d, y1); X.stroke(); } // bark
+        pool(-0.5 * w, 0, 0.8, '#e8ab70', 0.6 * k, 0.6, 1.2);
+      });
+      if (Q.sh) return; if (form > 1) { X.save(); X.beginPath(); curve(P); X.clip(); pool(-w - 0.05, b, 0.75, '#7cc95e', 0.95, 1.2, 0.5); pool(w * 0.95, b + 0.05, 0.6, '#5fb65c', 0.9, 1.1, 0.45); X.restore(); } const C = egg(w * 0.985, e * 0.97, 0, t); flesh(C, down(t - e, t + e, 0, '#ffe6b8', 1, '#eebf80'), () => { X.strokeStyle = `rgba(176,104,56,${0.55 + 0.2 * k})`; for (let i = 1, n = 2 + form; i <= n; i++) { X.lineWidth = 0.05; X.beginPath(); X.ellipse(0.06 * (1 - i / n) * w, t + 0.02, w * 0.84 * i / (n + 0.1), e * 0.82 * i / (n + 0.1), 0, 0, TAU); X.stroke(); } fill('#b06838', () => oval(0.05 * w, t + 0.02, 0.05, 0.03)); skirt(C, '#fff8dc', 0.7, 0.03, 0.06, 5); });
+    },
+    /* Happy: the whole of it is a smile. */
+    happy(form, p) {
+      const P = SMILE[form].map(([x, y, s]) => [x * (1 + 0.012 * sin(p)), y - abs(x) * 0.05 * sin(p) * (y < 0 ? 1 : 0.4), s]), t = [-0.45, -0.72, -1.04, -1.36][form];
+      base(P, down(t, 1.05, 0, '#ffd876', 0.34, '#ffa268', 0.7, '#ff7e6c', 1, '#fb5a76'), ['#e0365e', 0.5, '#ffb59a'], ['#fff6d0', 0.9], () => { pool(0.1, 0.9, 1.0, '#ff5f86', 0.55, 1.3, 0.55); if (form > 1) { pool(-1.3, t + 0.3, 0.7, '#fff0a0', 0.8); pool(1.35, t + 0.3, 0.6, '#ffe28a', 0.7); } pool(0, 0.0, 0.9, '#ffb67a', 0.6, 1.3, 0.8); });
+      if (!Q.sh) { const [x, y] = [[-0.96, -0.12], [-1.18, -0.34], [-1.34, -0.62], [-1.44, -0.84]][form]; shine(x, y, 0.17, 0.085, -1.0); }
+    },
+    /* Iron: it stands. */
+    iron(form, p) {
+      const [a, c, t, f] = IRON[form], P = WEIGHT[form], k = [0.6, 0.8, 0.95, 1][form], h = f - t, m = t + 0.2 * h, E = v => lerp(a, c, (v - t) / h), band = (u, w, col, o, q) => plane([E(m) * u, m, E(m) * w, m, E(f) * w * 1.03, f + 0.3, E(f) * u * 1.03, f + 0.3], col, o, q);
+      base(P, down(m, f, 0, '#8c9dbe', 0.5, '#66779c', 1, '#4a5884'), ['#1b2247', 0.5, '#93a8d2'], ['#f4f9ff', 0.9], () => {
+        band(-1.4, -0.86, '#c4d3ea', 0.7 * k, 0.05); band(0.84, 1.5, '#2b3661', 0.65 * k, 0.06); // two narrow sides
+        band(-0.7, -0.44, '#ffffff', 0.85 * k, 0.05); band(-0.37, -0.3, '#e6effc', 0.6 * k, 0.035); // one band of light, hard as the metal
+        plane([-2, t - 0.5, 2, t - 0.5, E(m) * 1.1, m - 0.03, E(m) * 0.84, m, -E(m) * 0.86, m, -E(m) * 1.1, m - 0.03], '#dfe9f8', 0.92 * k, 0.05); pool(0.35, t + 0.05, 0.7, '#9fb0d2', 0.6 * k, 1.2, 0.3); pool(0.3, f, 0.9, '#8f8cf4', 0.45 * k, 1.4, 0.35);
+      });
+    },
+    /* Angry: a ball of points, and something hot in the middle. */
+    angry(form, p) {
+      const P = spikes(form, p); base(P, down(-1.6, 1.3, 0, ['#e8304a', '#dc2446', '#cf1b44', '#b8124a'][form], 0.6, '#e02a3a', 1, '#c01640'), ['#6e0a3c', 0.6, '#ff7a6a'], ['#ffb0a0', 0.7], () => { const z = 1 + form * 0.06; pool(0, 0.2, 1.2 * z, '#f5402c', 1); pool(0, 0.4, 0.95 * z, '#ff7a30', 0.95, 1.1, 0.9); if (form) pool(0, 0.62, 0.7 * z, '#ffb648', 0.4 + form * 0.14, 1.2, 0.8); });
+    },
+    /* Steam: half here, half somewhere else. */
+    steam(form, p) {
+      const B = STEAM[form].map(([x, y, r], i) => [x + 0.02 * sin(p + i * 2), y + 0.025 * sin(p + i * 1.7), r * (1 + 0.02 * sin(p + i * 2.3))]), P = pile(B, 0, form > 1 ? -0.1 : 0.1), t = [-0.72, -0.94, -1.16, -1.36][form]; if (form > 1) { const u = (p / TAU) % 1, x = [0.98, 1.24][form - 2], y = [-0.98, -1.4][form - 2] - 0.06 * sin(p), z = [0.7, 1][form - 2], M = pile([[x, y, 0.2 * z], [x + 0.22 * z, y + 0.06 * z, 0.14 * z], [x - 0.2 * z, y + 0.07 * z, 0.13 * z]], x, y + 0.04, 40); flesh(M, '#eef0fd', () => skirt(M, '#8f8fd0', 0.4, -0.05, -0.08, 5)); } if (!Q.sh) X.globalAlpha *= 0.94; // one puff on its way
+      base(P, down(t, 1.05, 0, '#ffffff', 0.5, '#f0f0fb', 1, '#c4c6ea'), ['#8f8fd0', 0.5], [WHITE, 0.9], () => { for (let i = B.length - 1; i > 0; i--) { const [x, y, r] = B[i]; pool(x + 0.12, y + r * 0.62, r * 0.95, '#a9a8de', 0.55, 1.2, 0.7); pool(x - r * 0.16, y - r * 0.22, r * 0.9, WHITE, 1); } pool(0, 0.2, 0.85, WHITE, 0.95); if (form > 1) { pool(-0.9, 0.95, 0.9, '#ffc9dc', 0.6, 1.2, 0.6); pool(1.0, 0.8, 0.7, '#a8d4ff', 0.6); } });
+    },
+    /* Sad: it lets everything hang. */
+    sad(form, p) {
+      const P = DROOP[form].map(([x, y, s]) => [x, y > 1.05 ? y + (y - 1.05) * 0.18 * sin(p + x * 4) : y, s]), t = [-1.02, -1.38, -1.66, -1.98][form];
+      base(P, down(t, 1.1, 0, '#93acff', 0.45, '#6470ea', 1, '#4a38bc'), ['#2a1a86', 0.58, '#a3a8ff'], ['#e0e6ff', 0.8], () => { pool(0.5, 0.95, 1.0, '#a564f2', 0.65, 1.1, 0.7); if (form > 1) pool(-0.35, t + 0.6, 0.8, '#b4c6ff', 0.6); });
+      if (!Q.sh) { const [x, y] = [[-0.56, -0.36], [-0.68, -0.38], [-0.8, -0.34], [-0.9, -0.36]][form]; shine(x, y, 0.19, 0.085, -0.85); }
+    },
+    /* Scared: as thin as it can be, so that nobody sees it. */
+    scared(form, p) {
+      const P = shiver(form, p), t = 1.1 - 2 * BEAN[form][1];
+      base(P, down(t, 1.05, 0, '#fbf2ff', 0.45, '#e2c8ff', 1, '#b48cf0'), ['#8450d0', 0.5, '#f0d8ff'], [WHITE, 0.9], () => { pool(0.1, 1.0, 0.9, '#8f9bff', 0.5, 1, 0.8); if (form > 1) pool(-0.2, t + 0.5, 0.7, '#ffe0f0', 0.8); });
+      if (!Q.sh && form) { shine([0, -0.66, -0.7, -0.76][form], t + 0.46 + form * 0.03, 0.18, 0.08, -0.85); }
+    },
+    /* Mercury: it looks like you, and thinks something else. */
+    mercury(form, p) {
+      const P = SILVER[form].map(([x, y, s], i) => [x + 0.015 * sin(p + i), y + 0.02 * sin(p + i * 0.9), s]), t = [-0.76, -0.95, -1.44, -1.94][form], bead = [[0.98, -0.82, 0.13], [1.5, -1.24, 0.17], [1.5, -1.78, 0.2], [1.62, -2.36, 0.24]][form], M = egg(bead[2], bead[2], 0).map(([x, y]) => [x + bead[0] + 0.03 * sin(p), y + bead[1] + 0.05 * sin(p)]), chrome = (a, b) => down(a, b, 0, '#ffffff', 0.3, '#c4d2e6', 0.5, '#8296b8', 0.62, '#4d5c86', 0.7, '#a9bcd8', 1, '#eef5ff');
+      if (form) base(M, chrome(bead[1] - bead[2], bead[1] + bead[2]), ['#3b4676', 0.4], [WHITE, 0.9]); const k = [0.4, 0.7, 0.9, 1][form];
+      base(P, down(-0.95, 1.05, 0, '#f4f8ff', 0.5, '#c3d0e4', 1, '#a8b8d4'), ['#323c6c', 0.6, '#ffffff'], [WHITE, 1], () => {
+        fill(al('#4a5a88', 0.75 * k), () => curve([[-2, 0.7], [-1.2, 0.5], [-0.5, 0.62], [0.1, 0.6], [0.66, 0.3], [0.94, -0.3], [1.0, -0.9], [1.3, -1.3], [1.7, -1.2], [1.6, 0], [1.3, 0.62], [0.6, 0.84], [-0.4, 0.86], [-1.2, 0.8]])); // the dark land in the mirror
+        pool(-0.2, 1.0, 0.7, '#ffd9ef', 0.7 * k, 1.8, 0.35); pool(-0.9, -0.3, 0.8, WHITE, 1); pool(0.1, -0.1, 0.8, '#e6eefb', 0.95); if (form > 1) pool(0.95, t + 0.7, 0.5, '#bfe6ff', 0.7);
+      });
+      if (!Q.sh) { const [x, y] = [[-0.7, -0.26], [-0.84, -0.4], [-1.02, -0.38], [-1.2, -0.32]][form]; shine(x, y, 0.26, 0.08, -0.7); if (form) shine(M[0][0] - bead[2] * 1.4, M[0][1] - bead[2] * 0.35, bead[2] * 0.3, bead[2] * 0.22, -0.7); }
+    },
+    /* Diamond: it knows. */
+    diamond(form, p) {
+      const P = GEM[form], [w, up, dn, t] = [[1.12, 0.84, 1.08, 0.5], [1.24, 1.0, 1.22, 0.64], [1.4, 1.14, 1.36, 0.78], [1.6, 1.26, 1.52, 0.94]][form], k = [0.45, 0.7, 0.9, 1][form], b = 0.035, g = -up * 0.24, m = -up * 0.5;
+      base(P, down(-up, dn, 0, '#f4fdff', 0.5, '#bfe8ff', 1, '#8fb4ff'), ['#4a4fd8', 0.4, '#e6f4ff'], [WHITE, 0.95], () => {
+        plane([-t, -up - 0.2, t, -up - 0.2, t * 0.78, m, -t * 0.78, m], WHITE, 0.9 * k, b); plane([-t * 1.02, -up - 0.1, -t * 0.78, m, -w * 1.2, g, -w * 1.2, -up], '#a8ecff', 0.8 * k, b); plane([t * 1.02, -up - 0.1, t * 0.78, m, w * 1.2, g, w * 1.2, -up], '#c9b8ff', 0.85 * k, b); // crown
+        plane([-w * 1.2, g, -t * 0.78, m, -w * 0.4, g + 0.14, -w * 0.1, dn + 0.2, -w, dn], '#7fd0ff', 0.75 * k, b); plane([w * 1.2, g, t * 0.78, m, w * 0.4, g + 0.14, w * 0.1, dn + 0.2, w, dn], '#8f8cff', 0.8 * k, b); plane([-t * 0.78, m, t * 0.78, m, w * 0.42, g + 0.2, 0, dn, -w * 0.42, g + 0.2], '#e4f7ff', 0.85 * k, b); plane([w * 0.42, g + 0.2, w * 0.74, g + 0.1, 0.02, dn + 0.1], '#ffb6e4', 0.7 * k, b); plane([-w * 0.42, g + 0.2, -w * 0.7, g + 0.1, -0.02, dn + 0.1], WHITE, 0.6 * k, b);
+      });
+      if (!Q.sh) shine(-t * 1.0, -up * 0.72, 0.17, 0.065, -0.75);
+    },
+  });
+  const TRUNK = [0, 1, 2, 3].map(log);
+
+/*END*/
   // ---------- how each is struck ----------
   const bell = (a, m, w) => { let d = (a - m) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; d /= w; return exp(-d * d); };
   /** A soft body that keeps the shape of what struck it. f(a): how far it reaches at angle a. */
@@ -248,13 +432,14 @@ const Pal = (() => {
   // ---------- small pictures: painted once, stamped many times ----------
   /* How far a body reaches: to each side, up, down. */
   const ROOM = { dot: [[1.35, 1.1, 1.25], [1.25, 1.25, 1.25], [1.3, 1.5, 1.3], [1.4, 1.4, 1.4]], fire: [[1.25, 1.85, 1.25], [1.35, 2.35, 1.25], [1.45, 3.35, 1.25], [1.6, 3.2, 1.3]], water: [[1.25, 1.75, 1.2], [1.4, 1.9, 1.25], [1.6, 2.3, 1.3], [1.65, 2.25, 1.3]], stone: [[1.4, 1.1, 1.15], [1.4, 1.5, 1.25], [1.55, 2.35, 1.3], [1.8, 2.15, 1.35]], gilt: [[1.35, 1.2, 1.25], [1.4, 1.4, 1.4], [1.55, 1.55, 1.55], [1.68, 1.68, 1.68]] };
+  const WIDE = [[1.55, 1.35, 1.6], [1.7, 1.75, 1.75], [1.8, 2.3, 1.95], [2.05, 2.75, 2.1]];
   const SIZES = [12, 18, 28, 44, 70], SETS = new Map(); let made = 0, clock = -1; // SIZES: of the circle, in points
   function setOf(k, form, rim, body, px) {
     let z = 0; while (z < SIZES.length - 1 && SIZES[z] < px * 0.96) z++; const id = k + form + z + rim + (k === 'dot' ? body : ''); let s = SETS.get(id); if (s && s.D === V.D) return s; const m = SIZES[z];
-    s = { D: V.D, m, k, form, rim, body, q: min(1, 190 / (m * V.D)), id: 'pal' + id, b: new Array(BEAT[k][0]).fill(null), f: {}, next: 0 }; if (SETS.size > 14) SETS.delete(SETS.keys().next().value); SETS.set(id, s); return s;
+    s = { D: V.D, m, k, form, rim, body, q: min(1, 190 / (m * V.D)), id: 'pal' + id, b: new Array((BEAT[k] || BEAT.gilt)[0]).fill(null), f: {}, next: 0 }; if (SETS.size > 14) SETS.delete(SETS.keys().next().value); SETS.set(id, s); return s;
   }
   const ready = (s, m) => { Q = { sh: '', body: s.body, rim: s.rim, rw: clamp(0.95 / m, 0.02, 0.1) }; X.scale(m, m); };
-  function bodyOf(s, i) { if (s.b[i]) return s.b[i]; if (made > 0) for (let j = 0; j < s.b.length; j++) if (s.b[j]) return s.b[j]; made++; const [w, u, d] = ROOM[s.k][s.form], m = s.m; return s.b[i] = sprite(s.id + 'b' + i, w * 2 * m, (u + d) * m, () => { X.translate(0, (u - d) / 2 * m); ready(s, m); BODY[s.k](s.form, i / s.b.length * TAU); }, s.q); }
+  function bodyOf(s, i) { if (s.b[i]) return s.b[i]; if (made > 0) for (let j = 0; j < s.b.length; j++) if (s.b[j]) return s.b[j]; made++; const [w, u, d] = (ROOM[s.k] || WIDE)[s.form], m = s.m; return s.b[i] = sprite(s.id + 'b' + i, w * 2 * m, (u + d) * m, () => { X.translate(0, (u - d) / 2 * m); ready(s, m); BODY[s.k](s.form, i / s.b.length * TAU); }, s.q); }
   function lookOf(s, look, gx, gy) { const id = look === 'blink' || look === 'happy' || s.k === 'dot' || s.k === 'gilt' ? look : look + gx + gy; if (s.f[id]) return s.f[id]; made++; const m = s.m; return s.f[id] = sprite(s.id + id, 1.7 * m, 1.5 * m, () => { ready(s, m); face_(s.k, s.form, look, gx, gy); }, s.q); }
 
   // ---------- how it lives ----------
@@ -262,7 +447,7 @@ const Pal = (() => {
   /** What it does when nothing happens: it breathes, it blinks, and now and then it is just itself. */
   function idle(k, t, run) {
     L.look = ''; L.x = L.y = L.a = 0; L.s = 0.014 * sin(t * (k === 'fire' ? 3.1 : k === 'stone' ? 1.1 : 1.7)); const b = (t * 0.27 + 0.4) % 1; if (b < 0.035 || (b > 0.06 && b < 0.085 && floor(t * 0.27) % 3 === 0)) L.look = 'blink'; if (run) return;
-    const n = NAP[k], u = (t + 3) % n - (n - 1.6); if (u < 0) return; const v = u / 1.6, e = sin(v * PI), h = abs(sin(v * TAU)) * (1 - v * 0.4);
+    const n = (NAP[k] || 9), u = (t + 3) % n - (n - 1.6); if (u < 0) return; const v = u / 1.6, e = sin(v * PI), h = abs(sin(v * TAU)) * (1 - v * 0.4);
     if (k === 'dot') { if (v < 0.72) { L.look = 'blink'; L.s = -0.07 * ease(v / 0.72); L.a = 0.09 * ease(v / 0.72); } else { L.look = 'wide'; L.y = -0.12 * sin((v - 0.72) / 0.28 * PI); } } // it nods off, and wakes with a start
     else if (k === 'fire') { L.look = 'happy'; L.y = -0.17 * h; L.s = (h - 0.45) * 0.12; L.a = 0.1 * sin(v * TAU); } // it cannot stand still
     else if (k === 'water') { L.look = 'blink'; L.a = 0.13 * sin(v * TAU) * e; L.x = 0.1 * sin(v * TAU); L.s = -0.04 * e; } // it lets itself sway
@@ -278,7 +463,7 @@ const Pal = (() => {
   function draw(k, x, y, r, o = {}) {
     const px = r * BALL; if (px < 0.5 || !SET[k]) return; const hit = o.mood === 'hit', win = o.mood === 'win', t = o.t || 0, body = o.body || WHITE, ground = o.on || SET[k].bg, bad = o.bad || INK, form = clamp(o.form | 0, 0, 3), act = hit ? 0 : clamp(+(o.act || 0), 0, 1), rim = o.shade ? '' : rimOf(k, form, body, ground, bad), still = o.exact || hit;
     if (clock !== t) { clock = t; made = 0; } X.save(); X.translate(x, y); X.scale(px, px);
-    if (hit) { const f = o.from === undefined ? UP : o.from, hr = o.hr || 0.66, d = (o.deep === undefined ? 0.67 : o.deep) + hr; Q = { t, sh: o.shade || '', body, rim, k, live: px * V.D, fine: clamp(px / 45, 1, 2), rw: clamp(0.95 / px, 0.02, 0.1), f, fx: cos(f), fy: sin(f), hr: hr + 0.02, hx: cos(f) * d, hy: sin(f) * d }; HIT[k](form); X.restore(); return; }
+    if (hit) { const f = o.from === undefined ? UP : o.from, hr = o.hr || 0.66, d = (o.deep === undefined ? 0.67 : o.deep) + hr; Q = { t, sh: o.shade || '', body, rim, k, live: px * V.D, fine: clamp(px / 45, 1, 2), rw: clamp(0.95 / px, 0.02, 0.1), f, fx: cos(f), fy: sin(f), hr: hr + 0.02, hx: cos(f) * d, hy: sin(f) * d }; (HIT[k] || HIT.dot)(form); X.restore(); return; }
     if (!o.run && !still) { const [z, d] = FIT[k][form]; X.translate(0, d); X.scale(z, z); }
     // where it bends: the ground under it, at y = 1
     const vs = o.vs || 0, sx = clamp(o.sx === undefined ? -cos(o.va || 0) * vs : o.sx, -1.2, 1.2), sy = clamp(o.sy === undefined ? -sin(o.va || 0) * vs : o.sy, -1.2, 1.2), wake = o.wake || 0; idle(k, t, o.run || win || act || wake > 0.3 || o.shade); let up = L.y, s = L.s, a = L.a;
@@ -287,15 +472,15 @@ const Pal = (() => {
     if (up || s || a || L.x) { X.translate(L.x, 1 + up); if (a) X.rotate(a); X.scale(1 - s, 1 + s); X.translate(0, -1); }
     if (act) { const z = 1 + act * (0.13 + 0.025 * sin(t * 17)); X.scale(z, z); }
     if (k === 'stone') { const q = o.roll === undefined ? cos(o.va || 0) * vs * 0.4 : o.roll; if (q) X.rotate(clamp(q, -0.7, 0.7)); }
-    else { const l = hypot(sx, sy); if (l > 0.01) { const [m, h] = MOVE[k], u = sx / l, v = sy / l, e = m * l, b = 1 - e * 0.45, c = e * 1.45, lift = 1 - h * 0.32 * sy; X.translate(0, 0.3); X.transform(b + c * u * u, c * u * v, c * u * v - h * sx, (b + c * v * v) * lift, 0, 0); X.translate(0, -0.3); } }
+    else { const l = hypot(sx, sy); if (l > 0.01) { const [m, h] = (MOVE[k] || MOVE.gilt), u = sx / l, v = sy / l, e = m * l, b = 1 - e * 0.45, c = e * 1.45, lift = 1 - h * 0.32 * sy; X.translate(0, 0.3); X.transform(b + c * u * u, c * u * v, c * u * v - h * sx, (b + c * v * v) * lift, 0, 0); X.translate(0, -0.3); } }
     if (o.run) { if (wake > 0.6) alert = 1; else if (wake < 0.35) alert = 0; }
-    const look = win ? 'happy' : LOOKS.includes(o.mood) ? o.mood : act > 0.2 ? 'fierce' : (o.run ? alert : wake > 0.6) && L.look !== 'blink' ? 'wide' : L.look || 'calm', F = FACE[k][form], lx = clamp(o.lx || 0, -1, 1), ly = clamp(o.ly || 0, -1, 1), fx = F[0] + lx * 0.2 + sx * 0.05, fy = F[1] + ly * 0.13 + sy * 0.04, [n, fps] = BEAT[k];
+    const look = win ? 'happy' : LOOKS.includes(o.mood) ? o.mood : act > 0.2 ? 'fierce' : (o.run ? alert : wake > 0.6) && L.look !== 'blink' ? 'wide' : L.look || 'calm', F = FACE[k][form], lx = clamp(o.lx || 0, -1, 1), ly = clamp(o.ly || 0, -1, 1), fx = F[0] + lx * 0.2 + sx * 0.05, fy = F[1] + ly * 0.13 + sy * 0.04, [n, fps] = (BEAT[k] || BEAT.gilt);
     if (!o.shade && (o.run || px < 34)) {
-      const S = setOf(k, form, rim, body, px), m = S.m, [, u, d] = ROOM[k][form], i = floor(t * fps * (1 + act * 0.5)) % n, B = bodyOf(S, i < 0 ? 0 : i), E = lookOf(S, look, lx > 0.4 ? 1 : lx < -0.4 ? -1 : 0, ly > 0.4 ? 1 : ly < -0.4 ? -1 : 0), w = B.w / m, h = B.h / m, w2 = E.w / m, h2 = E.h / m;
+      const S = setOf(k, form, rim, body, px), m = S.m, [, u, d] = (ROOM[k] || WIDE)[form], i = floor(t * fps * (1 + act * 0.5)) % n, B = bodyOf(S, i < 0 ? 0 : i), E = lookOf(S, look, lx > 0.4 ? 1 : lx < -0.4 ? -1 : 0, ly > 0.4 ? 1 : ly < -0.4 ? -1 : 0), w = B.w / m, h = B.h / m, w2 = E.w / m, h2 = E.h / m;
       X.drawImage(B.c, -w / 2, (d - u) / 2 - h / 2, w, h); X.drawImage(E.c, fx - w2 / 2, fy - h2 / 2, w2, h2);
       if (!made && S.next < n) { bodyOf(S, S.next++); } // the other frames are painted one by one, before they are needed
     } else {
-      Q = { sh: o.shade || '', body, rim, k, live: px * V.D, fine: clamp(px / 45, 1, 2), rw: clamp(0.95 / px, 0.02, 0.1) }; BODY[k](form, t * fps / n * TAU); X.translate(fx, fy); if (Q.sh) { Q.sh = mix(Q.sh, lum(Q.sh) > 0.6 ? INK : WHITE, 0.75); face_(k, form, 'calm', lx, ly); } else face_(k, form, look, lx, ly);
+      Q = { sh: o.shade || '', body, rim, k, live: px * V.D, fine: clamp(px / 45, 1, 2), rw: clamp(0.95 / px, 0.02, 0.1) }; BODY[k](form, t * fps / n * TAU); X.translate(fx, fy); if (o.flat) { X.restore(); return; } if (Q.sh) { Q.sh = mix(Q.sh, lum(Q.sh) > 0.6 ? INK : WHITE, 0.75); face_(k, form, 'calm', lx, ly); } else face_(k, form, look, lx, ly);
     }
     X.restore();
   }
