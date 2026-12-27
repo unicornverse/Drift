@@ -84,5 +84,12 @@ For tests: `window.__d` holds Game, UI, S, V, Snd, Uni. Setting `window.__shots 
 - **main.js:** `Game.hold`: the standstill of 0.24 s after a hit. `Game.hit` has `kind` and `maw`.
 - **Haptics.kt:** every feeling by name. A stronger one wins, small ones at most every 45 ms. The browser copy is `FEEL` in core.js.
 
+## Since 4.0 (this is right where older lines disagree)
+- **game.js:** `LEVELS`, `g.lvl`, `g.wave {n, i, rest, breath}`, `g.prog`. `MODES.heat` is [start, per level, per wave in a level]. Events `level{n,say}`, `levelUp{n}`. `PALS` has sixteen. Power states: `d.stun` (ice), `d.stuck` (slime), `g.shots` (slime, iron), `g.grove` (wood), `g.ghost` (scared), `g.half` (mercury), `g.ray` (diamond), `calmDown()` when a power ends. Events `laugh`, `bounce`, `shot`, `dash`. `d.swept`: sent away at the end of a level.
+- **core.js:** `points(n)` writes a score. `S.lvl` is the highest level per mode.
+- **universes.js:** `Uni.hud(g, L, st)` draws score, level and pips, after the camera so it never shakes.
+- **sound.js:** `Snd.tick` gets `level`, `rest`, `prog`: every level adds something to the music, a rest takes drums and bass away.
+- **screens.js:** all sixteen on one page without tiles. `Game.result` has `lvl` and `newLvl`.
+
 ## What is saved
 One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (total ever taken), use (times each orb was taken), fresh (a new orb not yet offered), mode, music, sound, buzz, scores (top 10 per mode, `{ s: score, d: date }`), taught, school (practice done), coins, pals (characters owned), pal (who you play as), up (three steps per character), gifts (not used yet), magnet (level 0 to 4), met (how often a helper was named). Every field is checked on load, so a damaged save cannot stop the game. Best scores from older versions (`drift.uni`, `drift.me`, `drift.best`) are brought over.

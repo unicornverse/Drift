@@ -99,7 +99,7 @@ const Game = {
       if (g.les) UI.lesson(g, dt, L);
       Uni.under(g, key, V.t, live); if (!over) { if (UI.screen !== 'pause') this.caption(L); for (const o of g.tools) Uni.tool(o, V.t); for (const o of g.orbs) Uni.orb(o, V.t); Uni.mate(g, V.t, live); } Uni.danger(g, key, V.t, L, null); if (!over || blow) { Uni.you(g, key, V.t, L, st); Uni.over(g, key, V.t, live); }
     }
-    X.restore(); if (g && !g.les && !over && UI.screen !== 'home') { const key = this.now(); Uni.hud(g, Uni.look(key), { pop: this.pop, dt: live, beat: this.beat }); } // the score, above everything, and it does not shake
+    X.restore(); if (g && !g.les && !over && UI.screen === 'play') { const key = this.now(); Uni.hud(g, Uni.look(key), { pop: this.pop, dt: live, beat: this.beat }); } // the score, above everything, and it does not shake
     if (cam) { const k = clamp((this.endT - 0.1) / 0.26, 0, 1); if (k > 0) { X.fillStyle = cam.bg; disc(cam.x, cam.y, far(cam.x, cam.y) * k * k); } } // the field goes, its colour stays
     UI.draw(dt);
   },
