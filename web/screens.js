@@ -475,9 +475,11 @@ const UI = (() => {
   /** A tap while a gift opens: first it opens at once, then the next one comes. */
   const hurry = () => { if (!un) return; if (un.t < OUT) un.t = OUT - 0.001; else if (un.t < HOLD && un.t > OUT + 0.12) un.t = HOLD; };
   const words = c => c.k === 'coins' ? '+' + c.n : c.k === 'heart' ? 'One more chance' : c.k === 'shield' ? 'Shield for the next run' : c.k === 'set' ? 'Full set' : FIND(c.id).name;
+  /** The large pictures of an opening are painted one a frame, before they are needed. */
+  const bigR = () => Math.min(V.W * 0.2, V.H * 0.12), ready_ = (...ids) => { over.made = over.made || {}; const id = ids.find(k => !over.made[k]); if (id) { over.made[id] = 1; Thing.warm(id, bigR()); } };
   /** The gifts stand in a row and wait. The first one cannot stand still. */
   function giftRow(L, t, come) {
-    const n = S.gifts; if (!n || !inn) return; const show = Math.min(4, n), U = L.U, r = 24 * U, g0 = GOAL(over.R) + 0.1; over.shift = calm ? 0 : Math.max(0, (over.shift || 0) - frameT * 5);
+    const n = S.gifts; if (!n || !inn) return; const show = Math.min(4, n), U = L.U, r = 24 * U, g0 = GOAL(over.R) + 0.1; over.shift = calm ? 0 : Math.max(0, (over.shift || 0) - frameT * 5); if (t > g0 - 0.2) ready_('gift', 'giftBody', 'giftLid', 'giftIn', 'heart');
     for (let i = show - 1; i >= 0; i--) { const p = giftAt(L, i, show), q = clamp((t - g0 - i * 0.11) / 0.42, 0, 1); if (q <= 0) continue; if (q >= 0.98 && !(over.hop > i)) { over.hop = i + 1; Snd.fx('giftHop', i + 1); buzz('giftHop'); }
       const hop = Math.abs(Math.sin(q * Math.PI * 1.5)) * (1 - q) * 90 * U, w = (V.t * 0.75 + i * 0.2) % 1, wait = i || calm || un || q < 1 ? 0 : w < 0.34 ? Math.sin(w / 0.34 * Math.PI) : 0, land = i || calm || q < 1 || w < 0.34 || w > 0.6 ? 0 : Math.exp(-(w - 0.34) * 22) * 0.7, x = lerp(V.W + 60 * U, p.x, calm ? 1 : q) + over.shift * 60 * U * (i ? 1 : 0.5), v = clamp(pr.gift ? pr.gift.v : 0, -0.3, 1) * (i ? 0.3 : 1);
       ground_(x, p.y + r, r * (1 - wait * 0.2), over.bg, 1); squash(x, p.y + r, v + land + (q >= 1 ? 0 : 0.2 * Math.cos(q * 20)), () => thing('gift', x, p.y - hop - wait * 13 * U, r, { still: 1 })); }
@@ -487,7 +489,7 @@ const UI = (() => {
   function opening(L) {
     const v = over.veil = clamp((over.veil || 0) + frameT * (un ? 6 : -4.5), 0, 1); if (v > 0) { X.save(); X.globalAlpha *= 0.97 * ease(v); X.fillStyle = tone(over.bg, 0.12); X.fillRect(0, 0, V.W, V.H); X.restore(); }
     for (const q of sent) { q.t += frameT; const k = clamp(q.t / AWAY, 0, 1), e = k * k * (3 - 2 * k), y = lerp(q.y, q.y1, e) - Math.sin(k * Math.PI) * 60 * L.U; X.save(); X.globalAlpha *= clamp((1 - k) * 6, 0, 1); inside(q.c, lerp(q.x, q.x1, e), y, lerp(q.r, q.r1, e), 1); X.restore(); if (k >= 1) { q.done = 1; arrived(q); } } if (sent.some(q => q.done)) sent = sent.filter(q => !q.done);
-    if (!un) return; const U = L.U, W = V.W, cx = W / 2, cy = V.H * 0.42, R = Math.min(W * 0.2, V.H * 0.12), t0 = un.t, c = un.c; un.t += frameT / (over.pace || 1); const t = un.t, ink = say3(tone(over.bg, 0.12)); if (inn) { hits = []; hit('skip', W / 2, V.H / 2, W, V.H, hurry, { quick: 1 }); }
+    if (!un) return; const U = L.U, W = V.W, cx = W / 2, cy = V.H * 0.42, R = bigR(), t0 = un.t, c = un.c; if (c.k === 'find' && t0 > 0.05) ready_(c.id); un.t += frameT / (over.pace || 1); const t = un.t, ink = say3(tone(over.bg, 0.12)); if (inn) { hits = []; hit('skip', W / 2, V.H / 2, W, V.H, hurry, { quick: 1 }); }
     const k = calm ? 1 : clamp(t / 0.24, 0, 1), up = k * k * (3 - 2 * k), w = clamp((t - 0.24) / (OUT - 0.24), 0, 1), o = clamp((t - OUT) / 0.3, 0, 1);
     if (t0 < OUT && t >= OUT) { if (c.k === 'set') { Snd.fx('set'); buzz('set'); } else { Snd.fx('giftOpen'); buzz('giftOpen'); if (c.k === 'find') { Snd.fx('treasure'); buzz('treasure'); } if (c.k === 'heart') { Snd.fx('heart'); buzz('heart'); } } }
     if (c.k !== 'set' && o <= 0) { const x = lerp(un.x, cx, up), y = lerp(un.y, cy, up) - Math.sin(up * Math.PI) * 50 * U, r = lerp(24 * U, R, up), g = w * w * 0.75 + (w > 0 && w < 1 ? Math.sin(t * 62) * 0.12 * w : 0); if (o <= 0) { ground_(cx, cy + R * 1.05, R * up, tone(over.bg, 0.12), up); X.save(); X.translate(x, y); X.rotate(w > 0 && w < 1 ? Math.sin(t * 44) * 0.07 * w : 0); X.translate(-x, -y); squash(x, y + r, g, () => thing('gift', x, y, r, { still: 1 })); X.restore(); } }
@@ -543,7 +545,7 @@ const UI = (() => {
       for (let i = 0; i < 24; i++) { const d = r + h * (best ? 0.9 : 0.5); hx = o.x - c * d; hy = o.y - q * d; const ty = hy - q * h * 5.2, tx = hx - c * h * 5.2; if (hy + h < zb && (ty < zb || tx < -20 || tx > W + 20 ? (q >= 0 || hy + (tx < 0 ? hx / Math.max(0.01, c) * -q : (W - hx) / Math.max(0.01, -c) * -q) + h * 0.3 < zb || ty < zb) : false)) break; h *= 0.93; }
       if (!best && side) { o.side = side; o.x = W / 2 + side * W * 0.05; o.y = clamp(top + zh * 0.64, top + r * 2.1, zb - r * dnK); h = r * 0.44; hx = o.x + side * r * 0.92; hy = o.y - r * 1.14; } // the wall lies on your head
       if (!best && K.k === 'blast') { h = Math.min(r * 1.12, (zb - top) * 0.3); for (let i = 0; i < 16; i++) { const d = r + h * 0.62; hx = o.x - c * d; hy = o.y - q * d; if (hy + h * 1.05 < zb) break; h *= 0.92; } }
-    if (!best && K.kind === 'king' && q > -0.3) { const r2 = Math.min(r, zh * 0.24); o.y = Math.min(Math.max(o.y, top + r2 * (1 + 1.75 * Math.max(0, q))), zb - r2 * dnK); o.R = r = r2; h = r2; hx = o.x - c * (r + h * 0.5); hy = o.y - q * (r + h * 0.5); } // the boss needs room above you
+    if (!best && K.kind === 'king' && q > -0.3) { const r2 = Math.min(r, zh * 0.225); o.y = Math.min(Math.max(o.y, top + r2 * (1 + 2.1 * Math.max(0, q))), zb - r2 * dnK * 0.85); o.R = r = r2; h = r2; hx = o.x - c * (r + h * 0.85); hy = o.y - q * (r + h * 0.95); } // the boss needs room above you
     if (!best && K.maw) { h = r * 0.62; hx = o.x; hy = o.y + r * 0.84; } // it has risen to your feet, and the score stands on it
       o.h = h; o.hx0 = hx; o.hy0 = hy; o.a = a; o.zb = zb;
     return over.L = o;
@@ -553,7 +555,7 @@ const UI = (() => {
   api.cam = t => { if (!over.R) opened(); if (!over.R) return null; const J = jump(overL(), t); return { ...J, px: over.K.px, py: over.K.py, bg: over.bg }; };
   function opened() { const R = Game.result, K = Game.hit; if (!R || !K) return; const g = ground(K.uni, K.col); over = { R, K: { ...K, best: R.isBest && K.was > 0 }, bg: g.bg, bad: g.bad, w: wish(R), n: 0, go: canGo(), gifts: S.gifts, extra: (R.sets || []).map(q => ({ k: 'set', set: q.set || q })), more: 0, moreN: 0, moreT: 9 }; un = null; sent = []; api.ground = g.bg; }
   /** Where you were struck: from which side, how large the thing is against you, and how deep it lies (1: at the skin). */
-  const struck = L => { const K = over.K; if (K.maw) return { from: Math.PI / 2, hr: 8, deep: 0.8 }; if (K.k === 'wall') return { from: -Math.PI / 2, hr: 8, deep: 0.74 }; if (K.k === 'blast') return { from: L.a + Math.PI, hr: L.h / L.R, deep: 1 - 0.38 * L.h / L.R }; return { from: L.a + Math.PI, hr: L.h / L.R, deep: 1 - 0.5 * L.h / L.R }; };
+  const struck = L => { const K = over.K; if (K.maw) return { from: Math.PI / 2, hr: 8, deep: 0.8 }; if (K.kind === 'king' && L.h > L.R * 0.9) return { from: L.a + Math.PI, hr: 0.66, deep: 0.67 }; if (K.k === 'wall') return { from: -Math.PI / 2, hr: 8, deep: 0.74 }; if (K.k === 'blast') return { from: L.a + Math.PI, hr: L.h / L.R, deep: 1 - 0.38 * L.h / L.R }; return { from: L.a + Math.PI, hr: L.h / L.R, deep: 1 - 0.5 * L.h / L.R }; };
   /** You, the thing that hit you, and the bands of a new best. go: 0..1 while the page is left. */
   function scene2(L, t, gone, blow) {
     const K = over.K, B = K.best && !blow, J = jump(L, t), W = V.W, band = i => COLS[(COLS.indexOf(K.col) + [2, 5, 3, 6][i]) % 7], land = t - LAND, w = calm || land < 0 || t > 5 ? 0 : 3.4 * Math.exp(-land * 11) * Math.cos(land * 27), f = J.f, out = gone * W * 1.3, r = J.r;
