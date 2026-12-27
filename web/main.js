@@ -38,7 +38,8 @@ const Game = {
     const pool = this.pool(), news = pool.length > had.length ? pool[pool.length - 1] : null; if (news) S.fresh = news; keep();
     // two near things: what your coins can buy next, and the next orb. ready: you can have it now
     const rows = [], nx = KEYS.find(k => ORBS[k].need > S.orbs), shop = this.shop(), b = shop.filter(q => q.of <= S.coins && q.t === 'pal').pop() || shop.find(q => q.of <= S.coins) || shop[0]; if (b) rows.push({ ...b, v: Math.min(S.coins, b.of), from: Math.min(purse, b.of), ready: S.coins >= b.of }); if (nx) rows.push({ t: 'orb', k: nx, v: S.orbs, of: ORBS[nx].need, from: S.orbs - g.taken });
-    this.result = { score, time: g.t, mode: S.mode, best: Math.max(best, score), isBest: score > best && score > 0, rank, news, orbs: g.taken, coins: g.coins, rows };
+    const top = S.lvl[S.mode] || 0; if (g.lvl > top) { S.lvl[S.mode] = g.lvl; keep(); }
+    this.result = { score, lvl: g.lvl, newLvl: g.lvl > top && top > 0, time: g.t, mode: S.mode, best: Math.max(best, score), isBest: score > best && score > 0, rank, news, orbs: g.taken, coins: g.coins, rows };
   },
   say(s, sub) { this.word = { s, sub, t: 0 }; },
 
@@ -51,11 +52,13 @@ const Game = {
       case 'maw': Snd.fx('maw', e.on); if (e.on) { this.shake = Math.max(this.shake, 0.5); buzz('maw'); } break; case 'arm': Snd.fx('arm', side(e)); break; case 'armUp': this.shake = Math.max(this.shake, 0.3); Snd.fx('armUp', side(e)); buzz('arm'); break;
       case 'zap': Snd.fx('zap', side(e)); buzz('tick'); break;
       case 'coin': this.pop = Math.min(1, this.pop + 0.2); Snd.fx('coin', e.n); if (e.n === 1) buzz('coin'); break;
-      case 'breath': if (!key && !g.les) { this.base = (this.base + 1) % COLS.length; this.flood(g.p.x, g.p.y, null); } break; // a wave is behind you: a new colour
+      case 'levelUp': this.pop = 1; this.punch = 1; Snd.fx('levelUp', e.n); buzz('levelUp'); this.say(`Level ${e.n} done`, ''); if (!key) { this.base = (this.base + 1) % COLS.length; this.flood(e.x, e.y, null, 1); } break; // every level has its own colour
+      case 'level': Snd.fx('level', e.n); buzz('level'); this.say(`Level ${e.n}`, e.say); break;
+      case 'laugh': this.shake = Math.max(this.shake, 0.2); Snd.fx('laugh'); buzz('laugh'); break; case 'bounce': Snd.fx('bounce', side(e)); buzz('bounce'); break; case 'shot': Snd.fx('shot', side(e)); buzz('shot'); break; case 'dash': Snd.fx('dash'); buzz('dash'); break;
       case 'tool': Snd.fx('offer'); break;
       case 'full': this.pop = 1; Snd.fx('ready', e.pal); buzz('ready'); break;
-      case 'power': this.pop = 1; this.punch = 1; this.shake = Math.max(this.shake, e.pal === 'stone' ? 0.8 : 0.35); this.slow = e.pal === 'stone' ? 0.1 : 0.05; Snd.fx('power', e.pal); buzz(e.pal); break;
-      case 'powerEnd': Snd.fx('orbEnd', 'slow'); break;
+      case 'power': this.pop = 1; this.punch = 1; this.shake = Math.max(this.shake, { stone: 0.8, angry: 0.9 }[e.pal] || 0.3); this.slow = e.pal === 'stone' || e.pal === 'angry' ? 0.1 : 0.05; Snd.fx('power', e.pal); buzz(e.pal); break;
+      case 'powerEnd': Snd.fx('powerEnd', e.pal); break;
       case 'got': this.pop = 1; this.punch = 0.6; Snd.fx(e.tool === 'shield' ? 'guard' : 'magnet'); buzz(e.tool === 'shield' ? 'shield' : 'boost'); if ((S.met[e.tool] || 0) < 3) { S.met[e.tool] = (S.met[e.tool] || 0) + 1; this.say(TOOLS[e.tool].name, ''); } break;
       case 'good': this.pop = 1; if (g.les.n !== 2) Snd.fx('pop', { how: 'gold', n: e.n }); buzz('chain'); break;
       case 'learned': Snd.fx('star', 5); buzz('big'); if (g.les.n !== 2) { this.base = (this.base + 1) % COLS.length; this.flood(e.x, e.y, null); } break;
@@ -79,7 +82,7 @@ const Game = {
     V.t += dt; this.no = Math.max(0, (this.no || 0) - dt); if (UI.screen === 'over') { if (this.hold > 0) this.hold -= dt; else this.endT += dt; } this.shake = Math.max(0, this.shake - dt * 2.6); this.pop = Math.max(0, this.pop - dt * 3.2); this.punch = Math.max(0, this.punch - dt * 3.5); this.born = Math.min(1, this.born + dt * 3.5); if (this.word && this.running) this.word.t += dt;
     if (this.running && this.g) { let d = dt; if (this.slow > 0) { this.slow -= dt; d *= 0.3; } const n = Math.ceil(d / 0.009); const left = Math.max(0, ...Object.values(this.g.on)); for (let i = 0; i < n && !this.g.over; i++) this.g.step(d / n); this.events(); const now = Math.max(0, ...Object.values(this.g.on)); if (now > 0 && now < 1.2 && Math.floor(left / 0.4) !== Math.floor(now / 0.4)) { Snd.fx('count', 1); buzz('tick'); } }
     const g = this.g, scene = UI.screen === 'play' && g ? 'play' : UI.screen === 'pause' ? 'pause' : UI.screen === 'over' ? 'over' : 'menu';
-    Snd.tick({ scene, heat: g ? clamp(g.t / 90, 0, 1) : 0, mult: g && g.wave ? clamp(1 + g.wave.n, 1, 9) : 1, uni: scene === 'play' || scene === 'pause' ? this.now() : null, breath: !!(g && g.wave && g.wave.breath), danger: g && scene === 'play' ? g.fear : 0 });
+    Snd.tick({ scene, heat: g ? clamp((g.lvl - 1 + g.prog) / 7, 0, 1) : 0, mult: g && g.wave ? clamp(1 + g.lvl, 1, 9) : 1, uni: scene === 'play' || scene === 'pause' ? this.now() : null, breath: !!(g && g.wave && g.wave.breath), rest: !!(g && g.wave && g.wave.rest), level: g ? g.lvl : 1, danger: g && scene === 'play' ? g.fear : 0 });
   },
 
   draw(dt) {
@@ -92,9 +95,9 @@ const Game = {
     if (blow && this.hold > 0.17) { X.fillStyle = WHITE; X.fillRect(-40, -40, V.W + 80, V.H + 80); X.fillStyle = Uni.look(this.uni).bg || this.col(); disc(this.hit.px, this.hit.py, 74); } // one white frame, black danger on it
     for (const w of this.wash) { if (this.running || !g || over) w.t += dt; const r = far(w.x, w.y) * ease(w.t / w.d); if (r <= 0) continue; X.save(); X.beginPath(); X.arc(w.x, w.y, r, 0, TAU); X.clip(); Uni.back(w.to, w.col, V.t, g); X.restore(); } while (this.wash.length && this.wash[0].t >= this.wash[0].d) this.settle(this.wash.shift());
     if (g && UI.screen !== 'home') {
-      const key = this.now(), L = Uni.look(key), s = String(Math.floor(g.score)), px = fit('0'.repeat(Math.max(2, s.length)), V.W * 0.34, V.W * 0.84) * (1 + this.pop * 0.05), st = { pop: this.pop, born: this.born, dt: live };
-      if (g.les) UI.lesson(g, dt, L); else if (!over || this.endT < 0.1) text(s, V.W / 2, V.H * 0.40, px, L.ink || WHITE, (this.beat ? 0.34 : 0.18) + this.pop * 0.08);
-      Uni.under(g, key, V.t, live); if (!over) { if (UI.screen !== 'pause') this.caption(L); for (const o of g.tools) Uni.tool(o, V.t); for (const o of g.orbs) Uni.orb(o, V.t); Uni.mate(g, V.t, live); } Uni.danger(g, key, V.t, L, null); if (!over || blow) { Uni.you(g, key, V.t, L, st); Uni.over(g, key, V.t, live); }
+      const key = this.now(), L = Uni.look(key), st = { pop: this.pop, born: this.born, dt: live, beat: this.beat };
+      if (g.les) UI.lesson(g, dt, L);
+      Uni.under(g, key, V.t, live); if (!over) { if (UI.screen !== 'pause') this.caption(L); for (const o of g.tools) Uni.tool(o, V.t); for (const o of g.orbs) Uni.orb(o, V.t); Uni.mate(g, V.t, live); } Uni.danger(g, key, V.t, L, null); if (!over || blow) { Uni.you(g, key, V.t, L, st); Uni.over(g, key, V.t, live); } if (!g.les && (!over || blow) && Uni.hud) Uni.hud(g, L, st); // the score, above everything
     }
     X.restore();
     if (cam) { const k = clamp((this.endT - 0.1) / 0.26, 0, 1); if (k > 0) { X.fillStyle = cam.bg; disc(cam.x, cam.y, far(cam.x, cam.y) * k * k); } } // the field goes, its colour stays
