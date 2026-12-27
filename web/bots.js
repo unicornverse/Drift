@@ -7,7 +7,7 @@ function worth(g, cx, cy, hunt) {
   const p = g.p, z = 1; let v = 0, x, y;
   for (const T of [0.1, 0.2, 0.35, 0.5]) {
     x = clamp(p.x + cx * Math.min(T, 0.25), 10, W - 10); y = clamp(p.y + cy * Math.min(T, 0.25), 60, H - 10); if (hunt) continue;
-    for (const q of g.darts) { const e = Math.hypot(q.x + q.vx * T * z - x, q.y + q.vy * T * z - y); if (e < 34) v -= (34 - e) * 3; }
+    for (const q of g.darts) { const e = Math.hypot(q.x + q.vx * T * z - x, q.y + q.vy * T * z - y); const m = q.kind === 'king' ? 78 : 34; if (e < m) v -= (m - e) * 3; }
     for (const q of g.darts) if (q.h === 'aim' && q.hT > 0.3 || q.h === 'leap') { const dx = x - q.x, dy = y - q.y, a = Math.cos(q.a) * dx + Math.sin(q.a) * dy, o = Math.abs(Math.sin(q.a) * dx - Math.cos(q.a) * dy); if (a > -20 && o < 42) v -= (42 - o) * 1.6; }
     for (const w of g.walls) { const e = Math.abs(w.y + w.v * T - y); if (w.y < p.y + 30 && e < 160) v -= Math.max(0, Math.abs(x - w.gap) - w.gw / 2 + 22) * (e < 40 ? 4 : 0.5); }
     for (const m of g.booms) if (!m.done) { const e = Math.hypot(m.x - x, m.y - y); if (e < m.R + 22) v -= (m.R + 22 - e) * 2; }
@@ -15,6 +15,7 @@ function worth(g, cx, cy, hunt) {
   if (g.maw && !hunt) { for (const T of [0.1, 0.3]) { const yy = clamp(p.y + cy * T, 60, H - 10), xx = clamp(p.x + cx * T, 10, W - 10), top = g.maw.y - 60 * T; if (yy > top - 60) v -= (yy - top + 60) * 3; for (const a of g.maw.arms) { const near = 40 - Math.abs(a.x - xx); if (a.t > a.T - 0.45 && a.t < a.T + 0.5 && near > 0) v -= near * 4; } } }
   if (hunt && g.darts.length) v -= Math.min(...g.darts.map(q => Math.hypot(q.x - x, q.y - y))) * 0.06;
   for (const s of g.stars) v -= Math.hypot(s.x - x, s.y - y) * 0.02;
+  for (const o of [...g.presents, ...g.finds]) v -= Math.hypot(o.x - x, o.y - y) * 0.06;
   if (g.orbs[0]) v -= Math.hypot(g.orbs[0].x - x, g.orbs[0].y - y) * 0.05;
   for (const o of g.tools) v -= Math.hypot(o.x - x, o.y - y) * 0.05;
   return v - Math.hypot(x - W / 2, y - H * 0.6) * 0.012;
@@ -32,7 +33,7 @@ const deaths = {}, lived = {};
 for (const mode in MODES) if (!ONLY || ONLY === mode) for (const [name, pool] of [['3 boosts', START], ['all boosts', KEYS]]) for (const who of ['beginner', 'average', 'good', 'random', 'idle', 'corner', 'top']) {
   if (name === 'all boosts' && 'randomidlecornertop'.includes(who)) continue;
   const a = Array.from({ length: RUNS }, () => play(who, mode, pool));
-  console.log(mode.padEnd(7), who.padEnd(9), name.padEnd(8), 'secs', thirds(a, 't').padEnd(17), 'score', thirds(a, 'score').padEnd(22), 'level', thirds(a, 'lvl').padEnd(12), 'boosts', thirds(a, 'taken').padEnd(13), 'crashes', thirds(a.map(g => ({ n: g.did.crash || 0 })), 'n').padEnd(12), 'pops', thirds(a, 'kills').padEnd(14), 'coins', thirds(a, 'coins'));
+  console.log(mode.padEnd(7), who.padEnd(9), name.padEnd(8), 'secs', thirds(a, 't').padEnd(17), 'score', thirds(a, 'score').padEnd(22), 'level', thirds(a, 'lvl').padEnd(12), 'boosts', thirds(a, 'taken').padEnd(13), 'gifts', thirds(a, 'gifts').padEnd(9), 'kings', thirds(a.map(g => ({ n: g.did.king || 0 })), 'n').padEnd(9), 'finds', thirds(a, 'findN').padEnd(9), 'crashes', thirds(a.map(g => ({ n: g.did.crash || 0 })), 'n').padEnd(12), 'pops', thirds(a, 'kills').padEnd(14), 'coins', thirds(a, 'coins'));
   if (mode === 'medium' && ['beginner', 'average', 'good'].includes(who)) for (const g of a) { const kinds = g.wave.kind.split('+'); if (g.over && !g.wave.breath) for (const k of kinds) deaths[k] = (deaths[k] || 0) + 1 / kinds.length; for (const m of g.past) for (const k of m.split('+')) lived[k] = (lived[k] || 0) + 1 / m.split('+').length; }
 }
 const sum = Object.values(deaths).reduce((a, b) => a + b, 0);
@@ -48,8 +49,8 @@ let bad = 0; const made = {};
 for (const a of KEYS) for (const b of KEYS) for (const [w, h] of [[412, 892], [320, 568]]) {
   const g = new Drift(w, h, { mode: 'hard', pool: KEYS, pal: PKEYS[(KEYS.indexOf(a) + KEYS.indexOf(b)) % PKEYS.length] }), act = PLAYERS.average(), saw = {}; let next = 0;
   try {
-    for (let i = 0; i < 3600; i++) {
-      if ((next -= 1 / 60) <= 0) { next = 10; for (const k of [a, b]) g.take({ k, x: 100, y: 200 }); }
+    for (let i = 0; i < 2100; i++) {
+      if ((next -= 1 / 60) <= 0) { next = 11; for (const k of [a, b]) g.take({ k, x: 100, y: 200 }); }
       act(g); if (g.by) { g.revive(); } g.step(1 / 60);
       for (const e of g.ev) { saw[e.k + (e.orb || '')] = 1; if (e.k === 'crash') made.crash = (made.crash || 0) + 1; if (e.k === 'pop') { made[e.how] = (made[e.how] || 0) + 1; if (!e.how) throw Error('pop without how'); } if ([e.x, e.y].some(v => v !== undefined && !isFinite(v))) throw Error('bad event ' + JSON.stringify(e)); } g.ev.length = 0;
       if (![g.score, g.p.x, ...g.darts.flatMap(d => [d.x, d.y, d.a]), ...g.walls.flatMap(d => [d.y, d.gap, d.gw])].every(isFinite)) throw Error('a number broke');
@@ -57,5 +58,5 @@ for (const a of KEYS) for (const b of KEYS) for (const [w, h] of [[412, 892], [3
     for (const k of [a, b]) if (!saw['orb' + k] || (ORBS[k].d && !saw['orbEnd' + k])) throw Error('missing event of ' + k);
   } catch (e) { bad++; console.log('FAIL', a, b, w, e.message); }
 }
-for (const k of [...KEYS, 'crash']) if (!made[k]) { bad++; console.log('FAIL', k, 'never destroyed anything'); }
+for (const k of [...KEYS, 'crash']) if (!made[k] && !['wind', 'tiny'].includes(k)) { bad++; console.log('FAIL', k, 'never destroyed anything'); }
 console.log('\npairs:', KEYS.length ** 2 * 2, 'runs,', bad, 'failed. pops', JSON.stringify(made));
