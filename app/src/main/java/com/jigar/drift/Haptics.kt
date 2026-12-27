@@ -92,7 +92,7 @@ class Haptics(context: Context) {
     private fun build(name: String, f: Feel): VibrationEffect {
         if (Build.VERSION.SDK_INT >= 30 && f.touches != null) compose(f.touches)?.let { return it }
         if (Build.VERSION.SDK_INT >= 29) when (name) {
-            "tick", "ui", "near" -> return VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
+            "tick", "ui", "near", "step", "shot" -> return VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
             "chain" -> return VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
         }
         return pattern(f.wave)
@@ -143,18 +143,43 @@ class Haptics(context: Context) {
             "leap" to Feel(1, intArrayOf(12, 60, 14, 170), listOf(Touch(PRIMITIVE_QUICK_RISE, 0.35f), Touch(PRIMITIVE_TICK, 0.8f))),
             "soft" to Feel(1, intArrayOf(22, 90, 14, 40), listOf(Touch(PRIMITIVE_LOW_TICK, 0.9f))),
             "chain" to Feel(1, intArrayOf(13, 150), listOf(Touch(PRIMITIVE_CLICK, 0.6f))),
+            // a step of an upgrade bar, a laugh, what danger does when it is yours, a jump away
+            "step" to Feel(0, intArrayOf(10, 110), listOf(Touch(PRIMITIVE_TICK, 0.7f))),
+            "shot" to Feel(0, intArrayOf(10, 120), listOf(Touch(PRIMITIVE_TICK, 0.75f))),
+            "laugh" to Feel(1, intArrayOf(9, 110, 50, 0, 9, 85, 50, 0, 8, 60), listOf(Touch(PRIMITIVE_TICK, 0.7f), Touch(PRIMITIVE_TICK, 0.55f, 55), Touch(PRIMITIVE_TICK, 0.4f, 55))),
+            "bounce" to Feel(1, intArrayOf(12, 170, 14, 50), listOf(Touch(PRIMITIVE_CLICK, 0.55f), Touch(PRIMITIVE_TICK, 0.3f, 20))),
+            "dash" to Feel(1, intArrayOf(14, 50, 12, 150, 40, 0, 8, 90), listOf(Touch(PRIMITIVE_QUICK_RISE, 0.4f), Touch(PRIMITIVE_TICK, 0.8f), Touch(PRIMITIVE_TICK, 0.45f, 45))),
+            "land" to Feel(1, intArrayOf(14, 140, 22, 60), listOf(Touch(PRIMITIVE_CLICK, 0.5f), Touch(PRIMITIVE_LOW_TICK, 0.6f, 15))),
             // two shadows smash: a round knock and the drop that jumps out of it
             "crash" to Feel(2, intArrayOf(20, 230, 14, 90, 26, 0, 8, 110), listOf(Touch(PRIMITIVE_CLICK, 0.9f), Touch(PRIMITIVE_LOW_TICK, 0.7f, 20), Touch(PRIMITIVE_TICK, 0.6f, 35))),
             "ready" to Feel(2, intArrayOf(8, 90, 65, 0, 11, 160), listOf(Touch(PRIMITIVE_TICK, 0.5f), Touch(PRIMITIVE_CLICK, 0.5f, 65))),
             "maw" to Feel(2, intArrayOf(90, 20, 90, 40, 100, 70, 90, 45, 90, 20), listOf(Touch(PRIMITIVE_SLOW_RISE, 0.45f), Touch(PRIMITIVE_THUD, 0.35f))),
+            // the next level: two calm steps. A level done: three soft taps that rise, and a round end
+            "level" to Feel(2, intArrayOf(16, 80, 100, 0, 22, 130), listOf(Touch(PRIMITIVE_LOW_TICK, 0.6f), Touch(PRIMITIVE_LOW_TICK, 1f, 100))),
+            "levelUp" to Feel(4, intArrayOf(10, 70, 105, 0, 12, 105, 105, 0, 14, 145, 219, 0, 34, 215, 40, 90, 50, 35), listOf(Touch(PRIMITIVE_TICK, 0.45f), Touch(PRIMITIVE_TICK, 0.65f, 105), Touch(PRIMITIVE_CLICK, 0.55f, 105), Touch(PRIMITIVE_CLICK, 0.9f, 219), Touch(PRIMITIVE_THUD, 0.45f, 15))),
+            "grow" to Feel(3, intArrayOf(60, 25, 60, 55, 60, 100, 40, 150, 30, 0, 26, 220, 40, 60), listOf(Touch(PRIMITIVE_SLOW_RISE, 0.55f), Touch(PRIMITIVE_CLICK, 0.85f), Touch(PRIMITIVE_THUD, 0.4f, 20))),
+            "buy" to Feel(3, intArrayOf(8, 90, 45, 0, 8, 110, 60, 0, 20, 200), listOf(Touch(PRIMITIVE_TICK, 0.5f), Touch(PRIMITIVE_TICK, 0.65f, 45), Touch(PRIMITIVE_CLICK, 0.8f, 60))),
             "boost" to Feel(3, intArrayOf(18, 60, 18, 130, 24, 230), listOf(Touch(PRIMITIVE_QUICK_RISE, 0.7f), Touch(PRIMITIVE_CLICK, 0.9f))),
             "shield" to Feel(3, intArrayOf(16, 180, 30, 80, 30, 35), listOf(Touch(PRIMITIVE_CLICK, 0.7f), Touch(PRIMITIVE_QUICK_FALL, 0.5f, 10))),
-            // the five powers: a pop, a crackle, a wave that comes and goes, two boulders, a handful of coins
+            // the first five powers: a pop, a crackle, a wave that comes and goes, two boulders, a handful of coins
             "dot" to Feel(3, intArrayOf(24, 240, 30, 0, 12, 110), listOf(Touch(PRIMITIVE_CLICK, 1f), Touch(PRIMITIVE_TICK, 0.6f, 40))),
             "fire" to Feel(3, intArrayOf(26, 230, 22, 0, 10, 170, 26, 0, 9, 120, 34, 0, 8, 80), listOf(Touch(PRIMITIVE_QUICK_RISE, 0.8f), Touch(PRIMITIVE_CLICK, 0.8f), Touch(PRIMITIVE_TICK, 0.7f, 28), Touch(PRIMITIVE_TICK, 0.45f, 38), Touch(PRIMITIVE_TICK, 0.25f, 52))),
             "water" to Feel(3, intArrayOf(40, 40, 40, 90, 50, 150, 50, 90, 60, 35), listOf(Touch(PRIMITIVE_SLOW_RISE, 0.4f), Touch(PRIMITIVE_QUICK_FALL, 0.6f))),
             "stone" to Feel(3, intArrayOf(38, 255, 60, 0, 34, 190, 40, 80, 40, 35), listOf(Touch(PRIMITIVE_CLICK, 1f), Touch(PRIMITIVE_THUD, 1f), Touch(PRIMITIVE_THUD, 0.5f, 50))),
             "gilt" to Feel(3, intArrayOf(7, 90, 32, 0, 7, 110, 32, 0, 8, 140, 32, 0, 8, 170, 36, 0, 16, 230), listOf(Touch(PRIMITIVE_TICK, 0.4f), Touch(PRIMITIVE_TICK, 0.55f, 34), Touch(PRIMITIVE_TICK, 0.7f, 34), Touch(PRIMITIVE_TICK, 0.85f, 34), Touch(PRIMITIVE_CLICK, 0.9f, 40))),
+            // the other eleven: frost that sets, jelly that stretches, a ring of knocks, a giggle, an anvil, a blow that builds up,
+            // hardly anything, a slow sinking, a shiver, two halves, six rays
+            "ice" to Feel(3, intArrayOf(20, 190, 24, 0, 7, 120, 20, 0, 7, 95, 26, 0, 6, 70, 34, 0, 6, 50), listOf(Touch(PRIMITIVE_CLICK, 0.8f), Touch(PRIMITIVE_TICK, 0.6f, 24), Touch(PRIMITIVE_TICK, 0.5f, 20), Touch(PRIMITIVE_TICK, 0.35f, 26), Touch(PRIMITIVE_TICK, 0.25f, 34))),
+            "slime" to Feel(3, intArrayOf(30, 150, 40, 60, 40, 30, 30, 90, 24, 150, 40, 40), listOf(Touch(PRIMITIVE_THUD, 0.6f), Touch(PRIMITIVE_QUICK_RISE, 0.5f, 20), Touch(PRIMITIVE_LOW_TICK, 0.8f))),
+            "wood" to Feel(3, intArrayOf(16, 200, 36, 0, 9, 100, 36, 0, 9, 115, 36, 0, 10, 130, 36, 0, 12, 150), listOf(Touch(PRIMITIVE_CLICK, 0.8f), Touch(PRIMITIVE_LOW_TICK, 0.5f, 36), Touch(PRIMITIVE_LOW_TICK, 0.6f, 36), Touch(PRIMITIVE_LOW_TICK, 0.75f, 36), Touch(PRIMITIVE_LOW_TICK, 0.9f, 36))),
+            "happy" to Feel(3, intArrayOf(10, 120, 50, 0, 10, 150, 50, 0, 10, 120, 50, 0, 16, 200), listOf(Touch(PRIMITIVE_TICK, 0.6f), Touch(PRIMITIVE_TICK, 0.8f, 52), Touch(PRIMITIVE_TICK, 0.6f, 52), Touch(PRIMITIVE_CLICK, 0.8f, 52))),
+            "iron" to Feel(3, intArrayOf(24, 255, 16, 120, 20, 0, 12, 140, 30, 70, 40, 35), listOf(Touch(PRIMITIVE_CLICK, 1f), Touch(PRIMITIVE_CLICK, 0.6f, 22), Touch(PRIMITIVE_QUICK_FALL, 0.5f))),
+            "angry" to Feel(3, intArrayOf(24, 60, 24, 110, 24, 170, 34, 255, 40, 140, 50, 70, 50, 30), listOf(Touch(PRIMITIVE_QUICK_RISE, 0.9f), Touch(PRIMITIVE_CLICK, 1f), Touch(PRIMITIVE_THUD, 0.8f, 10))),
+            "steam" to Feel(3, intArrayOf(40, 30, 50, 60, 60, 80, 60, 45, 60, 20), listOf(Touch(PRIMITIVE_SLOW_RISE, 0.3f), Touch(PRIMITIVE_QUICK_FALL, 0.3f))),
+            "sad" to Feel(3, intArrayOf(60, 120, 60, 85, 60, 60, 60, 40, 60, 20), listOf(Touch(PRIMITIVE_QUICK_FALL, 0.6f), Touch(PRIMITIVE_QUICK_FALL, 0.35f, 60))),
+            "scared" to Feel(3, intArrayOf(10, 150, 24, 0, 8, 80, 24, 0, 8, 100, 24, 0, 8, 80, 24, 0, 8, 60), listOf(Touch(PRIMITIVE_CLICK, 0.6f), Touch(PRIMITIVE_TICK, 0.4f, 24), Touch(PRIMITIVE_TICK, 0.5f, 24), Touch(PRIMITIVE_TICK, 0.4f, 24), Touch(PRIMITIVE_TICK, 0.3f, 24))),
+            "mercury" to Feel(3, intArrayOf(16, 190, 50, 0, 16, 190, 24, 70, 30, 30), listOf(Touch(PRIMITIVE_CLICK, 0.75f), Touch(PRIMITIVE_CLICK, 0.75f, 55), Touch(PRIMITIVE_LOW_TICK, 0.5f, 20))),
+            "diamond" to Feel(3, intArrayOf(18, 210, 30, 0, 7, 110, 30, 0, 7, 110, 30, 0, 7, 110, 30, 0, 7, 110, 30, 0, 7, 110), listOf(Touch(PRIMITIVE_CLICK, 0.85f), Touch(PRIMITIVE_TICK, 0.5f, 32), Touch(PRIMITIVE_TICK, 0.5f, 32), Touch(PRIMITIVE_TICK, 0.5f, 32), Touch(PRIMITIVE_TICK, 0.5f, 32), Touch(PRIMITIVE_TICK, 0.5f, 32))),
             "big" to Feel(3, intArrayOf(18, 120, 30, 0, 20, 170, 30, 0, 34, 240), listOf(Touch(PRIMITIVE_QUICK_RISE, 0.8f), Touch(PRIMITIVE_CLICK, 1f))),
             "best" to Feel(3, intArrayOf(12, 120, 80, 0, 14, 170, 80, 0, 30, 240, 40, 60), listOf(Touch(PRIMITIVE_CLICK, 0.5f), Touch(PRIMITIVE_CLICK, 0.7f, 80), Touch(PRIMITIVE_CLICK, 1f, 80), Touch(PRIMITIVE_QUICK_FALL, 0.5f))),
             "saved" to Feel(4, intArrayOf(32, 255, 36, 0, 40, 130, 40, 60), listOf(Touch(PRIMITIVE_CLICK, 1f), Touch(PRIMITIVE_THUD, 0.8f, 30))),
@@ -163,6 +188,6 @@ class Haptics(context: Context) {
         )
 
         /** Words of older versions. */
-        val OLD: Map<String, String> = mapOf("shell" to "shield", "burst" to "fire", "melt" to "water", "tie" to "gilt", "bite" to "crash", "tongue" to "lock", "ghost" to "tick")
+        val OLD: Map<String, String> = mapOf("shell" to "shield", "burst" to "fire", "melt" to "water", "tie" to "gilt", "gold" to "gilt", "bite" to "crash", "tongue" to "lock", "ghost" to "tick")
     }
 }
