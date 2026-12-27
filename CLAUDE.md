@@ -88,7 +88,7 @@ The owner changed to another Claude account. You continue from this point.
 - Mixed chapters with names, a faster start, hot streak, Bubbles, a real Hole, gifts one by one, the grid of three with the empty place, a new start screen, places as little worlds.
 
 **Settled, do not touch without being asked**
-- On the start screen: the big title, the round play, the Easy / Medium / Hard bar with the gear, the hill with boosts, characters and places. Nothing is shown while there is no score. Refused: a gold cup block, a winding road of levels, a big score above the modes, best and coins as a line under the title.
+- On the start screen: the big title, the round play, the Easy / Medium / Hard bar with the gear, the hill with boosts, characters and places. Nothing is shown while there is no score. Refused: a gold cup block, a winding road of levels, a big score above the modes, best and coins as a line under the title, coins anywhere on it (they are shown where you earn or spend them). The best score is on the flag a shadow drags.
 - No arrows and no dots on the page with all characters. The chosen character leaves an empty place.
 - Gifts never open by themselves.
 - Numbers have a comma, never a gap.

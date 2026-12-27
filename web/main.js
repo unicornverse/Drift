@@ -147,7 +147,7 @@ const Game = {
   },
 
   /** The name of a new universe, painted under all danger. */
-  caption(L) { if (!this.word) return; const w = this.word; const hold = w.long ? 3 : w.sub ? S.runs < 4 ? 2.1 : 1.35 : 0.95, a = clamp((hold - w.t) * 4, 0, 1), k = spring(w.t * 3.6), p = fit(w.s, V.W * 0.135, V.W * 0.74), y = Math.max(V.top + 112, V.H * 0.15) - (calm ? 0 : 26 * (1 - a) * (1 - a)); X.save(); X.translate(V.W / 2, y); X.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); text(w.s, 0, 0, p, L.ink || WHITE, a); X.restore(); if (w.sub) text(w.sub, V.W / 2, y + p * 0.5 + 22, fit(w.sub, 15, V.W - 40), L.ink || WHITE, a * ease(w.t * 4)); if (w.t > hold) { this.word = this.next || null; this.next = null; } },
+  caption(L) { if (this.word && Uni.words(this.word, L)) { this.word = this.next || null; this.next = null; } },
 
   /** A poster of the run for the share sheet. */
   share() {
