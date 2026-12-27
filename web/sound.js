@@ -87,6 +87,14 @@ const Snd = (() => {
     crunch: [0.2, 0, () => { const b = band(1.8), at = [0, 0.014, 0.031, 0.043, 0.062, 0.083, 0.1], fs = [1500, 2300, 1250, 1900, 1400, 2100, 1150]; return t => { let k = 0, f = 1500; for (let i = 0; i < 7; i++) if (t >= at[i]) { k = up(t - at[i], 0.0015) * exp(-(t - at[i]) / 0.007) * (1 - i * 0.12); f = fs[i]; } return b(nz(), f) * k; }; }],
     slurp: [0.24, 0, () => { const b = band(2.4), a = glide(t => 240 + 620 * Math.pow(t / 0.17, 2)); return t => (0.8 * b(nz(), 700 + 2500 * sm(t, 0, 0.16)) * (0.7 + 0.3 * sin(38 * t)) + 0.4 * a(t)) * up(t, 0.05) * (1 - sm(t, 0.13, 0.19)); }],
     burp: [0.32, 0, () => { const b = band(1.6), a = glide(t => 128 + 34 * sm(t, 0, 0.07) - 62 * sm(t, 0.1, 0.27)); return t => { const x = a(t); return b(Math.tanh(3 * x + x * x), 520 + 260 * sm(t, 0, 0.1) - 300 * sm(t, 0.14, 0.28), 'lo') * (0.66 + 0.34 * sin(31 * t)) * up(t, 0.02) * (1 - sm(t, 0.13, 0.28)); }; }],
+    // a soap bubble: it sings (a round tone that jumps up onto its note), its skin tears (two tiny wet snaps), and one heavy drop falls into water
+    blub: [0.26, 74, () => { const f = hz(74), a = glide(t => f * (0.6 + 0.4 * sm(t, 0, 0.04))), c = glide(t => 2 * f * (0.6 + 0.4 * sm(t, 0, 0.03))); return t => up(t, 0.005) * (a(t) + 0.22 * c(t) * exp(-t / 0.03)) * exp(-Math.max(0, t - 0.02) / 0.045); }],
+    snip: [0.13, 0, () => { const b = band(1.3), a = glide(t => 900 + 1300 * sm(t, 0.03, 0.06)); return t => 0.9 * b(nz(), 4200 - 22000 * Math.min(t, 0.1)) * up(t, 0.0012) * exp(-t / 0.008) + 0.34 * a(t) * up(t - 0.03, 0.003) * (t > 0.03 ? exp(-(t - 0.03) / 0.011) : 0); }],
+    plop: [0.5, 0, () => { const b = band(1), a = glide(t => 210 + 420 * sm(t, 0.03, 0.12)), c = glide(t => 620 + 700 * sm(t, 0.18, 0.23)); return t => Math.tanh(1.7 * a(t)) * up(t, 0.008) * exp(-Math.max(0, t - 0.05) / 0.045) + 0.4 * b(nz(), 900 + 1400 * exp(-t / 0.05)) * up(t - 0.012, 0.006) * exp(-t / 0.05) + 0.3 * c(t) * up(t - 0.18, 0.004) * (t > 0.18 ? exp(-(t - 0.18) / 0.022) : 0); }],
+    // something black goes past your ear: air that comes bright and leaves dark
+    pass: [0.3, 0, () => { const b = band(1.7), c = band(0.8); return t => c(b(nz(), 3300 - 2500 * sm(t, 0.03, 0.17)), 5200, 'lo') * up(t, 0.05) * exp(-Math.max(0, t - 0.05) / 0.045); }],
+    // near your best: a held breath of open fifths that beats slowly. It loops
+    held: [2, 0, () => { const T = table([0, 1, 0.35, 0.2, 0.08, 0.04]); return t => (T(220 * t) + 0.8 * T(220.5 * t) + 0.8 * T(330 * t) + 0.6 * T(331 * t) + 0.3 * T(441 * t)) * (0.78 + 0.22 * sin(4 * t)); }, { loop: 1 }],
     // the great shadow: a slow, very low choir under everything. It loops
     maw: [2, 0, () => { const T = table([0, 1, 0.8, 0.55, 0.4, 0.22, 0.14, 0.08]); return t => (T(55 * t) + T(55.5 * t) + 0.7 * T(82.5 * t)) * (0.8 + 0.2 * sin(1.5 * t)); }, { loop: 1 }],
     bubble: [0.8, 0, () => { let p = 0; return t => { const k = t / 0.8, w = (t * (6 + 7 * k)) % 1; p += (90 + 120 * k + 170 * w * w) / RATE; return Math.tanh(1.6 * sin(p)) * up(w, 0.12) * (1 - sm(w, 0.5, 0.98)) * Math.pow(k, 0.8) * (1 - sm(t, 0.7, 0.79)); }; }],
@@ -115,12 +123,12 @@ const Snd = (() => {
   }
   const pick = (set, midi) => { let b = set[0]; for (const n of set) if (Math.abs(DEF[n][1] - midi) < Math.abs(DEF[b][1] - midi)) b = n; return b; };
   const ask = (key, name, half) => { if (!baked.has(key) && !bank[name].loop && baked.size < 340) { baked.set(key, null); wish.push([key, name, half]); } };
-  const ORDER = ['tick', 'keys2', 'keys1', 'mal1', 'bell1', 'padG', 'padA', 'bass', 'whoosh', 'keys3', 'kick', 'hat', 'clap', 'shake', 'flick', 'splat', 'slam', 'mal2', 'bell2', 'peep', 'crouch', 'dash', 'sigh', 'heart', 'boom', 'tom', 'zap', 'ice', 'gulp', 'swell', 'open', 'slice', 'crack', 'blast', 'thud', 'fat', 'bubble', 'gush', 'maw', 'warm', ...Object.keys(CH).slice(2).map(k => 'pad' + k), 'knock', 'clang', 'goo', 'hiss', 'ha', 'drip', 'glass', 'growl', 'sob', 'shiver', 'nom', 'crunch', 'slurp', 'burp'];
+  const ORDER = ['tick', 'keys2', 'keys1', 'mal1', 'bell1', 'padG', 'padA', 'bass', 'whoosh', 'keys3', 'kick', 'hat', 'clap', 'shake', 'flick', 'splat', 'slam', 'blub', 'snip', 'pass', 'mal2', 'bell2', 'peep', 'crouch', 'dash', 'sigh', 'heart', 'boom', 'tom', 'zap', 'ice', 'gulp', 'swell', 'open', 'slice', 'crack', 'blast', 'thud', 'fat', 'bubble', 'gush', 'plop', 'maw', 'held', 'warm', ...Object.keys(CH).slice(2).map(k => 'pad' + k), 'knock', 'clang', 'goo', 'hiss', 'ha', 'drip', 'glass', 'growl', 'sob', 'shiver', 'nom', 'crunch', 'slurp', 'burp'];
   /* Every pitch the piece can use, asked for once all instruments are drawn. */
   function fill() { stock = true; const scale = m => [2, 4, 6, 7, 9, 11, 1].includes(m % 12), one = (n, m) => { const b = SETS[n] ? pick(SETS[n], m) : n; ask(b + '|' + (m - DEF[b][1]) * 2, b, (m - DEF[b][1]) * 2); };
-    for (const n of ORDER) if (!bank[n].loop && !/^(keys|mal|bell|bass|fat)/.test(n) && !(DEF[n][1] > 50 && n !== 'tick')) ask(n + '|0', n, 0); for (const n of ['hat', 'flick', 'splat', 'peep', 'zap']) for (const h of [-2, -1, 1, 2]) ask(n + '|' + h, n, h);
+    for (const n of ORDER) if (!bank[n].loop && !/^(keys|mal|bell|bass|fat)/.test(n) && !(DEF[n][1] > 50 && n !== 'tick' && n !== 'blub')) ask(n + '|0', n, 0); for (const n of ['hat', 'flick', 'splat', 'peep', 'zap']) for (const h of [-2, -1, 1, 2]) ask(n + '|' + h, n, h);
     for (let m = 28; m < 50; m++) if (Object.values(CH).some(c => { const l = c[0] < 33 ? c[0] + 12 : c[0]; return l === m; })) { one('bass', m); one('bass', m + 12); one('fat', m); }
-    for (let m = 60; m < 84; m++) if (scale(m)) { one('keys', m); one('mal', m + 5); } for (let m = 72; m < 96; m++) if (scale(m)) one('bell', m);
+    for (let m = 60; m < 84; m++) if (scale(m)) { one('keys', m); one('mal', m + 5); one('blub', m + 5); } for (let m = 72; m < 96; m++) if (scale(m)) one('bell', m);
     for (const m of [50, 57, 62, 66, 69, 71, 74, 76, 78, 81, 83]) one('warm', m); one('bell', 98); }
   /* Draws and bakes for about so many milliseconds. False when all is ready. */
   function work(ms) { const end = performance.now() + ms; do { if (!job) { const n = stock ? 0 : ORDER.find(n => !bank[n]); if (n) job = draw(n); else { if (!stock) fill(); const w = wish.shift(); if (!w) return false; job = bake(...w); } } if (job.next().done) job = null; } while (performance.now() < end); return true; }
@@ -164,8 +172,8 @@ const Snd = (() => {
   function quiet(v, t, rel) { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, rel); v.end = t + rel * 7; try { v.s.stop(v.end); } catch (e) {} }
 
   // ---------- writing the music ----------
-  let st = { scene: 'menu', heat: 0, mult: 1, uni: null, breath: false, danger: 0 }, scene = '', mood = 'play', lv = 0, playT = 0, begun = false, again = false, kingOn = false, kingOver = false, boss = -1, anew = false, swift = false, uni = null, next = 0, i = 0, pos = 0, bars = 0, e = 0, dg = 0, thin = false, back = false, fresh = true, pad = null, chords = [], cur = CH.G, slot = '', sec = 'A', vary = null, lastT = 0, padUni = null, L = {}, snaps = [], cutT = -9;
-  const UNI = { rush: 1, freeze: 1, big: 1, scare: 1, bolt: 1, decoy: 1, swing: 1, bombs: 1, hole: 1, wind: 1, crowd: 1, beam: 1 }, lull = () => scene === 'menu' || scene === 'over', half = () => lull() || mood === 'play' && uni === 'freeze';
+  let st = { scene: 'menu', heat: 0, mult: 1, uni: null, breath: false, danger: 0 }, scene = '', mood = 'play', lv = 0, playT = 0, begun = false, again = false, kingOn = false, kingOver = false, boss = -1, anew = false, swift = false, uni = null, next = 0, i = 0, pos = 0, bars = 0, e = 0, dg = 0, thin = false, back = false, fresh = true, pad = null, chords = [], cur = CH.G, slot = '', sec = 'A', vary = null, lastT = 0, padUni = null, L = {}, snaps = [], cutT = -9, hd = 0, dbl = false, closeAt = 0, closed = false, held = null;
+  const UNI = { rush: 1, freeze: 1, big: 1, scare: 1, bolt: 1, decoy: 1, swing: 1, bombs: 1, hole: 1, wind: 1, crowd: 1, beam: 1 }, lull = () => scene === 'menu' || scene === 'over', half = lull;
   /* Where in a run: warm (before the first level, nearly only pads), rest (after a level, a slow song) or play. */
   const moodNow = () => { const l = st.level, w = st.warm !== undefined ? st.warm : l === 0 || l === 1 && !begun && (playT < 8 || st.rest); return w ? 'warm' : st.rest ? 'rest' : 'play'; };
   const HEAT = [0.9, 2.7, 4, 5.2, 6.4, 7.5, 8.4, 9.2, 10]; // what each level adds: drums and plucks. Clap and shaker. Runs. A second melody. A busier beat. Bells. Then echoes, and the melody doubled
@@ -183,30 +191,31 @@ const Snd = (() => {
       else if (mood === 'warm') L.pad = 0.2, L.pluck = 0.15, L.bass = L.mel = L.bell = 0, f = 1900 + 380 * Math.min(8, playT), send = 0.42, echo = 0.1, vol = 0.76;
       else if (thin) L.pad *= 1.5, L.pluck *= 1.1, L.bass *= 0.85, send = 0.4, echo = 0.11, f += 2000, vol *= 0.86;
       if (u === 'rush') f = 13000, L.pad *= 0.7, L.arp = 0.2, L.bell = 0.11, L.hat = 0.2, L.clap = 0.26, L.bass *= 1.05;
-      if (u === 'freeze') f = 12000, L.pad *= 0.8, L.bass = 0.17, L.pluck = 0, L.arp = 0, L.mel = 0, L.bell = 0.34, send = 0.55, echo = 0.2;
+      if (u === 'freeze') f = 9000, L.pad *= 0.75, L.kick = 0.2, L.clap = 0, L.hat = 0.1, L.bass = 0.22, L.pluck = 0, L.arp = 0.34, L.mel = 0, L.bell = 0.1, send = 0.26, echo = 0.13;
       if (u === 'big') f = 3600, L.kick = 0.34, L.bass = 0.2, L.pad *= 1.1, L.clap = 0.3, L.arp *= 0.5, L.hat *= 0.7;
       if (u === 'scare') f = 7000, L.pad *= 0.6, L.arp = 0.5, L.pluck = 0, L.mel = 0, L.bass *= 1.3, L.clap = 0, send = 0.16;
       if (u === 'bolt') f = 5200, L.pad *= 1.5, L.arp = 0.15, L.bass *= 0.95, L.mel = 0, L.hat = 0.15, L.clap = 0.26, send = 0.3;
       if (u === 'decoy') L.arp = 0.2, L.pluck *= 0.8, echo = 0.16, f = 8000;
       if (u === 'swing') L.arp = 0.34, L.pluck *= 0.4, L.bass *= 1.2, L.kick *= 1.1, L.mel = 0, f = 6200, echo = 0.1;
       if (u === 'bombs') L.pad *= 0.8, L.arp = 0.3, L.pluck = 0, L.mel = 0, L.clap *= 0.6, f = 4600, send = 0.14;
-      if (u === 'hole') f = 2100, L.pad *= 1.5, L.pluck = 0.22, L.arp = 0, L.mel = 0, L.hat *= 0.4, L.clap *= 0.5, send = 0.45, echo = 0.2;
+      if (u === 'hole') f = 2300, L.pad *= 1.5, L.pluck = 0.3, L.arp = 0, L.mel = 0, L.hat *= 0.4, L.clap *= 0.5, send = 0.45, echo = 0.2;
       if (u === 'wind') f = 13000, L.pad *= 1.5, L.kick *= 0.75, L.bass *= 0.8, L.arp = 0, L.hat = 0.2, L.clap *= 0.4, L.fill = 0.5, send = 0.42, echo = 0.13;
       if (u === 'crowd') L.arp = 0.3, L.pluck *= 0.6, L.pad *= 0.75, L.mel = 0, L.clap = 0.24, f = 7000, send = 0.14;
       if (u === 'beam') f = 14000, L.kick *= 0.9, L.pad *= 1.8, L.pluck = 0, L.arp = 0, L.mel = 0, L.clap *= 0.5, L.bell = 0.24, L.hat = 0.1, send = 0.4, echo = 0.12;
       if (!u && st.place && st.place !== 'field') { const q = st.place; if (q === 'sea') f *= 0.6, echo += 0.05, send += 0.1, L.hat *= 0.6; else if (q === 'storm') L.kick *= 1.1, L.hat *= 1.4, L.bell = 0, send += 0.08; else if (q === 'lava') f *= 0.7, L.bass *= 1.3, L.bell = 0, L.pad *= 0.8; else f *= 1.5, L.pad *= 1.3, L.bell = Math.max(L.bell, 0.12), echo += 0.08, send += 0.12; } // every place has its own air
       if (boss >= 0 && mood === 'play' && !thin) L.kick *= 0.8, L.bass *= 0.5, L.pluck *= 0.6, L.mel = 0, L.bell = 0, L.pad *= 1.1, f = Math.max(3000, f * 0.7);
+      if (dbl) f = Math.max(f, 6000) * 1.6, L.pad *= 1.3, L.pluck *= 0.6, L.arp = Math.max(L.arp, 0.2), L.mel *= 0.5, vol *= 1.06; else f *= 1 + 0.45 * hd; // the streak opens the light little by little, the double opens it wide
       if (p) f = 480, vol *= 0.6; }
     const d = scene === 'play' ? dg : 0, q = scene === 'over' ? 0.06 : u !== padUni ? 0.1 : 0.2; padUni = u; if (!u) f *= 1 - 0.22 * d; // they are close: the light goes down a little
     to(B.lp.frequency, f, q); to(B.hat.gain, p ? 0 : 1, 0.06); to(B.tense.gain, d, 0.12); const m = S.music ? vol : 0, s = S.sound ? 1 : 0; to(B.vol.gain, m, 0.09); to(B.send.gain, send * m, 0.3); to(B.echo.gain, echo * m, 0.2);
-    to(B.fxV.gain, 0.55 * s, 0.04); to(B.dry.gain, 0.5 * s, 0.04); if (maw) to(maw.g.gain, s * (scene === 'play' ? 0.3 : 0.03), scene === 'play' ? 0.8 : 0.15); }
+    to(B.fxV.gain, 0.55 * s, 0.04); to(B.dry.gain, 0.5 * s, 0.04); if (held) { const run = scene === 'play', q = ac.currentTime - closeAt; to(held.g.gain, s * (run ? (0.03 + 0.09 * (1 - Math.exp(-q / 9))) * (mood === 'play' ? 1 : 0.55) : 0), run ? 0.5 : 0.1); } if (maw) to(maw.g.gain, s * (scene === 'play' ? 0.3 : 0.03), scene === 'play' ? 0.8 : 0.15); }
 
   function chordAt(t) { while (chords.length > 1 && chords[1].t <= t) chords.shift(); return chords.length ? chords[0].c : cur; }
   function bar(t) {
     const k = Math.floor(pos), cyc = Math.floor(k / 32), in8 = k % 8; sec = scene === 'over' ? 'over' : mood !== 'play' ? mood : boss >= 0 ? 'king' : scene === 'menu' ? 'ACAC'[(k >> 3) % 4] : FORM[cyc % 4][(k >> 3) % 4];
     const name = SEC[sec][(k >> 3) & 1][in8], id = k + sec; cur = CH[name];
     if (id !== slot || fresh || !pad || pad.end < t) { // a new chord: the old one goes under it
-      const soft = lull() || mood !== 'play' || uni === 'freeze'; if (pad) quiet(pad, t, soft && !swift ? 0.4 : 0.12); swift = false; pad = M('pad' + name, B.pump, t, 0, L.pad * 1.7, { atk: soft ? 0.34 : 0.11, dur: (half() ? 2 : 1) * 16 * STEP + 0.4, rel: 0.12 }); if (pad) pad.rank = 3;
+      const soft = lull() || mood !== 'play'; if (pad) quiet(pad, t, soft && !swift ? 0.4 : 0.12); swift = false; pad = M('pad' + name, B.pump, t, 0, L.pad * 1.7, { atk: soft ? 0.34 : 0.11, dur: (half() ? 2 : 1) * 16 * STEP + 0.4, rel: 0.12 }); if (pad) pad.rank = 3;
       chords.push({ t, c: cur }); if (chords.length > 6) chords.shift(); slot = id; fresh = !pad; }
     if (!vary || in8 % 4 === 0 || !(sec in vary)) vary = { [sec]: 1, bass: any(BASS), pluck: any(PLUCK), arp: any(ARP), oct: chance(0.25), tune: any(TUNE[sec] || TUNE.A), rest: chance(0.3), ghost: any([14, 15, 7, 11]) };
     pos += half() ? 0.5 : 1; bars++; }
@@ -214,12 +223,13 @@ const Snd = (() => {
   /** Writes one sixteenth. */
   function step(t0) {
     if (i === 0) bar(t0);
-    const u = lull() || mood !== 'play' ? null : uni, t = t0 + (i % 2 ? STEP * 0.09 : 0), v = 0.86 + rnd() * 0.14, k = Math.floor(pos - (half() ? 0.5 : 1)), c = cur, low = c[0] < 33 ? c[0] + 12 : c[0], drums = !lull() && !thin && u !== 'freeze';
+    const u = lull() || mood !== 'play' ? null : uni, t = t0 + (i % 2 ? STEP * 0.09 : 0), v = 0.86 + rnd() * 0.14, k = Math.floor(pos - (half() ? 0.5 : 1)), c = cur, low = c[0] < 33 ? c[0] + 12 : c[0], drums = !lull() && !thin && !dbl;
     if (lull()) { // sparse: a bass note, a slow falling or rising figure, much air
       if (i === 0 && bars % 2) M('bass', B.lp, t, low, L.bass * 0.7, { dur: 1.1, rel: 0.2 });
       const m = scene === 'menu', at = m ? (bars % 2 ? { 4: 1, 10: 3 } : { 0: 4, 6: 2, 12: 5 }) : (bars % 2 ? { 0: 5, 6: 4, 12: 2 } : { 4: 3 }); if (i in at && (chance(0.8) || i === 0)) M('keys', B.lp, t + rnd() * 0.012, ladder(c, at[i] + (chance(0.25) ? 1 : 0), m ? 62 : 60), L.pluck * (0.42 + 0.16 * rnd()));
       if (m && i === 8 && chance(0.35)) M('bell', B.lp, t, ladder(c, 5 + Math.floor(rnd() * 3), 72), L.bell * 0.4); return; }
 
+    if (dbl && !lull()) groove(t, c, low, v, u); if (closeAt && scene === 'play') { const q = 1 - Math.exp(-(t - closeAt) / 9); if (i % (q > 0.45 ? 2 : 4) === 0) M('mal', i & 2 ? B.aR : B.aL, t, near(69 + Math.round(q * 9) + (i % 8 === 4 ? 2 : 0), c[2]), (0.1 + 0.08 * q) * (i % 4 ? 0.7 : 1), { low: 1 }); } // near your best: one note knocks, higher and faster
     if (mood !== 'play') { // air. In the rest a slow song, one hand low under it. Before the first level only a few drops
       if (mood === 'warm') { if (i === (k & 1 ? 4 : 8)) M('keys', B.lp, t, ladder(c, k & 1 ? 1 : 3, 62), L.pluck * 0.5 * v); return; }
       if (i === 0 && k % 4 || i === 8) M('keys', B.lp, t, ladder(c, i ? 2 : 0, 50), L.pluck * 0.6 * v);
@@ -227,16 +237,21 @@ const Snd = (() => {
 
     if (drums) {
       const big = u === 'big', sly = u === 'scare';
-      if (big ? i === 0 || i === 8 || i === 6 && k % 2 : sly || u === 'hole' || u === 'wind' || lv && e < 1.6 && boss < 0 ? i === 0 || i === 8 : i % 4 === 0) { M(big ? 'thud' : 'kick', B.lp, t, 0, L.kick * (i === 0 ? 0.95 : 0.85) * (big && i === 6 ? 0.6 : 1)); dip(t, big ? 0.55 : 0.72); }
+      if (big ? i === 0 || i === 8 || i === 6 && k % 2 : sly || u === 'freeze' || u === 'hole' || u === 'wind' || lv && e < 1.6 && boss < 0 ? i === 0 || i === 8 : i % 4 === 0) { M(big ? 'thud' : 'kick', B.lp, t, 0, L.kick * (i === 0 ? 0.95 : 0.85) * (big && i === 6 ? 0.6 : 1)); dip(t, big ? 0.55 : 0.72); }
       else if (e > 5 && i === vary.ghost && !u && k % 2) M('kick', B.lp, t, 0, L.kick * 0.35, { low: 1 });
       if ((big ? i === 8 : i === 4 || i === 12) && L.clap > 0.01) M('clap', B.lp, t, 0, L.clap * 0.8 * v, { rate: big ? 0.75 : 1 });
       if (i % 4 === 2) M(e > 6 && !u && i === 10 ? 'open' : 'hat', B.hats, t, 0, L.hat * 0.8 * v, { low: 1, rate: 0.97 + rnd() * 0.06 });
-      else if ((e > 2.8 || u === 'rush' || u === 'wind') && !big && u !== 'hole' && u !== 'beam' && (u !== 'bolt' || i % 2)) M('shake', B.hats, t, 0, L.hat * (i % 2 ? 0.4 : 0.6) * v, { low: 1 });
+      else if ((e > 2.8 || u === 'rush' || u === 'wind') && !big && u !== 'freeze' && u !== 'hole' && u !== 'beam' && (u !== 'bolt' || i % 2)) M('shake', B.hats, t, 0, L.hat * (i % 2 ? 0.4 : 0.6) * v, { low: 1 });
       if (k % 8 === 7 && i >= 13 && e > 2) M('tom', B.lp, t, 57 - (i - 13) * 3, L.fill * (0.16 + (i - 13) * 0.035), { low: 1 });
-    } else if (thin && !st.breath && u !== 'freeze' && i >= 8) { back = true; if (i % 2 === 0 || i > 12) M('tom', B.lp, t, 45 + (i - 8) * 1.5, L.fill * (0.11 + (i - 8) * 0.02)); if (i > 13) M('clap', B.lp, t, 0, L.fill * (0.08 + (i - 14) * 0.04)); }
+    } else if (thin && !st.breath && !dbl && i >= 8) { back = true; if (i % 2 === 0 || i > 12) M('tom', B.lp, t, 45 + (i - 8) * 1.5, L.fill * (0.11 + (i - 8) * 0.02)); if (i > 13) M('clap', B.lp, t, 0, L.fill * (0.08 + (i - 14) * 0.04)); }
 
     // they are close: a heart under the music, slow at first, then on every beat, and the bass begins to run. Its fader follows the danger at once
     if (scene === 'play' && dg > 0.08 && !thin) { const q = dg > 0.62 ? 4 : 8; if (i % q === 0 || i % q === 2) M('heart', B.tense, t, 0, i % q ? 0.3 : 0.44); if (!u && dg > 0.35 && i % 4 === 2) M('bass', B.tense, t, low, 0.17, { dur: 0.09, rel: 0.02, low: 1 }); }
+
+    // the hot streak: one layer after another, always in the same order, so the body learns it. A shuffle, a drum between the beats, the bass runs, a figure that climbs through the bar, a roll into the next one
+    if (hd > 0.08 && !dbl && !thin && scene === 'play') { const h = hd; if (i % 2) M('shake', B.hats, t, 0, 0.24 * sm(h, 0.02, 0.4) * (i % 4 === 3 ? 1 : 0.7), { low: 1, rate: 1.12 });
+      if (h > 0.22 && [3, 6, 11, 14].includes(i)) M('tom', B.lp, t, i > 8 ? 47 : 45, 0.27 * sm(h, 0.18, 0.6), { low: 1 }); if (h > 0.5 && i % 4 === 2 && boss < 0) M('bass', B.lp, t, low + 12, 0.2 * sm(h, 0.45, 0.75), { dur: 0.1, rel: 0.02, low: 1 });
+      if (h > 0.7 && i % 2 === 0) M('mal', i & 2 ? B.aR : B.aL, t, ladder(c, (i >> 1) + (k & 1), 62), 0.26 * sm(h, 0.64, 0.95) * (0.6 + i / 40), { low: 1 }); if (h > 0.85 && i > 11) M('clap', B.lp, t, 0, 0.05 + (i - 12) * 0.03, { low: 1, rate: 1.2 }); }
 
     // the king is here: heavy steps, a low engine, and the more he is hurt the faster it runs
     const reign = boss >= 0 && !thin; if (reign) {
@@ -246,17 +261,17 @@ const Snd = (() => {
       if (boss > 0.7 && i % 2 === 0) M('mal', i & 2 ? B.aR : B.aL, t, ladder(c, i & 2 ? 1 : 0, 62), 0.1, { low: 1 }); }
 
     // bass
-    const long = thin || u === 'freeze', B0 = u === 'big' ? [0, 6, 8, 14] : u === 'rush' ? [0, 2, 6, 8, 10, 14] : u === 'bolt' ? [0, 2, 4, 6, 8, 10, 12, 14] : u === 'scare' ? [0, 4, 8, 12] : u === 'bombs' ? [0, 4, 6, 12] : u === 'hole' ? [0] : u === 'crowd' ? [0, 4, 8, 12] : vary.bass, at = B0.indexOf(i);
-    if (!reign && (long ? i === 0 && (!half() || bars % 2) : at >= 0)) { const m = u === 'big' ? (i === 14 ? low + 7 : low) : u === 'rush' ? low + (i % 4 ? 12 : 0) : u === 'scare' ? near(low + [0, 4, 7, 9][at], c[2].concat(low % 12)) : u === 'bolt' ? low + (i === 14 ? 7 : 0) : !u && !long && i && at === 3 ? low + 12 : i === 10 && vary.oct ? low + 7 : low;
-      M(u === 'big' ? 'fat' : 'bass', B.lp, t, m, L.bass * (i === 0 ? 0.95 : 0.74) * v, { dur: long || u === 'hole' ? 1.0 : u === 'big' ? 0.3 : u === 'bolt' || u === 'scare' || u === 'bombs' || u === 'crowd' ? 0.09 : i === 0 ? 0.28 : 0.18, rel: long ? 0.2 : 0.04 }); if (u === 'bolt') dip(t, 0.35); }
+    const long = thin, B0 = u === 'freeze' ? [0, 6, 8, 14] : u === 'big' ? [0, 6, 8, 14] : u === 'rush' ? [0, 2, 6, 8, 10, 14] : u === 'bolt' ? [0, 2, 4, 6, 8, 10, 12, 14] : u === 'scare' ? [0, 4, 8, 12] : u === 'bombs' ? [0, 4, 6, 12] : u === 'hole' ? [0] : u === 'crowd' ? [0, 4, 8, 12] : vary.bass, at = B0.indexOf(i);
+    if (!reign && !(dbl && !u) && (long ? i === 0 && (!half() || bars % 2) : at >= 0)) { const m = u === 'big' ? (i === 14 ? low + 7 : low) : u === 'rush' ? low + (i % 4 ? 12 : 0) : u === 'scare' ? near(low + [0, 4, 7, 9][at], c[2].concat(low % 12)) : u === 'bolt' ? low + (i === 14 ? 7 : 0) : !u && !long && i && at === 3 ? low + 12 : i === 10 && vary.oct ? low + 7 : low;
+      M(u === 'big' ? 'fat' : 'bass', B.lp, t, m, L.bass * (i === 0 ? 0.95 : 0.74) * v, { dur: long || u === 'hole' ? 1.0 : u === 'big' ? 0.3 : u === 'bolt' || u === 'scare' || u === 'bombs' || u === 'crowd' || u === 'freeze' ? 0.09 : i === 0 ? 0.28 : 0.18, rel: long ? 0.2 : 0.04 }); if (u === 'bolt') dip(t, 0.35); }
 
     // plucks: the hook that is always there
     if (L.pluck > 0) { const P2 = thin ? [0, 6, 12] : vary.pluck; if (P2.includes(i)) M('keys', B.lp, t, ladder(c, P2.indexOf(i) + (k % 4 === 3 ? 2 : 1) + (vary.oct && i > 8 ? 2 : 0), 60), L.pluck * 0.5 * v); if (lv > 6 && !thin && !u && i % 4 === 1 && P2.includes(i - 1)) M('mal', B.aR, t, ladder(c, P2.indexOf(i - 1) + 5, 60), L.pluck * 0.22 * v, { low: 1 }); }
 
-    // the six newer boosts. swing: a low note swings from side to side. bombs: a clock. hole: a figure that sinks. wind: long gusts. crowd: many small feet. beam: a chord of light that climbs
+    // the six newer boosts. swing: a low note swings from side to side. bombs: a clock. hole: a figure that turns round and round and sinks, and at the end of the bar something swallows. wind: long gusts. crowd: many small feet. beam: a chord of light that climbs
     if (u === 'swing') { if (i % 4 === 0) { const q = i / 4; M('mal', q & 1 ? B.aR : B.aL, t, ladder(c, [0, 3, 1, 4][q], 50), L.arp * 0.7 * v, { low: 1 }); if (q & 1) M('whoosh', q > 1 ? B.aR : B.aL, t, 0, 0.05, { rate: 1.5, low: 1 }); } }
     else if (u === 'bombs') { if (i % 4 === 2 || i % 4 === 0) M('knock', i & 2 ? B.aR : B.aL, t, ladder(c, i & 2 ? 3 : 1, 67), L.arp * (i & 2 ? 0.34 : 0.5) * v, { low: 1 }); if (i === 14 && k & 1) M('tom', B.lp, t, 47, 0.12, { low: 1 }); }
-    else if (u === 'hole') { const q = [0, 3, 6, 9, 12].indexOf(i); if (q >= 0) M('keys', q & 1 ? B.aR : B.aL, t, ladder(c, 5 - q, 57), L.pluck * (0.6 - q * 0.07) * v, { low: q > 0 }); }
+    else if (u === 'hole') { const q = [0, 2, 5, 7, 10, 12].indexOf(i); if (q >= 0) M('keys', q & 1 ? B.aR : B.aL, t, ladder(c, 6 - q - (k & 1), 57), L.pluck * (0.62 - q * 0.05) * v, { low: q > 0 }); if (i === 14) M('gulp', B.lp, t, 0, 0.07, { rate: k & 1 ? 0.7 : 0.85, low: 1 }); if (i === 0 && !(k & 1)) M('whoosh', B.aL, t, 0, 0.07, { rate: 0.45, low: 1 }); }
     else if (u === 'wind') { if (i === 0) M('whoosh', k & 1 ? B.aR : B.aL, t, 0, 0.11, { rate: 0.6, low: 1 }); }
     else if (u === 'crowd') { if (i % 2 === 0) M('knock', i & 2 ? B.aR : B.aL, t, ladder(c, [0, 2, 1, 2, 0, 3, 1, 4][i >> 1], 69), L.arp * (i % 4 ? 0.26 : 0.42) * v, { low: 1 }); if (i === 7 || i === 15) M('ha', i > 8 ? B.aL : B.aR, t, ladder(c, 2 + (k & 1), 69), 0.07, { low: 1 }); }
     else if (u === 'beam') { if (i % 2 === 0) M('bell', i & 2 ? B.aR : B.aL, t, ladder(c, i >> 1, 62), L.bell * (0.26 + 0.03 * (i >> 1)) * v, { low: i > 0 }); }
@@ -266,13 +281,19 @@ const Snd = (() => {
     else if (u === 'rush' || u === 'decoy' && i % 2 === 0 || u === 'bolt' && i % 4 !== 0 || !u && !thin && L.arp > 0.004 && (e > 4.4 || i % 2 === 0)) { const n = vary.arp[(u === 'decoy' || e < 4.4 && !u ? i >> 1 : i) % 8], m = u === 'bolt' ? ladder(c, n % 3, 55) : ladder(c, n + (u === 'rush' ? 2 : 0), u === 'rush' ? 72 : 67), a = L.arp * (i % 4 === 0 ? 0.5 : i % 2 ? 0.3 : 0.4) * v; M('mal', i & 2 ? B.aR : B.aL, t, m, a, { low: 1 }); if (u === 'decoy') M('mal', i & 2 ? B.aL : B.aR, t + STEP, m + 12, a * 0.6, { low: 1 }); }
 
     // bells
-    if (u === 'freeze') { if ([0, 3, 6, 8, 11, 14].includes(i) && chance(0.86)) M('bell', B.lp, t, ladder(c, vary.arp[(i >> 1) % 8] + 1, 72), L.bell * (i ? 0.38 : 0.55) * v, { low: i > 0 }); }
+    if (u === 'freeze') { const q = [0, 3, 6, 8, 11, 14].indexOf(i); if (q >= 0) M('blub', q & 1 ? B.aR : B.aL, t, ladder(c, [[0, 2, 4, 1, 3, 5], [4, 3, 1, 5, 2, 0]][k & 1][q], 67), L.arp * (q ? 0.7 : 0.95) * v, { low: q > 0 }); if (i === 15) M('blub', B.aR, t, ladder(c, 6 + (k & 1), 67), L.arp * 0.42, { low: 1 }); if (i === 4 || i === 12) M('snip', B.hats, t, 0, 0.17 * v, { low: 1 }); if (i === 0 && k % 2 === 0) M('bell', B.lp, t, ladder(c, 4, 72), L.bell, { low: 1 }); } // bubbles hop from side to side
     else if (u === 'rush') { if (i === 6 || i === 12 && k % 2) M('bell', B.lp, t, ladder(c, [4, 5, 7, 6][(i + k) % 4], 74), L.bell * 0.4 * v, { low: 1 }); }
     else if (e > 6 && !thin && !u && (i === 0 && k % 4 === 0 || i === 10 && k % 4 === 2)) M('bell', B.lp, t, ladder(c, 6, 74), L.bell * 0.4, { low: 1 });
 
     // counter melody, two bars of phrase, sometimes silent
     if (L.mel > 0.004 && !vary.rest && u !== 'big' && !(thin && k % 2)) for (const [s, m, d] of vary.tune) if (s === i + 16 * (k % 2)) M('keys', B.lp, t, d >= 6 ? near(m, c[2]) : near(m, [...c[2], 2, 4, 9]), L.mel * 0.5 * v), lv > 7 && !u && M('bell', B.lp, t, near(m, c[2]) + 12, L.mel * 0.13 * v, { low: 1 });
   }
+  /** Everything counts double: the whole band plays. In the last second it thins out by itself. */
+  function groove(t, c, low, v, u) {
+    const end = st.dbl < 0.15; if (i % 4 === 0) { M('kick', B.lp, t, 0, i ? 0.3 : 0.34); dip(t, 0.7); } if (!end && (i === 4 || i === 12)) M('clap', B.lp, t, 0, 0.3 * v);
+    if (i % 4 === 2) M('open', B.hats, t, 0, 0.2 * v, { dur: 0.1, rel: 0.02 }); else if (!end && i % 2) M('shake', B.hats, t, 0, 0.11 * v, { low: 1 });
+    if (!u && boss < 0 && i % 2 === 0) M('bass', B.lp, t, low + (i % 4 ? 12 : 0), (i % 4 ? 0.21 : 0.23) * v, { dur: 0.13, rel: 0.03 });
+    const q = [0, 3, 6, 10, 13].indexOf(i); if (!u && !end && q >= 0) { M('keys', B.aL, t, ladder(c, 2 + (q & 1), 62), 0.22 * v, { low: 1 }); M('keys', B.aR, t, ladder(c, 4 + (q & 1), 62), 0.22 * v, { low: 1 }); } }
   function dip(t, d) { const g = B.pump.gain; g.setTargetAtTime(d, t, 0.012); g.setTargetAtTime(1, t + 0.07, 0.11); }
 
   /* Something changed: take back every note that is not heard yet, and stand again where the music was then. */
@@ -283,20 +304,29 @@ const Snd = (() => {
     ({ next, i, pos, bars, slot, fresh, vary, cur, pad, thin, back, sec } = s); snaps.length = 0; }
 
   function changes() {
-    const sc = st.scene || 'menu', un = UNI[st.uni] ? st.uni : null; const md = sc === 'pause' ? mood : sc === 'play' ? moodNow() : 'play', turn = md !== mood; lv = sc === 'menu' || sc === 'over' ? 0 : Math.max(0, st.level | 0); if (sc !== scene || un !== uni || turn || anew || sc === 'play' && st.breath && !thin) rewind(ac.currentTime);
+    const sc = st.scene || 'menu', un = UNI[st.uni] ? st.uni : null; const md = sc === 'pause' ? mood : sc === 'play' ? moodNow() : 'play', turn = md !== mood, two = (sc === 'play' || sc === 'pause') && +st.dbl > 0, flip = two !== dbl; dbl = two; if (lull()) closeOff(0.2); lv = sc === 'menu' || sc === 'over' ? 0 : Math.max(0, st.level | 0); if (sc !== scene || un !== uni || flip || turn || anew || sc === 'play' && st.breath && !thin) rewind(ac.currentTime);
     if (sc !== scene || anew) { const was = anew ? '' : scene; anew = false; scene = sc; if (!(was === 'pause' && sc === 'play' || was === 'play' && sc === 'pause')) { i = 0; pos = sc === 'menu' && was === 'over' ? 8 : sc === 'play' && lv > 1 ? 8 * (lv - 1) : 0; bars = 0; fresh = true; vary = null; thin = false; mawOff(0.25); if (sc === 'play') { e = 0; dg = 0; } } }
     uni = un;
     if (turn) { mood = md; if (scene === 'play') { fresh = true; back = false; thin = true; if (md === 'play') { pos = 8 * Math.max(0, lv - 1); if (vary) i = 12 + i % 4; else { i = 0; thin = false; } } else { i = 0; vary = null; pos = lv & 1 ? 0 : 4; swift = true; } } } // the rest begins its own bar at once. A level begins within one beat, each with another part of the piece
-    if (scene === 'play') { if (st.breath || mood !== 'play') thin = true; else if (thin && i === 0) { thin = false; if (back && uni !== 'freeze') M('open', B.hats, next, 0, 0.13, { rate: 0.7 }); back = false; } } }
+    if (scene === 'play') { if (st.breath || mood !== 'play') thin = true; else if (thin && i === 0) { thin = false; if (back) M('open', B.hats, next, 0, 0.13, { rate: 0.7 }); back = false; } } }
 
   // ---------- effects ----------
-  let fxT = {}, popAt = 0, coinAt = 0, crashAt = -9, side = 0, n0 = 0, maw = null, hitN = 0, hitAt = -9, shotN = 0, shotAt = -9, biteAt = -9, bites = 0, bonkN = 0, bonkAt = -9;
+  let fxT = {}, popAt = 0, coinAt = 0, crashAt = -9, side = 0, n0 = 0, maw = null, hitN = 0, hitAt = -9, shotN = 0, shotAt = -9, biteAt = -9, bites = 0, bonkN = 0, bonkAt = -9, bubAt = 0, gulpAt = -9, pokeN = 0;
   const up12 = k => Math.pow(2, k / 12);
   const FIVE = [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86, 88]; // five notes that never clash
   // for ready: instrument, loudness, then its speed, or for one with a note the lowest note and the step above it
   const TOUCH = { dot: ['flick', 0.14, 0.9], fire: ['flick', 0.2, 0.7], water: ['gulp', 0.16, 1.5], ice: ['ice', 0.12, 1.3], stone: ['tom', 0.2, 0.9], slime: ['goo', 0.1, 1.7], wood: ['knock', 0.2, 62, 2], gilt: ['bell', 0.1, 72, 3], happy: ['ha', 0.17, 67, 1], iron: ['clang', 0.15, 57, 2], angry: ['growl', 0.12, 1.7], steam: ['hiss', 0.12, 1.8], sad: ['sob', 0.12, 62, 3], scared: ['shiver', 0.14, 67, 2], mercury: ['drip', 0.17, 62, 3], diamond: ['glass', 0.15, 67, 2] };
   function duck(d, stay, rel = 0.3, tau = 0.02) { const t = ac.currentTime; if (t < cutT + 0.5 && d > 0.1) return; const g = B.duck.gain; g.cancelScheduledValues(t); g.setTargetAtTime(d, t, tau); g.setTargetAtTime(1, t + stay, rel); }
   function mawOff(rel) { if (maw) { maw.stay = false; last.delete(maw.g.gain); quiet(maw, ac.currentTime, rel); maw = null; } }
+  function closeOff(rel) { closeAt = 0; if (held) { held.stay = false; last.delete(held.g.gain); quiet(held, ac.currentTime, rel); held = null; } }
+  const num = (a, k = 'n') => { const x = a && typeof a === 'object' ? a[k] : a; return +x || 0; }; // {n: 3} or only 3
+  /* Ten pops are a small tune that climbs. From the eleventh on it dances round the top, so it never ends in a squeak. */
+  const POPS = [0, 2, 1, 3, 4, 3, 5, 6, 5, 8], ROUND = [6, 5, 7, 4, 6, 7, 5, 8, 7, 8], popNote = n => n < 10 ? POPS[n] : ROUND[(n - 10) % 10];
+  // three proud notes for every number, all of them at home on the chord of the rest. After twelve they come again
+  const PROUD = [[66, 69, 74], [69, 66, 74], [62, 69, 78], [69, 74, 81], [71, 74, 78], [78, 76, 81], [69, 78, 74], [74, 76, 78], [78, 74, 81], [62, 74, 81], [76, 78, 81], [74, 81, 86]];
+  // poke: instrument, loudness, lowest note (or speed), when
+  const VOICE = { dot: [['blub', 0.22, 69, 0]], fire: [['flick', 0.37, 0.8, 0], ['hiss', 0.15, 2.6, 0.02]], water: [['slurp', 0.14, 1.7, 0], ['blub', 0.28, 62, 0.07]], ice: [['ice', 0.26, 1.5, 0]], stone: [['tom', 0.38, 0.9, 0], ['crunch', 0.34, 0.6, 0.03]], slime: [['goo', 0.16, 1.6, 0]], wood: [['knock', 0.32, 62, 0], ['knock', 0.24, 67, 0.07]], gilt: [['bell', 0.19, 76, 0], ['bell', 0.14, 81, 0.06]],
+    happy: [['ha', 0.22, 69, 0], ['ha', 0.16, 74, 0.08]], iron: [['clang', 0.28, 62, 0]], angry: [['growl', 0.16, 2.1, 0]], steam: [['whoosh', 0.23, 2.8, 0], ['peep', 0.16, 1.9, 0.08]], sad: [['sob', 0.14, 64, 0]], scared: [['peep', 0.18, 1.7, 0], ['shiver', 0.16, 72, 0.06]], mercury: [['drip', 0.19, 69, 0], ['drip', 0.13, 74, 0.05]], diamond: [['glass', 0.22, 79, 0], ['tick', 0.08, 91, 0]] };
   const climb = n => n < 11 ? n : 7 + (n - 11) % 4; // keeps rising, then circles near the top
   /* Where it comes from: -1 (left) to 1 (right). Without a number: the middle. */
   const spot = x => typeof x === 'number' && x === x ? B.place[hold(Math.round(x * 2 + 2), 0, 4)] : B.fx;
@@ -316,12 +346,28 @@ const Snd = (() => {
     arm(a, t) { note('bubble', spot(a), t, 0, 0.3); },
     armUp(a, t) { note('gush', spot(a), t, 0, 0.5); note('boom', B.fx, t, 0, 0.14, { rate: 1.3 }); },
     // ----- you -----
-    near(n, t, L) { const b = side++ & 1 ? B.fxL : B.fxR; note('flick', b, t, 0, 0.26, { low: 1, rate: 0.95 + 0.1 * rnd() }); note('mal', b, t, L(5 + climb(n || side % 6) % 7), 0.17, { low: 1 }); },
+    /* It just missed you. {n, d}: d from 0 (a wide miss) to 1 (a hair). The air past your ear gets closer and the heart jumps harder. Without d: something in the middle. */
+    near(a, t, L) { const n = num(a), d = a && typeof a === 'object' && a.d !== undefined ? hold(+a.d || 0, 0, 1) : 0.4, b = side++ & 1 ? B.fxL : B.fxR; note('pass', b, t, 0, 0.13 + 0.25 * d, { rate: 0.92 + 0.3 * d + 0.06 * rnd() }); note('heart', B.fx, t + 0.05, 0, 0.1 + 0.24 * d, { low: d < 0.5 }); if (d > 0.75) note('heart', B.fx, t + 0.21, 0, 0.2 * d, { rate: 1.1, low: 1 }); note('mal', b, t + 0.03, L(5 + climb(n || side % 6) % 7), 0.07 + 0.06 * d, { low: 1 }); },
+    // ----- bubbles and the hole -----
+    /* A shadow is caught: a bubble closes round it. Many at once come one after another, very fast. */
+    bubble(a, t, L) { if (bubAt > t + 0.2) return; t = bubAt = Math.max(t, bubAt + 0.035); const n = num(a) || 1 + side % 5; note('blub', B.place[side++ % 5], t, L((n - 1) % 5, 60), 0.2, { low: 1 }); note('blub', B.fx, t + 0.05, L((n - 1) % 5 + 2, 60), 0.1, { low: 1 }); },
+    /* A soap bubble bursts: short and wet, a small tune in a chain. n: which one in the row. */
+    soap(a, t, L) { if (popAt > t + 0.14) return; t = popAt = Math.max(t, popAt + 0.045); const n = Math.max(0, (num(a) || 1) - 1), b = side++ & 1 ? B.fxL : B.fxR; note('snip', b, t, 0, 0.24, { rate: up12(side % 3 - 1) }); note('blub', B.fx, t + 0.004, L(popNote(n), 62), 0.33); if (n % 10 === 9) { note('bell', B.far, t + 0.05, L(8, 62), 0.12); note('blub', b, t + 0.09, L(9, 62), 0.2, { low: 1 }); } },
+    /* The hole swallows, deeper each time. From the ninth on it stays down there and only sways. */
+    gulp(a, t, L) { if (gulpAt > t + 0.12) return; t = gulpAt = Math.max(t, gulpAt + 0.06); const n = Math.max(0, (num(a) || 1) - 1), q = n < 9 ? n : 8 - n % 2; note('slurp', B.fx, t, 0, 0.1, { rate: 1.5 - q * 0.06, low: 1 }); note('gulp', B.fx, t + 0.05, 0, 0.4 + q * 0.015, { rate: up12(3 - q) }); note('keys', B.fx, t + 0.07, L(7 - q, 45), 0.15 + q * 0.012); },
+    /* It has had enough: a hiccup, a fountain of n coins (one every 0.045 s from 0.2 s on), and it closes with a plop. */
+    holeOut(a, t, L) { const n = hold(num(a) || 5, 1, 12), T = t + 0.32 + n * 0.045; duck(0.6, 0.4 + n * 0.04, 0.35); note('burp', B.fx, t, 0, 0.3, { rate: 1.25 }); note('peep', B.fx, t + 0.09, 0, 0.28, { rate: 1.3 }); note('gush', B.fx, t + 0.17, 0, 0.26, { rate: 1.3 }); for (let j = 0; j < n; j++) note('bell', B.place[[2, 1, 3, 0, 4][j % 5]], t + 0.2 + j * 0.045, L(j < n / 2 ? j : n - 1 - j, 74), 0.11, { low: j > 5 }); note('plop', B.fx, T, 0, 0.42, { rate: 0.85 }); note('keys', B.far, T + 0.03, L(0, 50), 0.2); },
+    // ----- the hot streak and your best -----
+    /* It breaks loose: one wide chord and a run up, and from the same moment the whole band plays (Snd.tick, dbl above 0). */
+    dbl(a, t, L) { duck(0.6, 0.12, 0.2); note('kick', B.fx, t, 0, 0.4); note('boom', B.far, t, 0, 0.26, { rate: 1.1 }); [0, 2, 3, 5].forEach((n, j) => note('warm', B.place[[2, 1, 3, 2][j]], t + j * 0.01, L(n, 57), 0.17)); [3, 4, 5, 6, 8].forEach((n, j) => note('keys', j & 1 ? B.fxR : B.fxL, t + 0.03 + j * STEP / 2, L(n, 62), 0.19 + j * 0.01)); note('bell', B.far, t + 0.03 + STEP * 2.5, L(8, 67), 0.13); },
+    /* It is over, softly: air out, three notes down, home. */
+    dblEnd(a, t, L) { duck(0.7, 0.25, 0.5); note('whoosh', B.far, t, 0, 0.14, { rate: 0.8 }); [4, 2, 0].forEach((n, j) => note('keys', B.far, t + j * 0.11, L(n, 60), 0.19 - j * 0.02)); note('warm', B.far, t + 0.22, L(0, 50), 0.11, { dur: 0.5, rel: 0.2 }); },
+    /* Your best is near: a held tone comes up under the music and grows for about half a minute. `best` lets it go, a crash or a new run ends it. false: take it away. */
+    closing(on, t, L) { if (on === false) return closeOff(0.4); if (held) return; closeAt = t; note('heart', B.fx, t, 0, 0.3); note('heart', B.fx, t + 0.2, 0, 0.24); note('mal', B.far, t, L(2, 67), 0.14); rank = 3; held = note('held', B.fx, t, 0, 0.004); },
     /* A coin: one small bright note that climbs along the row. */
     coin(n, t, L) { if (coinAt > t + 0.1) return; t = coinAt = Math.max(t, coinAt + 0.045); note('bell', B.fx, t, L(climb(Math.max(0, (n || 1) - 1)), 74), 0.12); note('tick', B.fx, t, 91, 0.05, { low: 1 }); },
-    pop(a, t, L) { const n = climb(Math.max(0, ((a && a.n) || 1) - 1)), how = a && a.how; if (t - biteAt < 0.03 && how !== 'crash') return; if (how === 'crash') { if (t - crashAt > 0.05) FX.crash(a.n, t, L); return; } if (popAt > t + 0.14) return; t = popAt = Math.max(t, popAt + 0.045); const b = side++ & 1 ? B.fxL : B.fxR, r = 0.95 + rnd() * 0.1;
-      if (how === 'freeze') { note('ice', b, t, 0, 0.26, { rate: r }); note('bell', B.far, t + 0.012, L(n + 2, 74), 0.13); }
-      else if (how === 'big') { note('gulp', B.fx, t, 0, 0.46, { rate: r }); note('keys', B.fx, t + 0.04, L(n, 55), 0.22); }
+    pop(a, t, L) { if (a && a.how === 'freeze') return FX.soap(a, t, L); if (a && a.how === 'hole') { if (t - gulpAt > 0.03) FX.gulp(a, t, L); return; } const n = climb(Math.max(0, ((a && a.n) || 1) - 1)), how = a && a.how; if (t - biteAt < 0.03 && how !== 'crash') return; if (how === 'crash') { if (t - crashAt > 0.05) FX.crash(a.n, t, L); return; } if (popAt > t + 0.14) return; t = popAt = Math.max(t, popAt + 0.045); const b = side++ & 1 ? B.fxL : B.fxR, r = 0.95 + rnd() * 0.1;
+      if (how === 'big') { note('gulp', B.fx, t, 0, 0.46, { rate: r }); note('keys', B.fx, t + 0.04, L(n, 55), 0.22); }
       else if (how === 'rush') { note('splat', b, t, 0, 0.3, { rate: 1.3, low: 1 }); note('mal', b, t, L(n + 1, 67), 0.24); }
       else if (how === 'scare') { note('peep', b, t, 0, 0.26, { rate: 1.25 }); note('mal', B.fx, t + 0.05, L(n + 1, 67), 0.26); note('splat', b, t + 0.03, 0, 0.24, { rate: 1.25, low: 1 }); }
       else if (how === 'bolt') { note('splat', b, t, 0, 0.26, { rate: 1.2, low: 1 }); note('keys', B.far, t, L(n + 1, 62), 0.24); }
@@ -387,22 +433,21 @@ const Snd = (() => {
     /* Scared: gone from here, there again. */
     dash(a, t, L) { const b = spot(a); note('dash', b, t, 0, 0.36, { rate: 1.25 }); note('mal', b, t + 0.05, L(3, 67), 0.17); note('shiver', b, t + 0.1, L(5, 67), 0.12, { low: 1 }); },
     // ----- levels -----
-    /* A level is done. The best moment of a run: a small run up, then it opens wide and stays. The same tune each time, each time one step higher. It always sings in D: the music starts its rest on that chord. */
-    levelUp(n, t) { n = Math.max(1, n | 0 || 1); const q = n < 7 ? n - 1 : 4 + n % 2, p = FIVE.slice(q), g = STEP * 0.9, T = t + g * 4; duck(0.5, 1.0, 0.5);
-      note('swell', B.far, t - 0.02, 0, 0.07, { rate: 1.9 }); [0, 1, 2].forEach((d, j) => note('keys', B.far, t + j * g, p[d], 0.2 + j * 0.02)); note('keys', B.far, t + g * 3, p[1], 0.17);
-      note('kick', B.fx, T, 0, 0.26); note('warm', B.far, T, 50, 0.17); note('warm', B.fxL, T + 0.012, p[1], 0.13); note('warm', B.fxR, T + 0.024, p[2] > 78 ? p[2] - 12 : p[2], 0.12); note('warm', B.far, T, p[3], 0.2); note('bell', B.far, T + 0.03, p[3], 0.11);
-      [4, 3, 5].forEach((d, j) => note('bell', j & 1 ? B.fxL : B.fxR, T + g * (2 + j * 2), Math.min(90, p[d]), 0.075 - j * 0.012, { low: 1 })); },
-    /* The next one begins: two calm steps forward. */
-    level(n, t) { const hi = n > 1 ? 57 : 62; note('heart', B.fx, t, 0, 0.2); note('warm', B.fx, t, 50, 0.25, { dur: 0.22, rel: 0.07 }); note('heart', B.fx, t + STEP * 2, 0, 0.24); note('warm', B.far, t + STEP * 2, hi, 0.27, { dur: 0.45, rel: 0.12 }); note('knock', B.fx, t + STEP * 2, 74, 0.07, { low: 1 }); },
+    /* A chapter is beaten: three proud notes, others for each number (twelve answers), the last one stands wide open. They always sing in D: the music starts its rest on that chord. Notes at 0, 0.19 and 0.39 s. */
+    levelUp(a, t) { const p = PROUD[(Math.max(1, num(a) | 0) - 1) % 12], g = STEP * 1.5, T = t + g * 2; duck(0.45, 1.0, 0.5);
+      [0, 1].forEach(j => { note('keys', B.far, t + j * g, p[j], 0.26); note('warm', B.fx, t + j * g, p[j] - 12, 0.2, { dur: 0.13, rel: 0.04 }); note('tom', B.fx, t + j * g, 0, 0.16, { rate: 0.9 + j * 0.12, low: 1 }); });
+      note('kick', B.fx, T, 0, 0.32); note('warm', B.far, T, 50, 0.18); note('warm', B.fxL, T + 0.012, 57, 0.14); note('warm', B.fxR, T + 0.024, p[2] - 12 === 62 ? 66 : 62, 0.13); note('warm', B.far, T, p[2], 0.2); note('keys', B.far, T, p[2], 0.24); note('bell', B.far, T + 0.02, p[2], 0.12); note('bell', B.far, T + g * 2, Math.min(90, p[2] + (p[2] % 12 === 9 ? 5 : p[2] % 12 === 2 ? 4 : 3)), 0.06, { low: 1 }); },
+    /* The next chapter begins: one short step and a firm one, a fifth higher. All over in 0.4 s. */
+    level(a, t) { const hi = t + STEP; note('kick', B.fx, t, 0, 0.26); note('warm', B.fx, t, 50, 0.24, { dur: 0.08, rel: 0.03 }); note('kick', B.fx, hi, 0, 0.34); note('warm', B.fx, hi, 57, 0.28, { dur: 0.2, rel: 0.06 }); note('warm', B.far, hi, 62, 0.14, { dur: 0.2, rel: 0.06 }); note('knock', B.fx, hi, 74, 0.14, { low: 1 }); },
     /* You crash. Everything else stops at once, one heavy thud, a little dust, and then the calm. */
-    hit(a, t, L) { cutT = t; duck(0.015, 0.6, 0.45, 0.004); mawOff(0.03); let j = 0; for (const v of live) if (!v.music && v.t > t) { try { v.s.stop(0); } catch (e) {} drop(v); } else { if (!v.music && v.end > t) quiet(v, t, 0.012); live[j++] = v; } live.length = j;
+    hit(a, t, L) { cutT = t; duck(0.015, 0.6, 0.45, 0.004); mawOff(0.03); closed = closeAt > 0; closeOff(0.03); let j = 0; for (const v of live) if (!v.music && v.t > t) { try { v.s.stop(0); } catch (e) {} drop(v); } else { if (!v.music && v.end > t) quiet(v, t, 0.012); live[j++] = v; } live.length = j;
       note('slam', B.fx, t, 0, 1.02); note('boom', B.far, t + 0.012, 0, 0.26, { rate: 0.9 }); note('keys', B.far, t + 0.2, L(2, 50), 0.15); note('keys', B.far, t + 0.42, L(0, 50), 0.13); },
     saved(a, t, L) { duck(0.4, 0.2, 0.3, 0.008); note('slam', B.fx, t, 0, 0.42, { rate: 1.25 }); note('crack', B.far, t, 0, 0.14, { rate: 0.8 }); run('bell', B.far, t + 0.05, [3, 5, 7], 0.08, 0.15, n => L(n, 67)); },
     // ----- boosts and helpers -----
     offer(a, t, L) { note('bell', B.far, t, L(2, 72), 0.12); note('bell', B.far, t + STEP, L(4, 72), 0.14); },
     orb(k, t, L) { duck(0.55, 0.3);
       if (k === 'rush') { note('whoosh', B.fx, t, 0, 0.34, { rate: 1.3 }); run('keys', B.far, t, [0, 2, 4, 5, 7], 0.045, 0.2, n => L(n, 62)); note('kick', B.fx, t, 0, 0.4); }
-      else if (k === 'freeze') { note('ice', B.far, t, 0, 0.3, { rate: 0.8 }); run('bell', B.far, t + 0.03, [7, 5, 6, 3], 0.08, 0.15, n => L(n, 72)); }
+      else if (k === 'freeze') { note('whoosh', B.fx, t, 0, 0.2, { rate: 1.4 }); [0, 2, 1, 3, 5, 4, 6].forEach((n, j) => note('blub', B.place[[2, 1, 3, 0, 4, 1, 3][j]], t + 0.03 + j * 0.06, L(n, 62), 0.4 - j * 0.03)); note('bell', B.far, t + 0.47, L(5, 67), 0.12); } // somebody blows, and there they are
       else if (k === 'big') { note('thud', B.fx, t, 0, 0.5); note('gulp', B.fx, t + 0.02, 0, 0.3, { rate: 0.7 }); note('keys', B.fx, t + 0.06, L(0, 48), 0.24); note('keys', B.fx, t + 0.06 + STEP, L(2, 48), 0.24); note('thud', B.fx, t + STEP * 2, 0, 0.4, { rate: 0.87 }); }
       else if (k === 'scare') { note('peep', B.fxL, t, 0, 0.3); note('peep', B.fxR, t + 0.1, 0, 0.3, { rate: 1.2 }); run('mal', B.far, t + 0.02, [4, 3, 4, 6], 0.09, 0.24, n => L(n, 62)); note('tom', B.fx, t, 0, 0.26); }
       else if (k === 'bolt') { note('zap', B.far, t, 0, 0.42, { rate: 0.7 }); note('boom', B.far, t + 0.05, 0, 0.34); run('keys', B.far, t, [0, 2, 4], 0.03, 0.2, n => L(n, 55)); }
@@ -438,9 +483,19 @@ const Snd = (() => {
     gift(a, t, L) { note('flick', B.fx, t, 0, 0.3, { rate: 0.8 }); note('goo', B.fx, t, 0, 0.09, { rate: 1.9 }); note('keys', B.far, t + 0.03, L(2, 62), 0.22); note('keys', B.far, t + 0.12, L(5, 62), 0.24); note('bell', B.far, t + 0.21, L(6, 67), 0.12); },
     /* It cannot wait to be opened. n: which hop, each a step higher. */
     giftHop(n, t, L) { const a = hold(n || 1, 1, 6); note('knock', B.fx, t, L(a - 1, 62), 0.34); note('tom', B.fx, t, 0, 0.13, { rate: 1.3 }); note('flick', B.fx, t + 0.02, 0, 0.11); },
-    /* It shakes, faster and faster, and opens wide. The number is how many seconds until it opens (0.55 without). */
-    giftOpen(s, t, L) { const d = hold(+s || 0.55, 0.3, 1.5), T = t + d; duck(0.45, d + 0.6, 0.5); note('swell', B.far, t, 0, 0.15, { rate: 1 / d }); [0, 0.34, 0.6, 0.8, 0.93].forEach((q, j) => note('knock', j & 1 ? B.fxR : B.fxL, t + q * d, L(j, 57), 0.13 + j * 0.02));
-      note('kick', B.fx, T, 0, 0.3); note('flick', B.fx, T, 0, 0.2, { rate: 0.7 }); [0, 2, 5].forEach((n, j) => note('warm', B.place[1 + j], T + j * 0.012, L(n, 57), 0.16)); [4, 5, 7].forEach((n, j) => note('bell', B.far, T + 0.05 + j * 0.07, L(n, 67), 0.12)); },
+    /* A finger on a gift: it answers. */
+    giftTap(a, t, L) { note('knock', B.fx, t, L(1, 62), 0.3); note('flick', B.fx, t + 0.01, 0, 0.2, { rate: 0.8 }); note('mal', B.fx, t + 0.06, L(3, 62), 0.16); },
+    /* It rattles for a quarter of a second. n: which time, 1 to 5, each a step higher and more impatient. */
+    giftShake(a, t, L) { const n = hold(num(a) || 1, 1, 5); [0, 0.07, 0.135, 0.195].forEach((d, j) => { note('knock', j & 1 ? B.fxR : B.fxL, t + d, L(n - 1 + (j & 1), 57), 0.16 + n * 0.025); if (j % 2 === 0) note('flick', B.fx, t + d, 0, 0.09, { rate: 0.8, low: 1 }); }); },
+    /* The lid flies off, at once: a pop and light that comes out. With a number it first shakes for so many seconds. What is in it follows with `reveal`, best 0.15 to 0.3 s later. */
+    giftOpen(s, t, L) { const d = hold(num(s), 0, 1.5), T = t + d; duck(0.5, d + 0.4, 0.5); if (d > 0.2) { note('swell', B.far, t, 0, 0.15, { rate: 1 / d }); [0, 0.34, 0.6, 0.8, 0.93].forEach((q, j) => note('knock', j & 1 ? B.fxR : B.fxL, t + q * d, L(j, 57), 0.13 + j * 0.02)); }
+      note('kick', B.fx, T, 0, 0.3); note('gulp', B.fx, T, 0, 0.2, { rate: 1.7 }); note('flick', B.fx, T + 0.01, 0, 0.22, { rate: 0.7 }); [0, 2].forEach((n, j) => note('warm', B.place[1 + j * 2], T + j * 0.012, L(n, 57), 0.13, { dur: 0.4, rel: 0.2 })); [2, 4, 5].forEach((n, j) => note('bell', B.far, T + 0.04 + j * 0.05, L(n, 67), 0.09)); },
+    /* You got this. grade 1: small, two notes, a nod (0.3 s). 2: good, a little phrase and a warm chord (0.9 s). 3: rare: it holds its breath for 0.35 s, then climbs and opens wide (2 s). */
+    reveal(a, t, L) { const g = hold(Math.round(num(a, 'grade')) || 1, 1, 3); if (g < 2) { note('mal', B.fx, t, L(2, 62), 0.24); note('bell', B.far, t + 0.075, L(5, 62), 0.13); return; }
+      if (g < 3) { duck(0.6, 0.4, 0.4); [1, 3, 5].forEach((n, j) => note('keys', B.place[1 + j], t + j * 0.09, L(n, 62), 0.24)); note('kick', B.fx, t + 0.18, 0, 0.22); [0, 2].forEach((n, j) => note('warm', B.place[1 + j * 2], t + 0.18, L(n, 57), 0.17)); note('bell', B.far, t + 0.3, L(7, 62), 0.13); return; }
+      const T = t + 0.35, H = T + 0.375; duck(0.16, 1.3, 0.7, 0.05); note('swell', B.far, t, 0, 0.17, { rate: 2.8 }); note('heart', B.fx, t + 0.05, 0, 0.3); [0, 2, 4, 5, 7].forEach((n, j) => note('glass', B.place[j], T + j * 0.075, L(n, 62), 0.24)); note('boom', B.far, T, 0, 0.3, { rate: 1.1 }); note('kick', B.fx, H, 0, 0.42); [0, 2, 3].forEach((n, j) => note('warm', B.place[1 + j], H + j * 0.01, L(n, 50), 0.21)); note('keys', B.far, H, L(5, 62), 0.28); note('warm', B.far, H, L(5, 62), 0.16); [8, 9, 7].forEach((n, j) => note('bell', B.far, H + 0.09 + j * 0.13, L(n, 62), 0.13 - j * 0.02)); },
+    /* It flies to where it belongs and lands there. d: how long it flies (0.32 without). */
+    fly(a, t, L) { const d = hold(num(a, 'd') || 0.32, 0.1, 1.2); note('whoosh', B.fx, t, 0, 0.16, { rate: 0.6 / d }); [0, 1, 2].forEach(j => note('mal', B.fx, t + j * d / 3.2, L(2 + j, 67), 0.1, { low: 1 })); note('bell', B.far, t + d, L(5, 67), 0.13); note('knock', B.fx, t + d, L(2, 62), 0.16); },
     /* A secret: a few sparks fall, turn, and float up, slower and slower, until the last one stays in the air. */
     treasure(a, t, L) { duck(0.4, 0.75, 0.6); note('swell', B.far, t, 0, 0.07, { rate: 2.6 }); [[0, 7], [0.06, 5], [0.12, 4], [0.24, 5], [0.34, 7], [0.46, 8], [0.62, 9]].forEach(([d, n], j) => { note('glass', B.place[[4, 3, 1, 0, 1, 3, 2][j]], t + d, L(n, 62), 0.25 + (j > 5 ? 0.06 : 0)); if (j > 3) note('bell', B.far, t + d + 0.09, L(n, 74) > 95 ? L(n, 62) : L(n, 74), 0.07, { low: 1 }); }); note('warm', B.far, t + 0.24, L(0, 57), 0.13); note('warm', B.far, t + 0.62, L(2, 57), 0.12); },
     /* All six of a set: one after another they light up, then all sing together. */
@@ -448,7 +503,7 @@ const Snd = (() => {
     /* A heart: it beats twice and is yours. */
     heart(a, t, L) { note('heart', B.fx, t, 0, 0.36); note('heart', B.fx, t + 0.2, 0, 0.3, { rate: 1.12 }); note('warm', B.fx, t, L(0, 57), 0.17, { dur: 0.13, rel: 0.05 }); note('warm', B.far, t + 0.2, L(2, 57), 0.21); note('keys', B.far, t + 0.2, L(4, 62), 0.15); note('bell', B.far, t + 0.33, L(6, 67), 0.1); },
     /* One more chance: everything holds its breath, two heartbeats, and you are back. The number is how many seconds until you run again (1.2 without). */
-    goOn(s, t, L) { const d = hold(+s || 1.2, 0.6, 3), T = t + d; cutT = -9; duck(0.12, d, 0.12, 0.06); note('swell', B.far, t + Math.max(0, d - 1.05), 0, 0.24, { rate: 1 / Math.min(1, d) }); [0, 1, 2, 3].forEach(j => note('glass', B.place[[0, 4, 1, 3][j]], t + j * d * 0.2, L(j * 2, 62), 0.09 + j * 0.025)); note('heart', B.fx, t + d * 0.4, 0, 0.3); note('heart', B.fx, t + d * 0.75, 0, 0.4, { rate: 1.06 });
+    goOn(s, t, L) { if (closed) { closed = false; FX.closing(true, t + 0.01, L); rank = 2; } const d = hold(+s || 1.2, 0.6, 3), T = t + d; cutT = -9; duck(0.12, d, 0.12, 0.06); note('swell', B.far, t + Math.max(0, d - 1.05), 0, 0.24, { rate: 1 / Math.min(1, d) }); [0, 1, 2, 3].forEach(j => note('glass', B.place[[0, 4, 1, 3][j]], t + j * d * 0.2, L(j * 2, 62), 0.09 + j * 0.025)); note('heart', B.fx, t + d * 0.4, 0, 0.3); note('heart', B.fx, t + d * 0.75, 0, 0.4, { rate: 1.06 });
       note('kick', B.fx, T, 0, 0.42); note('whoosh', B.far, T - 0.06, 0, 0.18, { rate: 1.4 }); [0, 2, 4].forEach((n, j) => note('keys', B.far, T + j * 0.012, L(n, 62), 0.2)); note('warm', B.fx, T, L(0, 57), 0.17); },
     // ----- the king of shadows -----
     /* He comes: three heavy steps, each nearer, and then he opens his eyes and speaks. */
@@ -462,7 +517,7 @@ const Snd = (() => {
     /* He gives up and sinks away. */
     kingGone(a, t) { note('sigh', B.far, t, 0, 0.26, { rate: 0.6 }); note('boom', B.far, t + 0.3, 0, 0.2, { rate: 0.8 }); },
     both(a, t, L) { run('bell', B.far, t + 0.12, [5, 7, 9], 0.06, 0.13, n => L(n, 67)); }, // a second boost on top of the first
-    orbEnd(k, t, L) { note('whoosh', B.fx, t, 0, 0.1, { rate: 1.2 }); [4, 2, 1].forEach((n, j) => note('keys', B.far, t + j * 0.08, L(n), 0.15 - j * 0.02)); },
+    orbEnd(k, t, L) { if (k === 'hole') return void note('whoosh', B.fx, t, 0, 0.07, { rate: 1.2 }); if (k === 'freeze') return [4, 2, 1].forEach((n, j) => note('blub', B.far, t + j * 0.09, L(n, 62), 0.22 - j * 0.04)); note('whoosh', B.fx, t, 0, 0.1, { rate: 1.2 }); [4, 2, 1].forEach((n, j) => note('keys', B.far, t + j * 0.08, L(n), 0.15 - j * 0.02)); },
     magnet(a, t, L) { note('swell', B.far, t, 0, 0.13, { rate: 2.4 }); run('mal', B.fx, t, [0, 2, 4, 7], 0.05, 0.24, n => L(n, 62)); note('bell', B.far, t + 0.2, L(9, 67), 0.13); },
     guard(a, t, L) { note('tom', B.fx, t, 0, 0.32, { rate: 0.8 }); note('keys', B.far, t, L(0, 55), 0.24); note('bell', B.far, t + 0.07, L(4, 67), 0.15); },
     // ----- the road -----
@@ -472,9 +527,14 @@ const Snd = (() => {
     fan(a, t) { for (let j = 0; j < 4; j++) note('flick', j & 1 ? B.fxR : B.fxL, t + j * 0.05, 0, 0.17, { rate: 0.75 + j * 0.08 }); note('whoosh', B.fx, t, 0, 0.16, { rate: 1.4 }); },
     wave(n, t, L) { note('whoosh', B.far, t, 0, 0.12, { rate: 0.95 }); note('keys', B.fx, t, L(0, 55), 0.18); note('keys', B.fx, t + STEP, L(2, 55), 0.15); },
     star(m, t, L) { const a = Math.min(9, m || 1); [0, 1, 2, 4].forEach((d, j) => note(j > 1 ? 'bell' : 'keys', B.far, t + j * 0.055, L(2 + (a >> 1) + d, 67), j > 1 ? 0.14 : 0.2)); },
-    start(a, t, L) { cutT = -9; note('whoosh', B.far, t, 0, 0.18, { rate: 1.1 }); run('keys', B.far, t, [0, 2, 4, 6], 0.06, 0.19, n => L(n, 62)); note('kick', B.fx, t, 0, 0.3); },
+    start(a, t, L) { cutT = -9; closed = false; closeOff(0.1); note('whoosh', B.far, t, 0, 0.18, { rate: 1.1 }); run('keys', B.far, t, [0, 2, 4, 6], 0.06, 0.19, n => L(n, 62)); note('kick', B.fx, t, 0, 0.3); },
+    /* The menus: your character jumps out of the picture, the next one lands. poke: a tiny voice for each, a little different every time. scrollTick: hardly there. */
+    hopOut(a, t, L) { note('dash', B.fx, t, 0, 0.13, { rate: 1.5 }); [1, 3].forEach((n, j) => note('blub', B.fx, t + j * 0.055, L(n, 60), 0.19 - j * 0.04)); },
+    hopIn(a, t, L) { note('tom', B.fx, t, 0, 0.26); note('splat', B.fx, t, 0, 0.13, { rate: 1.4 }); note('mal', B.fx, t + 0.01, L(1, 57), 0.24); note('blub', B.fx, t + 0.09, L(3, 60), 0.13, { low: 1 }); },
+    poke(a, t, L) { const k = a && a.pal || a, o = [0, 2, 1, 3][pokeN++ % 4]; for (const [x, v, m, d] of VOICE[k] || VOICE.dot) note(x, B.fx, t + d, m > 9 ? L(o, m) : 0, v, { rate: m > 9 ? 1 : m * up12(o), dur: 0.2, rel: 0.04 }); },
+    scrollTick(a, t) { note('tick', B.dry, t, 74, 0.05, { low: 1 }); },
     count(n, t, L) { if (n > 0) { note('keys', B.fx, t, L(3 - Math.min(3, n) + 1, 62), 0.22); note('tick', B.fx, t, 79, 0.12); } else { [2, 4, 6].forEach(k => note('keys', B.far, t, L(k, 62), 0.18)); note('kick', B.fx, t, 0, 0.36); } },
-    best(a, t, L) { duck(0.5, 1.0, 0.4); [0, 1, 2, 3, 4, 5, 6].forEach((n, j) => note('keys', B.far, t + j * STEP / 2, L(n, 67), 0.16 + j * 0.008)); [4, 6, 8].forEach((n, j) => note('bell', B.far, t + STEP * 4 + j * 0.02, L(n, 67), 0.13)); note('kick', B.fx, t + STEP * 4, 0, 0.32); },
+    best(a, t, L) { if (closeAt) { closeOff(0.05); note('open', B.far, t + STEP * 4, 0, 0.13, { rate: 0.6 }); [0, 2, 4].forEach((n, j) => note('warm', B.place[1 + j], t + STEP * 4, L(n, 57), 0.15)); } duck(0.5, 1.0, 0.4); [0, 1, 2, 3, 4, 5, 6].forEach((n, j) => note('keys', B.far, t + j * STEP / 2, L(n, 67), 0.16 + j * 0.008)); [4, 6, 8].forEach((n, j) => note('bell', B.far, t + STEP * 4 + j * 0.02, L(n, 67), 0.13)); note('kick', B.fx, t + STEP * 4, 0, 0.32); },
     unlock(a, t, L) { duck(0.45, 1.2, 0.4); note('swell', B.far, t, 0, 0.1, { rate: 2 }); [0, 2, 4, 3, 5, 7].forEach((n, j) => note('bell', B.far, t + j * STEP, L(n, 69), 0.15)); [0, 2, 3, 4].forEach((n, j) => note('keys', B.far, t + STEP * 6 + j * 0.018, L(n, 57), 0.16)); note('bell', B.far, t + STEP * 6, L(8, 69), 0.14); note('boom', B.fx, t + STEP * 6, 0, 0.18); },
     // ----- your characters -----
     /* It is yours: the coins go down, one warm yes. */
@@ -492,7 +552,7 @@ const Snd = (() => {
     slide(a, t) { note('slice', B.dry, t, 0, 0.18, { rate: 0.97 + rnd() * 0.06 }); note('tick', B.dry, t + 0.05, 79, 0.12); },
     score(a, t, L) { n0 = t - (fxT.scoreLast || 0) > 0.35 ? 0 : n0 + 1; fxT.scoreLast = t; note('tick', B.dry, t, 79 + Math.min(10, n0 / 3 | 0), 0.2, { low: 1 }); if (n0 % 4 === 0) note('mal', B.dry, t, L(2 + climb(n0 / 4 | 0)), 0.1, { low: 1 }); },
   };
-  const LEVEL = { near: 1.7, fan: 2.4, zap: 1.7, coin: 1.35, offer: 1.3, ready: 1.3, aim: 1.25, tap: 1.4, back: 1.2, toggle: 1.2, slide: 1.8, score: 1.5, levelUp: 1.15, bounce: 1.3, shot: 1.2 }, RANK = { hit: 3, crash: 2, power: 2, orb: 2, saved: 2, best: 2, unlock: 2, levelUp: 2, level: 2, grow: 2, buy: 2, goalDone: 2, giftOpen: 2, treasure: 2, set: 2, goOn: 2, king: 2, kingHit: 2, kingDown: 2, bite: 1, near: 0, coin: 0, tired: 0 }, GAP = { bite: 0.09, mine: 0.06, strike: 0.07, rift: 0.1, drown: 0.06, burst: 0.08, spout: 0.15, event: 1, peril: 0.2, gust: 0.12, bonk: 0.05, kingHit: 0.08, near: 0.06, pop: 0, coin: 0, crash: 0, lock: 0.09, zap: 0.08, tired: 0.12, boom: 0.07, warn: 0.08, aim: 0.1, leap: 0.06, bounce: 0.05, shot: 0.05, laugh: 0.1, step: 0.05, levelUp: 0.5, level: 0.5, hit: 0.3 };
+  const LEVEL = { near: 1.9, fan: 2.4, zap: 1.7, coin: 1.35, offer: 1.3, ready: 1.3, aim: 1.25, tap: 1.4, back: 1.2, toggle: 1.2, slide: 1.8, score: 1.5, levelUp: 1, bounce: 1.3, shot: 1.2 }, RANK = { dbl: 2, dblEnd: 2, closing: 2, holeOut: 2, reveal: 2, bubble: 0, scrollTick: 0, hit: 3, crash: 2, power: 2, orb: 2, saved: 2, best: 2, unlock: 2, levelUp: 2, level: 2, grow: 2, buy: 2, goalDone: 2, giftOpen: 2, treasure: 2, set: 2, goOn: 2, king: 2, kingHit: 2, kingDown: 2, bite: 1, coin: 0, tired: 0 }, GAP = { bubble: 0, soap: 0, gulp: 0, holeOut: 0.3, dbl: 0.5, dblEnd: 0.5, closing: 0.5, reveal: 0.1, scrollTick: 0.04, poke: 0.07, bite: 0.09, mine: 0.06, strike: 0.07, rift: 0.1, drown: 0.06, burst: 0.08, spout: 0.15, event: 1, peril: 0.2, gust: 0.12, bonk: 0.05, kingHit: 0.08, near: 0.06, pop: 0, coin: 0, crash: 0, lock: 0.09, zap: 0.08, tired: 0.12, boom: 0.07, warn: 0.08, aim: 0.1, leap: 0.06, bounce: 0.05, shot: 0.05, laugh: 0.1, step: 0.05, levelUp: 0.5, level: 0.5, hit: 0.3 };
 
   // ---------- staying alive ----------
   let wakeT = -9, h0 = 0, hA = 0, hP = 0, hBad = 0;
@@ -521,7 +581,7 @@ const Snd = (() => {
     tick(s) {
       if (s) st = s; if (st.scene === 'menu' || st.scene === 'over') playT = 0, begun = again; const kb = typeof st.boss === 'number' ? hold(st.boss, 0, 1) : -1; if (kb <= 0) kingOver = false; if (kb < 0 && st.scene === 'play') kingOn = false; boss = st.scene !== 'play' && st.scene !== 'pause' ? -1 : kb >= 0 && (kingOn || kb > 0 && !kingOver) ? kb : -1; work(st.scene !== 'play' ? 6 : 1.5); if (!ac || off) return; health(); if (ac.state !== 'running' && !test) return;
       const now = ac.currentTime, dt = Math.min(0.5, Math.max(0, now - lastT)); lastT = now;
-      if (st.scene === 'play') playT += dt; const goal = st.level === undefined ? Math.min(9, Math.max(1, st.mult || 1)) - 1 + 2 * Math.min(1, Math.max(0, st.heat || 0)) : HEAT[hold((st.level | 0) - 1, 0, 8)] + 0.5 * hold(+st.prog || 0, 0, 1); e += (goal - e) * (1 - Math.exp(-dt / 0.7)); const d = hold(+st.danger || 0, 0, 1); dg += (d - dg) * (1 - Math.exp(-dt / (d > dg ? 0.25 : 0.9)));
+      if (st.scene === 'play') playT += dt; const goal = st.level === undefined ? Math.min(9, Math.max(1, st.mult || 1)) - 1 + 2 * Math.min(1, Math.max(0, st.heat || 0)) : HEAT[hold((st.level | 0) - 1, 0, 8)] + 0.5 * hold(+st.prog || 0, 0, 1); e += (goal - e) * (1 - Math.exp(-dt / 0.7)); const d = hold(+st.danger || 0, 0, 1); dg += (d - dg) * (1 - Math.exp(-dt / (d > dg ? 0.25 : 0.9))); const h = st.scene === 'play' ? hold(+st.hot || 0, 0, 1) : st.scene === 'pause' ? hd : 0; hd += (h - hd) * (1 - Math.exp(-dt / (h > hd ? 0.2 : 0.6)));
       if (!next) next = now + 0.06; else if (next < now) { const miss = Math.ceil((now + 0.02 - next) / STEP), a = i + miss; next += miss * STEP; if (a >= 16) { fresh = true; pos += ((a >> 4) - 1) * (half() ? 0.5 : 1); } i = a % 16; if (i && a >= 16) { faders(); bar(next); } } // very late: stay on the grid, drop what was missed
       changes(); faders();
       while (next < now + AHEAD) { snaps.push({ next, i, pos, bars, slot, fresh, vary, cur, pad, thin, back, sec }); if (snaps.length > 8) snaps.shift(); if (S.music) step(next); else { fresh = true; if (i === 0) bar(next); } next += STEP; i = (i + 1) % 16; if (i === 0) { changes(); faders(); } }
