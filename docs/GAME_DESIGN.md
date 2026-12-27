@@ -30,22 +30,33 @@ The owner about 3.1: "the game looks much harder". He wants to breathe, and to k
 | 1 | Easy start | rain, rain, walls |
 | 2 | They hunt you | chase, walls, chase |
 | 3 | It will blow up | blasts, chase, blasts |
-| 4 | They jump | pounce, rain, pounce |
+| 4 | They jump | pounce, chase, **king** |
 | 5 | The pack | pack, walls, pack |
 | 6 | Something behind you | chase, blasts, maw |
 | 7 | From all sides | sides, pounce, ring |
-| 8 | Crossfire | cross, pack, fan |
+| 8 | Crossfire | cross, fan, **king** |
 | 9 on | Faster | two together, one alone but hotter, two together. Never the unfair pairs |
 
-On hard, two come together in the middle wave from level 4 on. A run starts with 3 calm seconds with coins, a wave lasts 7 to 10.5 seconds, a breath 3.2 to 3.8. Taking a boost starts the next wave 0.6 s later.
+In levels 12, 16, 20 ... the third wave is the king again. On hard, two come together in the middle wave from level 4 on. A run starts with 3 calm seconds with coins, a wave lasts 7 to 10.5 seconds, a breath 3.2 to 3.8. Taking a boost starts the next wave 0.6 s later.
+
+## A goal in every level (4.1)
+The owner: "easy seems too easy, the user must not get bored". Each level has one small goal (`GOALS`): grab coins, make shadows crash, close calls, take boosts, double tap, break shadows. The first four levels teach one each. Reached: points, and a **gift** in the rest. Not reached: nothing is lost.
+
+## The king (4.1)
+The boss of level 4, 8, 12 ... Big (radius 30), slow and heavy, five blows and he is beaten. He spits small hunters: make them crash into him. Your power and boosts hurt him too, once every 0.55 s. Beaten: 18 coins, a gift, and the crown for your treasures. After 24 s he leaves by himself.
+
+## Gifts, treasures, one more chance (4.1)
+- **Gifts** are earned (goal, king), never sold, never empty: coins 50 to 160 (48 %), 300 coins (13 %), a treasure (14 %), one more chance (13 %), a shield for the next run (12 %). Opened on the end screen.
+- **Treasures:** 24 hidden things in four sets (`FINDS`). Each has its own condition (`seek()`), at most three a run. A full set gives 1000 coins and a heart, once.
+- **One more chance:** a heart lets the run go on after a hit, once a run (`Game.goOn`). No countdown, no pressure.
 
 ## Difficulty
 One number, `heat`, decides how many come, how fast, how sharp hunters turn, how narrow gaps are and how short warnings. 0 is gentle, 1 is lively, 3 is fierce. `MODES[mode].heat` is `[start, added by each level, added by each wave inside a level]`. So every level starts softer than the last one ended: climb, rest, climb.
 
 | Mode | heat | Beginner bot | Average bot | Good bot |
 |---|---|---|---|---|
-| Easy | -0.25, 0.2, 0.1 | level 5 to 10 | level 10 and more | endless |
-| Medium | -0.05, 0.36, 0.16 | about 4 min, level 4 to 7 | about 5 min, level 6 to 9 | 7 min and more |
+| Easy | 0.12, 0.25, 0.13 | about 4 min, level 4 to 8 | about 7 min, level 7 to 10 | endless |
+| Medium | 0.2, 0.35, 0.17 | about 3 min, level 4 to 6 | about 5 min, level 6 to 9 | 7 min and more |
 | Hard | 0.85, 0.42, 0.2 | about 50 s, level 1 to 3 | about 2 min, level 3 to 5 | about 6 min |
 
 In 3.1 the average bot lived 75 s on Medium, and the owner found that too hard. So a person does much worse than these bots. They show whether a change broke the balance, not whether it is fun.
@@ -116,7 +127,7 @@ Tapping a boost or a character plays a live demo. The first two times you take a
 New players get it before the first run, and Settings, How to play opens it for anyone. Five steps on the real field: go to 3 rings, dodge 4 darts, take 3 coins, double tap once, take a boost and play it for 4.5 s. Then the real run starts without a stop. A hit only says "Ouch". It takes about 20 to 25 s and can be skipped. Nothing in it counts, except that a new player keeps 9 coins.
 
 ## Boosts (called orbs in the code)
-In 3.1 the nine orbs with their loud worlds went. The owner: "those orbs are not good, clean". Now six boosts. Each is one verb everybody knows, with a clean ground colour and one effect. Two different ones come down in each breath. From wave 3, every second wave also gives a single one.
+In 3.1 the nine orbs with their loud worlds went. The owner: "those orbs are not good, clean". Now twelve boosts. Each is one verb everybody knows, with a clean ground colour and one effect. Two different ones come down in each breath. From wave 3, every second wave also gives a single one.
 
 | Boost | Unlocks at (boosts ever taken) | Lasts | What happens |
 |---|---|---|---|
@@ -125,9 +136,15 @@ In 3.1 the nine orbs with their loud worlds went. The owner: "those orbs are not
 | Big | start | 6.5 s | Each bite makes you bigger. A stomp at the end |
 | Scare | 8 | 6.5 s, up to 3 s more | They flee, tire, and you catch them |
 | Bolt | 20 | 8 s | Every half second lightning strikes the nearest hunter and up to two more. You can still be hit |
-| Decoy | 40 | 8 s | A double runs on its own. The hunters chase it and crash. You can still be hit |
+| Decoy | 35 | 8 s | A double runs on its own. The hunters chase it and crash. You can still be hit |
+| Moons | 50 | 8 s | Three moons circle round you and smash what they touch |
+| Bombs | 70 | 8 s | You drop bombs behind you. They go off when a shadow comes near |
+| Hole | 95 | 6 s | A hole in the ground pulls them in from 340 away |
+| Wind | 125 | 8 s | Move fast: a gust blows away what is in front of you |
+| Crowd | 160 | 8 s | Six little yous throw themselves at shadows |
+| Tiny | 200 | 9 s | Half the size, coins count double |
 
-- In Rush, Freeze, Big and Scare nothing can hurt you. In Rush and Big the wave waits.
+- In Rush, Freeze, Big and Scare nothing can hurt you. In the others you can still be hit. In Rush and Big the wave waits.
 - Two together: both work, each for at least 4 seconds.
 - A newly unlocked boost is always in the first pair of the next run.
 
@@ -162,3 +179,6 @@ Not built. Decided with the research report of 25 December 2026, so that nothing
 - **Double the coins** of this run for an ad, by choice.
 - **Remove ads / supporter**, once. Coin packs only priced in real money.
 - Never: random boxes, countdown offers, streaks, selling score, ads that open by themselves. Check Google's rules for children and the Indian and European rules before any of it.
+
+## The test app
+A debug build (the one the owner installs) opens everything once: all characters and boosts, 99 999 coins, 9 hearts (`Native.all`). A Play Store build does not.
