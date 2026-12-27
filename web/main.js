@@ -3,6 +3,9 @@
   const back = [...new Set([...S.pals, ...(S.places || [])])].filter(k => Object.hasOwn(GONE, k)); for (const k of back) S.coins += GONE[k]; S.coins += MAGS[S.magnet || 0] || 0; const old = back.length || S.magnet; delete S.places; delete S.place; delete S.magnet;
   S.pals = [...new Set(['dot', ...S.pals])].filter(k => PKEYS.includes(k)); if (!S.pals.includes(S.pal)) S.pal = 'dot'; const up = {}; for (const k of PKEYS) { const u = S.up && S.up[k]; up[k] = [0, 1, 2].map(i => Array.isArray(u) && u[i] > 0 ? Math.min(5, Math.floor(u[i])) : 0); } S.up = up;
   if (S.fresh && !KEYS.includes(S.fresh)) S.fresh = null; if (S.use.shield) { S.use.blast = (S.use.blast || 0) + S.use.shield; delete S.use.shield; } if (old) keep();
+  for (const k in S.finds) if (!FINDS.some(f => f.id === k)) delete S.finds[k];
+  /* The test app on the owner's phone (a debug build) has everything open, once. The Play Store build does not have Native.all, so nobody else gets this. */
+  let all = false; try { all = !!(window.Native && Native.all && Native.all()); } catch (e) {} if (all && S.all !== 1) { S.all = 1; S.pals = [...PKEYS]; S.orbs = Math.max(S.orbs, ...KEYS.map(k => ORBS[k].need)); S.coins = Math.max(S.coins, 99999); S.hearts = Math.max(S.hearts, 9); S.fresh = null; keep(); }
 }
 /* The heart: joins rules (Drift), looks (Uni), sound (Snd) and screens (UI). */
 const Game = {
@@ -20,8 +23,8 @@ const Game = {
 
   /** o.lesson: the practice. o.at: go on from here, right after it. */
   start(x = V.W / 2, y = V.H * 0.6, o = {}) {
-    const lesson = o.lesson || (!S.school && !o.at && !o.skip), first = S.fresh, from = UI.dot && UI.screen === 'home' ? { ...UI.dot } : null; Uni.reset();
-    this.g = new Drift(V.W, V.H, { mode: S.mode, pool: this.pool(), first, teach: !S.taught, pal: S.pal, up: S.up[S.pal], lesson, knows: k => (S.use[k] || 0) > 0 }); if (o.at) { this.g.p = { ...o.at }; this.g.coins = o.coins || 0; } if (from) { this.g.p.x = clamp(from.x, 20, V.W - 20); this.g.p.y = clamp(from.y, 70, V.H - 40); }
+    const lesson = o.lesson || (!S.school && !o.at && !o.skip); this.had = { ...S.finds }; this.undo = null; const first = S.fresh, from = UI.dot && UI.screen === 'home' ? { ...UI.dot } : null; Uni.reset();
+    this.g = new Drift(V.W, V.H, { mode: S.mode, pool: this.pool(), first, teach: !S.taught, pal: S.pal, up: S.up[S.pal], lesson, knows: k => (S.use[k] || 0) > 0, has: S.finds, armour: !lesson && S.armour > 0 ? 1 : 0 }); if (!lesson && S.armour > 0) { S.armour--; keep(); } this.sets = []; if (o.at) { this.g.p = { ...o.at }; this.g.coins = o.coins || 0; } if (from) { this.g.p.x = clamp(from.x, 20, V.W - 20); this.g.p.y = clamp(from.y, 70, V.H - 40); }
     this.shown = this.ink ? UI.ground : COLS[this.base]; this.uni = null; this.wash = []; if (!from) { this.base = (this.base + 1) % COLS.length; this.flood(x, y, null, 0.55); }
     Object.assign(this, { running: true, word: null, shake: 0, slow: 0, pop: 0, born: from || o.at ? 1 : 0, punch: 0, ink: null, beat: false, best0: bestOf(S.mode), justStarted: true }); Snd.fx('start'); UI.go('play');
   },
@@ -39,7 +42,22 @@ const Game = {
     // two near things: what your coins can buy next, and the next orb. ready: you can have it now
     const rows = [], nx = KEYS.find(k => ORBS[k].need > S.orbs), shop = this.shop(), b = shop.filter(q => q.of <= S.coins && q.t === 'pal').pop() || shop.find(q => q.of <= S.coins) || shop[0]; if (b) rows.push({ ...b, v: Math.min(S.coins, b.of), from: Math.min(purse, b.of), ready: S.coins >= b.of }); if (nx) rows.push({ t: 'orb', k: nx, v: S.orbs, of: ORBS[nx].need, from: S.orbs - g.taken });
     const top = S.lvl[S.mode] || 0; if (g.lvl > top) { S.lvl[S.mode] = g.lvl; keep(); }
-    this.result = { score, lvl: g.lvl, newLvl: g.lvl > top && top > 0, time: g.t, mode: S.mode, best: Math.max(best, score), isBest: score > best && score > 0, rank, news, orbs: g.taken, coins: g.coins, rows };
+    const won = g.gifts; S.gifts += won; g.gifts = 0; keep();
+    this.undo = () => { S.runs--; S.coins -= g.coins; S.orbs -= g.taken; for (const k in g.used) S.use[k] = Math.max(0, (S.use[k] || 0) - g.used[k]); const i = list.indexOf(e); if (i >= 0) list.splice(i, 1); if (news) S.fresh = null; }; // for one more chance: the run is not over yet
+    this.result = { score, gifts: won, finds: Object.keys(g.has).filter(k => !this.had[k]), sets: this.sets || [], lvl: g.lvl, newLvl: g.lvl > top && top > 0, time: g.t, mode: S.mode, best: Math.max(best, score), isBest: score > best && score > 0, rank, news, orbs: g.taken, coins: g.coins, rows };
+  },
+  /* ---- gifts, treasures, one more chance ---- */
+  /** Opens one gift. There is always something in it. Gifts are earned in runs and never sold. */
+  openGift() {
+    if (S.gifts < 1) return null; S.gifts--; const q = Math.random(), left = FINDS.filter(f => !S.finds[f.id] && (f.set === 'road' || f.set === 'boost')); let r;
+    if (q < 0.14 && left.length) { const f = left[Math.floor(Math.random() * left.length)]; r = { k: 'find', id: f.id, name: f.name }; this.found(f.id); } else if (q < 0.27) { S.hearts++; r = { k: 'heart' }; } else if (q < 0.39) { S.armour++; r = { k: 'shield' }; } else { const n = q < 0.52 ? 300 : 50 + 10 * Math.floor(Math.random() * 12); S.coins += n; r = { k: 'coins', n }; } keep(); return r;
+  },
+  /** A treasure is yours. A full set gives 1000 coins and a heart, once. */
+  found(id) { if (S.finds[id]) return; S.finds[id] = 1; const set = FINDS.find(f => f.id === id).set; if (!S.sets[set] && FINDS.every(f => f.set !== set || S.finds[f.id])) { S.sets[set] = 1; S.coins += 1000; S.hearts++; (this.sets = this.sets || []).push(set); if (this.result && this.result.sets !== this.sets) this.result.sets = this.sets; Snd.fx('set'); buzz('set'); } keep(); },
+  canGoOn() { return !!(this.g && this.g.over && !this.g.again && !this.g.les && S.hearts > 0 && this.undo && this.g.t > 8); },
+  goOn() {
+    if (!this.canGoOn()) return false; const g = this.g; this.undo(); this.undo = null; S.hearts--; keep(); g.revive(); g.ev = []; this.result = null; this.shown = COLS[this.base]; this.uni = Object.keys(g.on).filter(k => g.on[k] > 0).pop() || null; this.wash = [];
+    Object.assign(this, { running: true, word: null, shake: 0, slow: 0.5, pop: 1, born: 0, punch: 1, ink: null, hold: 0, endT: 0 }); drag = null; Uni.fx({ k: 'revive', x: g.p.x, y: g.p.y }, g, this.uni); Snd.fx('goOn'); buzz('goOn'); UI.go('play'); return true;
   },
   say(s, sub) { this.word = { s, sub, t: 0 }; },
 
@@ -56,6 +74,13 @@ const Game = {
       case 'level': Snd.fx('level', e.n); buzz('level'); this.say(`Level ${e.n}`, e.say); break;
       case 'laugh': this.shake = Math.max(this.shake, 0.2); this.ha = V.t - (this.haT || -9) < 1 ? this.ha + 1 : 1; this.haT = V.t; Snd.fx('laugh', this.ha); buzz('laugh'); break; case 'bounce': Snd.fx('bounce', side(e)); buzz('bounce'); break; case 'shot': Snd.fx('shot', side(e)); buzz('shot'); break; case 'dash': Snd.fx('dash'); buzz('dash'); break;
       case 'tool': Snd.fx('offer'); break;
+      case 'goal': this.goalSay = e.say; Snd.fx('goal'); break; case 'goalStep': Snd.fx('goalStep', e.got); break; case 'goalDone': this.pop = 1; Snd.fx('goalDone'); buzz('goalDone'); break;
+      case 'gift': this.pop = 1; this.punch = 0.6; Snd.fx('gift'); buzz('gift'); if ((S.met.gift || 0) < 3) { S.met.gift = (S.met.gift || 0) + 1; this.say('A gift', 'Open it after the run'); } break;
+      case 'find': this.pop = 1; this.punch = 1; this.slow = 0.12; this.found(e.id); Snd.fx('treasure'); buzz('treasure'); this.say(FINDS.find(f => f.id === e.id).name, 'A hidden treasure'); break;
+      case 'king': this.shake = Math.max(this.shake, 0.6); Snd.fx('king'); buzz('king'); this.say('The king', (S.met.king || 0) < 3 ? 'Make shadows crash into him' : ''); S.met.king = (S.met.king || 0) + 1; break;
+      case 'kingSpit': Snd.fx('kingSpit', side(e)); break; case 'kingHit': this.shake = Math.max(this.shake, 0.6); this.slow = Math.max(this.slow, 0.07); this.pop = 1; Snd.fx('kingHit', e.hp); buzz('kingHit'); break;
+      case 'kingDown': this.shake = 1; this.slow = 0.22; this.pop = 1; this.punch = 1; Snd.fx('kingDown'); buzz('kingDown'); this.say('The king is down', ''); break;
+      case 'mine': this.shake = Math.max(this.shake, 0.35); Snd.fx('mine', side(e)); buzz('mine'); break; case 'gust': Snd.fx('gust', side(e)); buzz('gust'); break; case 'full_belly': if (e.n > 2) { Snd.fx('burp'); buzz('burp'); } break;
       case 'full': this.pop = 1; Snd.fx('ready', e.pal); buzz('ready'); break;
       case 'power': this.pop = 1; this.punch = 1; this.shake = Math.max(this.shake, { stone: 0.8, angry: 0.9 }[e.pal] || 0.3); this.slow = e.pal === 'stone' || e.pal === 'angry' ? 0.1 : 0.05; Snd.fx('power', e.pal); buzz(e.pal); break;
       case 'powerEnd': Snd.fx('powerEnd', e.pal); break;
@@ -70,7 +95,7 @@ const Game = {
       case 'fan': Snd.fx('fan'); break; case 'wave': Snd.fx('wave', e.n); break; case 'offer': if (S.fresh && S.fresh !== g.first) { S.fresh = null; keep(); } Snd.fx('offer'); break;
       case 'orb': { const k = e.orb, n = (S.use[k] || 0) + (g.used[k] || 0); this.pop = 1; this.punch = 1; this.slow = 0.1; this.say(ORBS[k].name, n <= 2 ? ORBS[k].say : ''); Snd.fx('orb', k); if (e.both) Snd.fx('both'); buzz('boost'); this.flood(e.x, e.y, k, 0.7); break; }
       case 'orbEnd': { const left = Object.keys(g.on).filter(k => g.on[k] > 0); Snd.fx('orbEnd', e.orb); buzz('soft'); if (key === e.orb || !left.length) this.flood(g.p.x, g.p.y, left.length ? left[left.length - 1] : null, 0.6); break; }
-      case 'pop': this.pop = Math.min(1, this.pop + 0.3); this.chain = e.n; if (e.how === 'big' || e.how === 'rush') this.shake = Math.max(this.shake, 0.22); Snd.fx('pop', { how: e.how, n: e.n }); buzz(e.how === 'big' || e.how === 'rush' ? 'soft' : 'tick'); break;
+      case 'pop': this.pop = Math.min(1, this.pop + 0.3); this.chain = e.n; if (e.how === 'big' || e.how === 'rush') this.shake = Math.max(this.shake, 0.22); if (e.how === 'big' || e.how === 'scare') { Snd.fx('bite', { pal: e.pal, n: e.n }); buzz('bite'); } else if (e.how === 'moons' || e.how === 'crowd') { Snd.fx('bonk', { how: e.how, n: e.n }); buzz('tick'); } else { Snd.fx('pop', { how: e.how, n: e.n }); buzz(e.how === 'rush' ? 'soft' : 'tick'); } break;
       case 'saved': this.shake = 1; this.say('Saved', ''); Snd.fx('saved'); buzz('saved'); break;
       case 'over': this.finish(); { const b = g.by || {}; this.hit = { k: b.gw ? 'wall' : b.R ? 'blast' : 'dart', kind: b.kind, maw: b.maw, a: Number.isFinite(b.a) ? b.a : Math.PI / 2, r: b.r || 9, x: b.x === undefined ? e.x : b.x, y: b.y === undefined ? e.y : b.y, gap: b.gap, gw: b.gw, R: b.R, px: e.x, py: e.y, uni: key, pal: g.pal, form: g.grown, col: this.col(), was: this.best0 }; for (const k of ['darts', 'walls', 'booms']) g[k] = g[k].filter(o => o !== b); }
         this.running = false; this.endT = 0; this.hold = calm ? 0 : 0.24; this.shake = 1.5; this.ink = { x: e.x, y: e.y }; this.word = null; drag = null; Snd.fx('hit'); buzz('hit'); UI.go('over'); break;
@@ -82,7 +107,7 @@ const Game = {
     V.t += dt; this.no = Math.max(0, (this.no || 0) - dt); if (UI.screen === 'over') { if (this.hold > 0) this.hold -= dt; else this.endT += dt; } this.shake = Math.max(0, this.shake - dt * 2.6); this.pop = Math.max(0, this.pop - dt * 3.2); this.punch = Math.max(0, this.punch - dt * 3.5); this.born = Math.min(1, this.born + dt * 3.5); if (this.word && this.running) this.word.t += dt;
     if (this.running && this.g) { let d = dt; if (this.slow > 0) { this.slow -= dt; d *= 0.3; } const n = Math.ceil(d / 0.009); const left = Math.max(0, ...Object.values(this.g.on)); for (let i = 0; i < n && !this.g.over; i++) this.g.step(d / n); this.events(); const now = Math.max(0, ...Object.values(this.g.on)); if (now > 0 && now < 1.2 && Math.floor(left / 0.4) !== Math.floor(now / 0.4)) { Snd.fx('count', 1); buzz('tick'); } }
     const g = this.g, scene = UI.screen === 'play' && g ? 'play' : UI.screen === 'pause' ? 'pause' : UI.screen === 'over' ? 'over' : 'menu';
-    Snd.tick({ scene, heat: g ? clamp((g.lvl - 1 + g.prog) / 7, 0, 1) : 0, mult: g && g.wave ? clamp(1 + g.lvl, 1, 9) : 1, uni: scene === 'play' || scene === 'pause' ? this.now() : null, breath: !!(g && g.wave && g.wave.breath), rest: !!(g && g.wave && g.wave.rest), level: g && scene !== 'menu' ? g.lvl : undefined, prog: g ? g.prog : 0, danger: g && scene === 'play' ? g.fear : 0 });
+    Snd.tick({ scene, heat: g ? clamp((g.lvl - 1 + g.prog) / 7, 0, 1) : 0, mult: g && g.wave ? clamp(1 + g.lvl, 1, 9) : 1, uni: scene === 'play' || scene === 'pause' ? this.now() : null, breath: !!(g && g.wave && g.wave.breath), rest: !!(g && g.wave && g.wave.rest), level: g && scene !== 'menu' ? g.lvl : undefined, prog: g ? g.prog : 0, boss: g && scene === 'play' ? (q => q ? 1.2 - q.hp / q.hpMax : 0)(g.darts.find(d => d.kind === 'king' && !d.gone)) : 0, danger: g && scene === 'play' ? g.fear : 0 });
   },
 
   draw(dt) {

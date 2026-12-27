@@ -27,6 +27,10 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun buzz(kind: String) = haptics.play(kind)
 
+        /** True only in the test app built from Android Studio (a debug build): the game then opens everything. A Play Store build says no. */
+        @JavascriptInterface
+        fun all(): Boolean = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
         /** Opens Android's own share sheet with the picture of the run. Nothing is sent until the player picks an app. */
         @JavascriptInterface
         fun share(png: String, text: String) {
