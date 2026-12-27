@@ -83,7 +83,7 @@ From ahead, one at a time, about every 8 to 12 seconds of quiet play. Never whil
 ## Characters: what you are made of
 **One rule for all:** a ring round you fills by itself (12 s), faster with close calls and crashes. Full: double tap, or tap with a second finger. While the power works nothing can hurt you, and all you touch breaks.
 
-**Every character is the same dot** in another material. The owner about 3.1: "Gold looks like the sunflower man. First the simple dot, then we change its colour." One ball, one size, one tiny face. Growing makes the ball richer, never another shape.
+**Looks:** each character has its own soft, huggable shape (a flame, a drop, a mountain), soft shading and a tiny face, and grows up over four forms. Refused: Gold as a flower ("the sunflower man"), and plain balls that differ only in material ("the previous ones were better, we want to do better, not degrade", 27 December).
 
 | Character | Coins | Double tap | Seconds | Reach |
 |---|---|---|---|---|
