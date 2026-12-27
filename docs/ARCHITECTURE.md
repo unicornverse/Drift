@@ -127,3 +127,9 @@ One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (tota
 ## New in 4.4
 - **game.js:** `g.name`, `g.order`, `chapter()`, `warm(n)`, `g.hot`, `g.dbl` / `g.dblT`, `g.bestAt`. `d.bub {r, t, w, to, end}`, `bubble(d)`, `foam(x, y, n)`, `float(dt)`. `g.hole` has `n`, `gulp`; `d.spin`, `d.sink`. Events `dbl`, `dblEnd`, `closing{left}`, `gulp{n}`, `holeOut{n}`; `near` has `d` (0 to 1, closeness); `level` and `levelUp` have `name`, `levelUp` also `fled` (the king ran out of time).
 - **core.js `S.last`:** how far the last five runs of each mode went.
+
+## New in 4.5
+- **game.js:** `jewel(from)`, `g.jewels`, `g.gems`, `toss(d)`; events `gem{n}`, `bump{a, n}`; `pop` with `how: 'bowl'`. `g.prey` is always null.
+- **main.js:** `S.gems`, `S.open` (places opened with gems), `Game.openPlace(k)`, `Game.result.gems`; `openGift()` can give `{k:'gem', n}`. `S.all` is 2 in the test app and no longer opens places. `buzz('pulse')` while `g.fear` is above 0.7.
+- **screens.js:** `flag(..., turn)` turns the cloth over; `gems()` draws a gem and a number; `pill({ gem })`.
+- **Haptics.kt:** `strong()` lifts every feeling. Too much: lower the numbers there, not in the list.

@@ -96,13 +96,42 @@ class Haptics(context: Context) {
         }
     }
 
-    private fun build(name: String, f: Feel): VibrationEffect {
-        if (Build.VERSION.SDK_INT >= 30 && f.touches != null) compose(f.touches)?.let { return it }
-        if (Build.VERSION.SDK_INT >= 29) when (name) {
-            "tick", "ui", "near", "step", "shot", "soap", "poke", "fly" -> return VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK)
-            "chain" -> return VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+    /**
+     * How strong everything is. The owner did not feel enough with the light touches of 4.4, so a light tick becomes a real click,
+     * and the patterns are longer and stronger. Only the coins of a row stay a breath, or they would become one long buzz.
+     */
+    private fun strong(f: Feel, t: Touch): Touch = when {
+        f.rank == 0 && t.scale < 0.3f -> t
+        t.id == PRIMITIVE_TICK -> Touch(PRIMITIVE_CLICK, 0.3f + 0.55f * t.scale, t.delay)
+        t.id == PRIMITIVE_LOW_TICK -> Touch(PRIMITIVE_CLICK, 0.25f + 0.45f * t.scale, t.delay)
+        else -> Touch(t.id, (0.35f + 0.75f * t.scale).coerceAtMost(1f), t.delay)
+    }
+
+    private fun strong(wave: IntArray): IntArray {
+        val out = wave.copyOf()
+        var more = 0
+        for (i in out.indices step 2) {
+            if (out[i + 1] > 0) {
+                val ms = maxOf(12, out[i] * 3 / 2).coerceAtMost(out[i] + 30)
+                more += ms - out[i]
+                out[i] = ms
+                out[i + 1] = minOf(255, 75 + out[i + 1] * 17 / 20)
+            } else { // the pauses give back what the beats took, so the rhythm stays with the sound
+                val less = minOf(more, maxOf(0, out[i] - 18))
+                out[i] -= less
+                more -= less
+            }
         }
-        return pattern(f.wave)
+        return out
+    }
+
+    private fun build(name: String, f: Feel): VibrationEffect {
+        if (Build.VERSION.SDK_INT >= 30 && f.touches != null) compose(f.touches.map { strong(f, it) })?.let { return it }
+        if (Build.VERSION.SDK_INT >= 29) when (name) {
+            "tick", "ui", "near", "step", "shot", "soap", "poke", "fly" -> return VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK)
+            "chain", "bump", "nearer" -> return VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK)
+        }
+        return pattern(strong(f.wave))
     }
 
     /** Null when this phone does not know every one of the touches. */
@@ -222,6 +251,11 @@ class Haptics(context: Context) {
             "hopOut" to Feel(0, intArrayOf(9, 70), listOf(Touch(PRIMITIVE_TICK, 0.4f))),
             "hopIn" to Feel(1, intArrayOf(15, 130, 60, 0, 7, 50), listOf(Touch(PRIMITIVE_CLICK, 0.45f), Touch(PRIMITIVE_TICK, 0.25f, 62))),
             "poke" to Feel(0, intArrayOf(9, 100), listOf(Touch(PRIMITIVE_TICK, 0.55f))),
+            // a gem: three steps up. Big: a dull knock for each one you hit, and the heavy landing. pulse: they are close, and you feel your heart
+            "gem" to Feel(3, intArrayOf(12, 120, 58, 0, 14, 160, 56, 0, 28, 230, 40, 70), listOf(Touch(PRIMITIVE_CLICK, 0.4f), Touch(PRIMITIVE_CLICK, 0.6f, 62), Touch(PRIMITIVE_CLICK, 0.95f, 62))),
+            "bump" to Feel(2, intArrayOf(26, 230, 16, 90), listOf(Touch(PRIMITIVE_CLICK, 1f))),
+            "stomp" to Feel(4, intArrayOf(46, 255, 40, 130, 50, 60), listOf(Touch(PRIMITIVE_CLICK, 1f), Touch(PRIMITIVE_THUD, 1f))),
+            "pulse" to Feel(1, intArrayOf(18, 110, 92, 0, 14, 70), listOf(Touch(PRIMITIVE_CLICK, 0.45f), Touch(PRIMITIVE_CLICK, 0.25f, 92))),
             "treasure" to Feel(4, intArrayOf(8, 130, 52, 0, 8, 100, 52, 0, 8, 75, 112, 0, 8, 75, 92, 0, 9, 100, 111, 0, 10, 130, 150, 0, 20, 170, 50, 70, 60, 30), listOf(Touch(PRIMITIVE_TICK, 0.6f), Touch(PRIMITIVE_TICK, 0.45f, 55), Touch(PRIMITIVE_TICK, 0.35f, 55), Touch(PRIMITIVE_TICK, 0.35f, 115), Touch(PRIMITIVE_TICK, 0.45f, 95), Touch(PRIMITIVE_TICK, 0.6f, 115), Touch(PRIMITIVE_CLICK, 0.65f, 155), Touch(PRIMITIVE_LOW_TICK, 0.5f, 20))),
             "set" to Feel(4, intArrayOf(9, 80, 120, 0, 9, 90, 120, 0, 10, 100, 120, 0, 10, 115, 120, 0, 11, 130, 120, 0, 11, 145, 248, 0, 34, 230, 40, 100, 60, 40), listOf(Touch(PRIMITIVE_TICK, 0.4f), Touch(PRIMITIVE_TICK, 0.45f, 122), Touch(PRIMITIVE_TICK, 0.5f, 122), Touch(PRIMITIVE_TICK, 0.6f, 122), Touch(PRIMITIVE_TICK, 0.7f, 122), Touch(PRIMITIVE_TICK, 0.8f, 122), Touch(PRIMITIVE_CLICK, 1f, 250), Touch(PRIMITIVE_THUD, 0.5f, 15))),
             "heart" to Feel(3, intArrayOf(24, 170, 176, 0, 30, 120, 30, 50), listOf(Touch(PRIMITIVE_THUD, 0.7f), Touch(PRIMITIVE_THUD, 0.5f, 176))),

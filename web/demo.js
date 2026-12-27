@@ -7,6 +7,7 @@ const Demo = (() => {
   const line = (t, x, y, a, n = 5, v = 270) => [t, s => { for (let i = 0; i < n; i++) s.dart(x - Math.cos(a) * i * 0.24, y - Math.sin(a) * i * 0.24, a, v); }];
   const row = (t, y, xs, v) => [t, s => xs.forEach(x => s.dart(x, y, TOP, v))], round = (n, r, x, y, f) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU + 0.35; return f(x + Math.cos(a) * r, y + Math.sin(a) * r, a + Math.PI, i); });
   const hunt = (t, list, o) => [t, s => list.forEach(([x, y, v], i) => s.hunt((o && o.kind) || 'chase', x, y, v || 150, { late: i, ...o }))];
+  const pins = (t, x, v = 250) => [t, s => { for (let r = 0; r < 3; r++) for (let i = 0; i <= r; i++) s.dart(x + (i - r / 2) * 0.23, -1.05 - r * 0.2, TOP, v); }];
   const lies = (x, y) => [0, s => { s.g.orbs.push({ k: s.k, ...s.at(x, y), t: 0.3, life: 1e9 }); }]; // the boost waits here
   /* The boosts. chase: from this second the finger runs after what is nearest. twin: the way of the double. */
   const O = {
@@ -15,9 +16,9 @@ const Demo = (() => {
     /* all are caught, one touch runs through a whole cluster, then through the next; what is left bursts by itself */
     freeze: { len: 5.1, path: [[0, 0, 0.78], [0.4, 0, 0.7], [0.95, 0, 0.3], [1.9, 0, 0.34], [2.25, -0.34, 0.06], [2.7, -0.12, 0.1], [3.1, 0, 0.36], [3.6, 0.42, 0.14], [4.1, 0, 0.42], [5.2, 0, 0.45]],
       at: [lies(0, 0.28), hunt(0, [[-0.8, -0.5, 96], [0.8, -0.62, 96], [0.05, -0.92, 90], [0.95, 0.35, 70], [-0.95, 0.5, 70]]), [1.12, s => { s.foam(-0.52, -0.1, 7); s.foam(0.55, -0.36, 7); }], [2.75, s => { s.foam(0.5, 0.02, 5); s.foam(-0.6, -0.5, 6); }], [4.1, s => { s.g.on.freeze = 0.01; }]] },
-    /* it goes after them, one bite after the other, and grows with each */
-    big: { len: 4.9, chase: 1.05, path: [[0, 0, 0.74], [0.4, 0, 0.66], [1.05, 0, 0.28], [5, 0, 0.28]],
-      at: [lies(0, 0.24), hunt(0, [[-0.5, -0.75, 74], [0.1, -0.95, 70], [0.7, -0.6, 74]]), [1.2, s => { s.dart(-1.1, 0.35, 0.1, 62); s.dart(-1.1, -0.1, 0.2, 62); }], [1.7, s => { s.dart(1.1, 0.5, Math.PI, 62); s.dart(1.1, 0.0, Math.PI + 0.2, 62); }], hunt(2.2, [[-0.6, -1.0, 90], [0.5, -1.0, 90]]), [2.8, s => { s.dart(-1.1, 0.5, -0.2, 70); s.dart(1.1, -0.4, 2.8, 70); s.dart(0, -1.1, TOP, 70); }], hunt(3.4, [[-1.0, -0.6, 100], [1.0, 0.4, 100]])] },
+    /* pins come in triangles: it runs into the first one, and that one takes the others with it */
+    big: { len: 4.9, path: [[0, 0, 0.74], [0.4, 0, 0.66], [1.2, 0, 0.42], [1.75, 0, -0.05], [2.3, -0.36, 0.4], [2.85, -0.36, -0.06], [3.4, 0.38, 0.38], [3.95, 0.38, -0.08], [5, 0, 0.3]],
+      at: [lies(0, 0.4), hunt(0, [[-0.7, -0.75, 80], [0.72, -0.7, 80]]), pins(0.95, 0), pins(2.0, -0.36), pins(3.1, 0.38)] },
     scare: { len: 4.6, chase: 1.15, path: [[0, 0, 0.72], [0.4, 0, 0.66], [1.15, 0, 0.2], [4.6, 0, 0.2]],
       at: [lies(0, 0.16), hunt(0, [[-0.7, -0.6, 95], [0, -0.85, 95], [0.72, -0.55, 95]]), [1.7, s => { s.dart(-0.8, 0.5, 0, 60); s.dart(0.8, 0.55, Math.PI, 60); }], [2.7, s => { s.dart(-0.8, -0.3, 0, 60); s.dart(0.75, -0.5, 2.6, 60); }], [3.5, s => s.dart(-0.7, 0.4, 0, 60)]] },
     bolt: { len: 4.2, path: [[0, 0, 0.72], [0.4, 0, 0.66], [1, 0, 0.16], [1.8, -0.2, 0.26], [2.8, 0.2, 0.2], [4.4, 0, 0.3]],

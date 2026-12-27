@@ -38,14 +38,14 @@ const Uni = (() => {
 
   const SPRING = { dot: [420, 15], fire: [260, 17], water: [170, 8], stone: [120, 13], gilt: [90, 14], ice: [420, 26], slime: [130, 6], wood: [220, 18], happy: [300, 10], iron: [240, 28], angry: [380, 15], steam: [80, 11], sad: [90, 12], scared: [420, 9], mercury: [150, 6], diamond: [420, 26] }; // how stiff each material is, how much it calms down
   /** How large you are against normal: as large as you reach. */
-  const grown = g => g.on.big > 0 ? min(48, 20 + 1.5 * (g.bites || 0)) / 16.5 : g.on.rush > 0 ? 1.2 : 1;
+  const grown = g => g.on.big > 0 ? min(62, 31 + 1.7 * (g.bites || 0)) / 16.5 : g.on.rush > 0 ? 1.2 : 1;
   /** Once a frame: how fast you go, what is flying, what is over. */
   function track(g, t, dt) {
     if (g !== G) { G = g; px = g.p.x; py = g.p.y; vx = vy = 0; trail = []; }
     if (t === lt) return; warm(g); DT = dt || 0; if (!(dt > 0)) return; lt = t; dt = min(dt, 0.05); T += dt; const p = g.p, k = 1 - Math.exp(-dt * 16);
     vx = near(vx, (p.x - px) / dt, k); vy = near(vy, (p.y - py) / dt, k); px = p.x; py = p.y; const slip = go * dt;
     bump = max(0, bump - dt * 5); ringB = max(0, ringB - dt * 5); ringT += dt; joyT += dt; shieldT += dt; joyB += dt; bestT += dt; hotK = near(hotK, g.dbl > 0 ? 1 : clamp(g.hot || 0, 0, 1), 1 - Math.exp(-dt * 5)); dblK = near(dblK, g.dbl > 0 ? 1 : 0, 1 - Math.exp(-dt * (g.dbl > 0 ? 8 : 2.2))); boostT += dt; magK = near(magK, g.mag > 0 ? 1 : 0, 1 - Math.exp(-dt * 10)); twinK = g.twin ? min(1, twinK + dt * 3) : 0; restK = near(restK, g.wave && g.wave.rest ? 1 : 0, 1 - Math.exp(-dt * 2.2)); if (g.half) half = { x: g.half.x, y: g.half.y };
-    bigV += ((grown(g) - bigK) * 210 - bigV * 17) * dt; bigK = max(0.42, bigK + bigV * dt); belly = near(belly, g.on.big > 0 ? clamp((g.bites || 0) / 18, 0, 1) : 0, 1 - Math.exp(-dt * (g.on.big > 0 ? 9 : 3)));
+    bigV += ((grown(g) - bigK) * 210 - bigV * 17) * dt; bigK = max(0.42, bigK + bigV * dt); belly = near(belly, 0, 1 - Math.exp(-dt * (g.on.big > 0 ? 9 : 3)));
     if (eatS && (eatS.t += dt / 0.45) >= 1) eatS = null; if (touchS && (touchS.t += dt / 0.36) >= 1) touchS = null; if (burpS && (burpS.t += dt / 0.9) >= 1) burpS = null; if (g.ball) ballL = { ...g.ball }; if (g.hole) holeL = { ...g.hole }; if (g.crowdOf) crowdL = g.crowdOf;
     for (const q of trail) { q.y += slip; q.v += slip; } const m2 = g.twin || g.half; trail.push({ x: p.x, y: p.y, t: T, u: m2 ? m2.x : null, v: m2 ? m2.y : 0 }); while (trail.length && T - trail[0].t > 0.6) trail.shift();
     for (const q of P) { q.t += dt; if (q.t < 0) continue; q.x += q.vx * dt; q.y += q.vy * dt + (q.up ? 0 : slip); q.vy += q.gy * dt; if (q.fr) { const z = max(0, 1 - q.fr * dt); q.vx *= z; q.vy *= z; } q.a += q.sp * dt; } P = P.filter(q => q.t < q.l);
@@ -238,7 +238,9 @@ const Uni = (() => {
     case 'holeOut': shut(); break;
     case 'dbl': joyB = 0; bump = 1; acts.push({ k: 'dbl', x: p.x, y: p.y, t: 0, l: 0.9 }); burst(8, bead('#ffe95e', '#ffb21e'), p.x, p.y, 420, { l: 0.5, r: 0.6, up: 1 }); break; case 'dblEnd': mine(70, 0.6, 0.35); break;
     case 'gust': acts.push({ k: 'gust', x: e.x, y: e.y, a: e.a, t: 0, l: 0.36, s: random() < 0.5 ? -1 : 1 }); break;
-    case 'full_belly': eatS = null; if (e.n > 0) burpS = { t: 0, n: e.n }; break;
+    case 'full_belly': eatS = null; bump = 1; ripple(e.x, e.y, 26, 150 + 5 * min(20, e.n), 0.5, WHITE, 16); ripple(e.x, e.y, 10, 100 + 4 * min(20, e.n), 0.4, '#ffb21e', 9, -0.06); burst(9, bead(WHITE), e.x, e.y, 330, { l: 0.45, r: 0.6 }); break; /* it comes down heavily and is itself again */
+    case 'bump': { bigV += 2.6; touchS = { t: 0, a: atan2(e.y - p.y, e.x - p.x) }; ripple(e.x, e.y, 6, 42 + 2 * min(10, e.n), 0.24, WHITE, 7); burst(4, bead(WHITE), e.x, e.y, 240, { l: 0.26, r: 0.42 }); break; }
+    case 'gem': got('gem', e); ripple(e.x, e.y, 10, 96, 0.4, '#b4ffdc', 9); break;
     case 'goalStep': goalT = 0; break; case 'goalDone': giftT = 0; break;
     case 'gift': got('gift', e); break; case 'find': got(e.id, e); break;
     case 'kingHit': wave(e.x, e.y, 62, 0.28, WHITE, 0.5); break;
@@ -257,7 +259,7 @@ const Uni = (() => {
     case 'best': joyB = 0; bestT = 0; acts.push({ k: 'dbl', x: p.x, y: p.y, t: 0, l: 1.1 }); for (let i = 0; i < 12; i++) { const a = UP + (i / 11 - 0.5) * 2.2, v = 330 + 120 * random(); add(bead(['#ffd84a', WHITE, '#ffb0c8'][i % 3]), p.x, p.y - 10, { vx: cos(a) * v, vy: sin(a) * v, gy: 520, fr: 1.4, l: 0.9, r: 0.6 }); } break;
     case 'zap': if (zaps.length < 8) { const D = hypot(e.x0 - p.x, e.y0 - p.y) < 6 ? min(0.4, 17 / (hypot(e.x - e.x0, e.y - e.y0) || 1)) : 0; zaps.push({ x0: lerp(e.x0, e.x, D), y0: lerp(e.y0, e.y, D), x: e.x, y: e.y, s: random() * 99, t: 0, l: 0.2 }); } add(glint(), e.x, e.y, { l: 0.18, r: 0.7, pulse: 1 }); break;
     case 'revive': bump = 1; joyT = -0.4; acts.push({ k: 'level', x: e.x, y: e.y, t: 0, l: 1.5 }); must(null, e.x, e.y, { found: 'heart', x0: e.x, y0: e.y, l: 1.05, up: 1 }); for (let i = 0; i < 6; i++) add(bead('#ffd3dc', '#ff8fa3'), e.x + (i - 2.5) * 26, e.y + 30 - 40 * random(), { vy: -50 - 40 * random(), up: 1, soft: 1, l: 1.2 + 0.4 * random(), t: -0.06 * i, r: 0.34 }); break;
-    case 'pop': { const D = hypot(e.x - p.x, e.y - p.y), a = e.a === undefined ? atan2(e.y - p.y, e.x - p.x) : e.a; if (['rush', 'decoy', 'crowd'].includes(e.how)) joyT = 0; if ((e.how === 'big' || e.how === 'scare') && D < 48 + body()) eatS = { t: 0, a, n: e.n || 1, r: e.r || 8 }; else if ((e.how === 'rush' || e.how === 'pal') && D < 44 + body()) touchS = { t: 0, a }; pop(e); break; }
+    case 'pop': { const D = hypot(e.x - p.x, e.y - p.y), a = e.a === undefined ? atan2(e.y - p.y, e.x - p.x) : e.a; if (['rush', 'decoy', 'crowd'].includes(e.how)) joyT = 0; if ((e.how === 'rush' || e.how === 'pal' || e.how === 'scare') && D < 44 + body()) touchS = { t: 0, a }; pop(e); break; }
     case 'over': wave(e.x, e.y, V.W * 0.7, 0.5); burst(12, bead(WHITE), e.x, e.y, 420, { l: 0.7, r: 0.8 }); break;
   } }
   const must = (s, x, y, o) => { if (P.length > 43) P.shift(); add(s, x, y, o); };
@@ -279,7 +281,7 @@ const Uni = (() => {
   /** One enemy is gone. How it breaks is in foes.js; here is only what it does to you and to the ground. */
   function pop(e) { const { x, y } = e; switch (e.how) {
     case 'rush': wave(x, y, 48, 0.26, WHITE, 0.8); break;
-    case 'big': bigV += 1.6; break;
+    case 'bowl': wave(x, y, 40, 0.24, WHITE, 0.8); break;
   } }
 
   // ---------- the powers of the five ----------
@@ -341,6 +343,7 @@ const Uni = (() => {
     for (const m of g.mines || []) { const k = spring(clamp(m.t * 4, 0, 1)), l = (m.T || 2.8) - m.t, hot = l < 0.5 ? 0.12 * abs(sin(l * 26)) : 0.03 * sin(t * 6 + m.x); stamp(bombS(), m.x, m.y, 0.08 * sin(t * 3 + m.x), k * (1 + hot)); stamp(glint(), m.x + 12 * k, m.y - 16 * k, t * 5 + m.x, 0.26 + 0.1 * sin(t * 23 + m.x)); }
     if (g.on.beam > 0 && g.beamW) beam(g, t);
     for (const o of g.presents || []) Thing.draw('gift', o.x, o.y, 23 * spring(clamp(o.t * 2.4, 0, 1)), t + o.x);
+    for (const o of g.jewels || []) { const k = spring(clamp(o.t * 2.4, 0, 1)), b = 1 + 0.05 * sin(t * 4 + o.x); X.globalAlpha = 0.34; stamp(halo('#c9ffe6'), o.x, o.y, 0, 0.42 * k * (1 + 0.12 * sin(t * 3))); X.globalAlpha = 1; Thing.draw('gem', o.x, o.y, 19 * k * b, t + o.x); const w = (t * 0.7 + o.x) % 1; if (w < 0.35) stamp(glint(), o.x - 8 + 16 * w, o.y - 10, t * 3, 0.42 * sin(w / 0.35 * PI)); }
     for (const o of g.finds || []) hidden(o, t, p); }
   const SEEN = new WeakMap();
   /** A treasure lies in the ground. From afar it only glints; near you it comes out. */

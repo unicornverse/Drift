@@ -22,6 +22,13 @@ The owner asked for enemies that really chase. All are one family of black shado
 - **Order:** see Levels. From level 4 (hard: from the start) a single hunter also comes every 7 to 10 seconds in quiet waves.
 - **Fairness:** everything enters from outside the screen, what would appear right beside you is dropped, everything that will hit shows it first, and a finger is always faster than a hunter.
 
+## Gems, and Big as bowling (4.5, right where older lines disagree)
+- **Gems** (`S.gems`, `g.jewels`): rare. The king leaves one. In Sea and Lava (`jewel` in `PLACES`) one lies on the road in every chapter, on the side where you are not. A gift holds one now and then (8 %). Storm and Space have none, they pay more coins. Never sold.
+- They open places: Sea 3, Storm 8, Lava 15, Space 25. A full set of six treasures still opens its place for nothing. Without a heart, two gems let a run go on.
+- **Coins:** Sea x 1.5, Storm x 2, Lava x 2, Space x 3.
+- **Big** (`toss`, shots with `how: 'bowl'`): you are a giant and grow with each hit. Pins come in triangles of six. What you hit flies off and takes up to three others with it. At the end you land heavily and clear the ground round you. Nobody eats any more; in Scare every second catch gives a coin. The eating pictures are still in pals.js, unused.
+- The test app has its places closed since 4.5 and starts with 5 gems.
+
 ## Chapters, the start, the hot streak (4.4, right where older lines disagree)
 The owner: "level" is boring, and a run should not always begin slow and easy, but be a mixture.
 - **Chapters:** what was a level has a name (Arrows, Hunters, Boom, Jumpers, The pack, The deep, Both sides, Crossfire, later the twists) and the word level is never shown. `lvl` in the code is its number. The order is mixed in each run (`shuffle_`): first one of the four that explain themselves, one of the wilder four among the first four. In every fourth chapter the third wave is the king. The first three runs of a player keep the written order.
