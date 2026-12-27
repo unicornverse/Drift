@@ -33,7 +33,19 @@ async def main():
             d=max(1,(a[0]**2+a[1]**2)**.5); k=min(1,14/d); x+=a[0]*k; y+=a[1]*k; await pg.mouse.move(x,y); await pg.wait_for_timeout(16)
         await pg.wait_for_timeout(350); await shot(pg); print('after practice',await pg.evaluate("[__d.UI.view,!!__d.Game.g.les,__d.Game.g.coins,__d.S.school,__d.S.taught]")); await pg.context.close()
         pg=await new({'runs':9,'orbs':20,'taught':True,'coins':330,'pals':['tug','zip','bad'],'pal':'zip','places':['storm','bad'],'magnet':9,'mode':'medium','scores':{'easy':[],'medium':[{'s':18400,'d':1}],'hard':[]}}); st="[__d.S.coins,__d.S.pals.join(),__d.S.pal,JSON.stringify(__d.S.up.fire)]"; print('coins back: 330 + 40 + 100 + 600 + 3500 =',await pg.evaluate(st)); await pg.evaluate("__d.S.coins=230"); await shot(pg)
-        await tap(pg,'pals'); await shot(pg); await tap(pg,'cfire'); await shot(pg); await tap(pg,'get'); await shot(pg); print('bought Fire',await pg.evaluate(st)); await tap(pg,'up0'); print('Power',await pg.evaluate(st)); await tap(pg,'up1'); await shot(pg); print('Lasts',await pg.evaluate(st)); await tap(pg,'up2'); print('too dear',await pg.evaluate(st)); await tap(pg,'f3'); await shot(pg); await pg.wait_for_timeout(1900); await tap(pg,'try'); await pg.wait_for_timeout(1500); await shot(pg); await tap(pg,'back'); await tap(pg,'cwater'); print('looks at Water, plays',await pg.evaluate(st)); await tap(pg,'back'); await tap(pg,'cdot'); await tap(pg,'back'); print('Dot again',await pg.evaluate(st)); await tap(pg,'back'); print(await pg.evaluate("__d.UI.view"))
+        await tap(pg,'pals'); await shot(pg); await tap(pg,'cfire'); await shot(pg); await tap(pg,'more'); await shot(pg); await pg.wait_for_timeout(900); await tap(pg,'big'); print('bought Fire',await pg.evaluate(st)); await tap(pg,'up0'); print('Power',await pg.evaluate(st)); await tap(pg,'up1'); await shot(pg); print('Lasts',await pg.evaluate(st)); await tap(pg,'up2'); print('too dear',await pg.evaluate(st)); await tap(pg,'f3'); await shot(pg); await pg.wait_for_timeout(1900); await tap(pg,'try'); await pg.wait_for_timeout(1500); await shot(pg); await tap(pg,'back'); await tap(pg,'cwater'); print('looks at Water, plays',await pg.evaluate(st)); await shot(pg); await tap(pg,'cdot'); print('Dot again',await pg.evaluate(st)); await tap(pg,'back'); print(await pg.evaluate("__d.UI.view"))
+        # all sixteen: bought on the page, looked at with the scene of what it does, played, its double tap used once
+        await pg.evaluate("__d.S.coins=40000"); bad=[]
+        for i,k in enumerate(await pg.evaluate("Object.keys(__d.S.up)")):
+            await tap(pg,'pals'); await tap(pg,'c'+k)
+            if not await pg.evaluate("k=>__d.S.pals.includes(k)",k): await tap(pg,'more'); await pg.wait_for_timeout(700)
+            if await pg.evaluate("__d.UI.view")=='pals': await tap(pg,'big')
+            await tap(pg,'try'); await pg.wait_for_timeout(1500); await shot(pg)
+            if await pg.evaluate("__d.UI.view")!='pal': bad.append(k+' page'); await pg.evaluate("k=>{__d.UI.go('pal')}",k)
+            await tap(pg,'get'); await pg.wait_for_timeout(300); ok=await pg.evaluate("k=>{const g=__d.Game.g;if(!g||g.pal!==k)return false;g.grace=9;g.pw=1;for(let i=0;i<7;i++){const a=i*.9;g.dart(g.p.x+Math.cos(a)*90,g.p.y+Math.sin(a)*90,a+3.14,40,7,{in:true})}return g.use()}",k); await pg.wait_for_timeout(500); await shot(pg)
+            if not ok: bad.append(k)
+            await pg.evaluate("__d.Game.quit()"); await pg.wait_for_timeout(500)
+        print('sixteen owned',await pg.evaluate("__d.S.pals.length"),'coins left',await pg.evaluate("__d.S.coins"),'not played:',bad)
         await tap(pg,'orbs'); await shot(pg); await tap(pg,'o4'); await pg.wait_for_timeout(2600); await shot(pg); await tap(pg,'back'); print('home again',await pg.evaluate('__d.UI.view'))
         await pg.mouse.move(W/2,H*.35); await pg.mouse.down(); await pg.mouse.up(); await pg.wait_for_timeout(900); await pg.evaluate("(()=>{const g=__d.Game.g;g.grace=9;g.row();g.coins=33})()"); await pg.wait_for_timeout(500); await shot(pg)
         for k in ['freeze','bolt','decoy','rush']:
