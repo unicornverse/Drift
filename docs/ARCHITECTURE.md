@@ -123,3 +123,7 @@ One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (tota
 - **Events:** `event{event: 'tide'|'dark'|'split'|'comet'}`, `spout{x,y,n}`, `burst{x,y,a,L}`, `kingTrick`, `drown` has `mine`.
 - **universes.js:** `SHEETS`: two sheets for each ground, each with its own speed, painted once. `dim(g)`: lights out. **foes.js:** `Foe.one` also draws `tide` and `comet`.
 - **main.js:** `S.placeBest = { field, sea, ... }`, `Game.result.place` and `.placeBest`.
+
+## New in 4.4
+- **game.js:** `g.name`, `g.order`, `chapter()`, `warm(n)`, `g.hot`, `g.dbl` / `g.dblT`, `g.bestAt`. `d.bub {r, t, w, to, end}`, `bubble(d)`, `foam(x, y, n)`, `float(dt)`. `g.hole` has `n`, `gulp`; `d.spin`, `d.sink`. Events `dbl`, `dblEnd`, `closing{left}`, `gulp{n}`, `holeOut{n}`; `near` has `d` (0 to 1, closeness); `level` and `levelUp` have `name`, `levelUp` also `fled` (the king ran out of time).
+- **core.js `S.last`:** how far the last five runs of each mode went.
