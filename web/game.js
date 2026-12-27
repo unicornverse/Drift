@@ -184,7 +184,7 @@ class Drift {
   startBreath() {
     const w = this.wave, rest = w.i >= 3; this.wave = { n: w.n, i: w.i, kind: w.kind, t: 0, breath: true, rest, T: rest ? 6.5 : this.rnd(3.2, 3.8) }; if (!rest) { this.offerT = this.teach && w.n === 1 ? 0.05 : 0.35; this.ev.push({ k: 'breath' }); return; }
     // a level is done: nothing dangerous comes for a while, coins do, and a shield after the first level and every second one after it
-    this.add(25 * this.lvl); this.ev.push({ k: 'levelUp', n: this.lvl, x: this.p.x, y: this.p.y }); for (const d of this.darts) if (HUNTS[d.kind] && d.h !== 'tired') { d.h = 'tired'; d.hT = 0; } this.restT = 0.7; this.rests = 3; if (this.lvl % 2 && !this.shield) this.toolT = 2.2; this.prize = this.lvl % 2 && !this.shield;
+    this.add(25 * this.lvl); this.ev.push({ k: 'levelUp', n: this.lvl, x: this.p.x, y: this.p.y }); for (const d of this.darts) { d.a = Math.atan2(d.y - this.p.y, d.x - this.p.x); const v = 420; d.vx = Math.cos(d.a) * v; d.vy = Math.sin(d.a) * v; d.h = 'tired'; d.hT = 0; d.swept = 1; } for (const b of this.booms) if (!b.done) b.gone = true; this.grace = Math.max(this.grace, 1.6); this.restT = 0.7; this.rests = 3; if (this.lvl % 2 && !this.shield) this.toolT = 2.2; this.prize = this.lvl % 2 && !this.shield;
   }
 
   /* ---- danger. Everything enters from outside the screen ---- */
@@ -227,6 +227,7 @@ class Drift {
   think(d, d_) {
     const { W, H, twin } = this, p = twin || this.ghost || this.p; d.hT += d_; const to = Math.atan2(p.y - d.y, p.x - d.x), D = Math.hypot(p.x - d.x, p.y - d.y), turn = w => { let e = to - d.a; e -= Math.round(e / 6.283185307) * 6.283185307; d.a += clamp(e, -w * d_, w * d_); return Math.abs(e); };
     const go = v => { d.vx = Math.cos(d.a) * v; d.vy = Math.sin(d.a) * v; }, rest = () => { d.h = 'tired'; d.hT = 0; this.ev.push({ k: 'tired', x: d.x, y: d.y, id: d.id }); };
+    if (d.swept) return; // sent away at the end of a level
     if (d.h === 'tired') { const k = Math.min(1, d_ * 2.4); d.vx += (0 - d.vx) * k; d.vy += (this.vy * 0.8 + 60 - d.vy) * k; if (d.hT > 0.3) d.a += clamp(1.5708 - d.a, -2 * d_, 2 * d_); return; }
     if (d.kind === 'chase') {
       if (d.h === 'come') { if (d.in && d.hT > 0.35) { d.h = 'hunt'; d.hT = 0; this.ev.push({ k: 'lock', x: d.x, y: d.y, id: d.id }); } return; }
@@ -374,6 +375,7 @@ class Drift {
       if (how && !rev) { if (near < 13 + (reach > 14 ? reach - 8 : 3) && shut(p.x)) this.kill(w, how, 6); } if (w.gone) continue;
       if (near < 13 && shut(p.x)) hit(w); if (!w.done && w.y > p.y + 13) { w.done = true; this.add(2); this.ev.push({ k: 'through' }); }
     }
+    if (this.wave.rest) for (const w of this.walls) { w.gw += W * 1.6 * d_; if (w.gw > W * 2) w.gone = true; } // walls open for the rest
     this.walls = this.walls.filter(w => !w.gone && w.y < H + 20);
 
     for (const b of this.booms) {
