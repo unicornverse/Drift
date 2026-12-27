@@ -22,6 +22,16 @@ The owner asked for enemies that really chase. All are one family of black shado
 - **Order:** see Levels. From level 4 (hard: from the start) a single hunter also comes every 7 to 10 seconds in quiet waves.
 - **Fairness:** everything enters from outside the screen, what would appear right beside you is dropped, everything that will hit shows it first, and a finger is always faster than a hunter.
 
+## Chapters, the start, the hot streak (4.4, right where older lines disagree)
+The owner: "level" is boring, and a run should not always begin slow and easy, but be a mixture.
+- **Chapters:** what was a level has a name (Arrows, Hunters, Boom, Jumpers, The pack, The deep, Both sides, Crossfire, later the twists) and the word level is never shown. `lvl` in the code is its number. The order is mixed in each run (`shuffle_`): first one of the four that explain themselves, one of the wilder four among the first four. In every fourth chapter the third wave is the king. The first three runs of a player keep the written order.
+- **The start:** the first wave is hotter than the second (a sprint, then air), and `skill` (0 to 1, from the last five runs of the mode, `Game.skill()`) lifts the first five chapters, so a good player does not wait. A second kind of danger joins every middle wave.
+- **Hot streak:** close calls (more the closer), crashes, breaks and brave coins fill `hot`; two seconds of nothing lets it fall. Full: 7 seconds of double points. An average bot gets it about once a minute.
+- **The closest calls** stretch time for a tenth of a second, at most every 2.5 s.
+- **Bubbles** (`freeze` in the code): every shadow is caught in a soap bubble, more float in. A touch bursts it and its neighbours. Every third gives a coin.
+- **Hole:** shadows run a real spiral and fall in. At the end it spits a coin for each.
+- **Research behind it** (Kao and others, CHI 2024, 1699 players; two Candy Crush studies): feedback should answer the player's own success, in grades, and vary; more effects everywhere make it worse; too easy gives the least flow; a near miss is exciting.
+
 ## Levels: written figures (after 4.1)
 The owner: 3.1 was "much harder, too hard", 4.1 "feels easy, make it engaging, not slow and boring". So a wave is no longer random rain, but three or four **figures** (`FORMS`), each with one clear shape and always a way through. A run is a row of levels (`LEVELS`): three waves, two breaths with boosts, then a **rest** of 4.8 seconds with coins, a possible gift or treasure, and a shield after levels 1, 3, 5.
 
@@ -160,7 +170,7 @@ In 3.1 the nine orbs with their loud worlds went. The owner: "those orbs are not
 | Boost | Unlocks at (boosts ever taken) | Lasts | What happens |
 |---|---|---|---|
 | Rush | start | 4.5 s | You shoot forward, coins pour, all you touch bursts |
-| Freeze | start | 6 s | All stand still. Break one and it runs on to the others |
+| Bubbles | start | 6 s | All stand still. Break one and it runs on to the others |
 | Big | start | 6.5 s | Each bite makes you bigger. A stomp at the end |
 | Scare | 8 | 6.5 s, up to 3 s more | They flee, tire, and you catch them |
 | Bolt | 20 | 8 s | Every half second lightning strikes the nearest hunter and up to two more. You can still be hit |

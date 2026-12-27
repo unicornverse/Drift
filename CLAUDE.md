@@ -1,14 +1,14 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 4.3.1, 27 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 4.4.0, 27 December 2026). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
 ## The game in five lines
 1. You are a dot made of something. You always race forward. Drag anywhere: the dot moves one to one with your finger. Black kills you in one hit.
-2. A run is a row of levels: three waves of black shadows that hunt you, then a real rest with coins. Each level brings one new danger and one small goal; every fourth ends with the king. The score stands at the top, one line. Trick two into each other and they crash: coins, points, and your ring fills.
+2. A run is a row of chapters with names (never called levels on the screen), in a new order each time: three waves of black shadows that hunt you, then a real rest with coins. Each chapter has one danger of its own and one small goal; every fourth ends with the king. The score stands at the top, one line. Trick two into each other and they crash: coins, points, and your ring fills.
 3. A ring round you fills by itself. Full: double tap and your power breaks loose. Sixteen characters, each with its own.
-4. In the breath two boosts appear. Take one of twelve, for 4 to 9 seconds: Rush, Freeze, Big, Scare, Bolt, Decoy, Swing, Bombs, Hole, Wind, Crowd, Beam. (The code still calls them orbs.)
+4. In the breath two boosts appear. Take one of twelve, for 4 to 9 seconds: Rush, Bubbles, Big, Scare, Bolt, Decoy, Swing, Bombs, Hole, Wind, Crowd, Beam. (The code still calls them orbs.)
 5. Coins buy characters and make them stronger, like a car: Power, Lasts, Ready, five steps each. Now and then a magnet or a shield. Gifts and hidden treasures are found on the way; six treasures open a place (Sea, Storm, Lava, Space), each with one danger of its own and more coins. Then "one more go".
 
 ## Working with the owner
@@ -73,10 +73,8 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
-## Start here (handover, 27 December 2026, version 4.3.1)
+## Start here (27 December 2026, version 4.4.0)
 The owner changed to another Claude account. You continue from this point.
-
-**Is everything in GitHub?** 4.2 to 4.3.1 were made without access to git. If `git log` does not show "Drift 4.3.1", ask him to double-click `push-to-github.bat` in the project folder, or commit and push the open changes yourself.
 
 **What is new since 4.1**
 - Start screen, characters grid, page of one character (arrows and swipe only there), places page.
@@ -86,16 +84,16 @@ The owner changed to another Claude account. You continue from this point.
 - The game over is a real blow, equipment falls off, Go on plays it backwards.
 - Drawing made much lighter: see "Speed (after 4.2)" in `docs/ARCHITECTURE.md`.
 
+**What is new in 4.4** (he asked for each of these, see the last row of `docs/HISTORY.md`)
+- Mixed chapters with names, a faster start, hot streak, Bubbles, a real Hole, gifts one by one, the grid of three with the empty place, a new start screen, places as little worlds.
+
 **Settled, do not touch without being asked**
-- The start screen. He refused a gold cup block, a winding road of levels, a big score above the modes, and plain words instead of the Easy / Medium / Hard bar. He said yes to: title, best and coins in one line under it, play, the bar with the gear, the hill with boosts, characters and places. Nothing is shown while there is no score.
-- No arrows and no dots on the page with all characters.
+- On the start screen: the big title, the round play, the Easy / Medium / Hard bar with the gear, the hill with boosts, characters and places. Nothing is shown while there is no score. Refused: a gold cup block, a winding road of levels, a big score above the modes, best and coins as a line under the title.
+- No arrows and no dots on the page with all characters. The chosen character leaves an empty place.
+- Gifts never open by themselves.
+- Numbers have a comma, never a gap.
 
-**First thing to do:** ask him how 4.3.1 plays. His answers were still open: is it smooth now (and if not, on which screen), which place is fun and which is boring, is any place too hard. Do not start new features before that.
-
-**Not checked by a person yet:** 4.3.1 on a real phone. Smoothness was only measured on a computer. Sounds, vibration and the pull of the places were never judged. In the tests with bots:
-- Medium: beginner about 1:35, average about 3:20, good about 4 minutes. The model of a human finger lives under a minute. Too hard: lower the second `heat` number in `MODES`.
-- The places are heavier to draw than the field. On a slow phone (`V.Q < 1`) the second ground sheet is left out (`LESS` in universes.js).
-- Three Lava figures are the least fair (a careful bot survives 84 to 88 %). Wind is the weakest boost.
+**Not checked by a person yet:** all of 4.4 on a real phone: is the start exciting and not too hard, is "Double!" clear, Bubbles, Hole, the sounds. Too hard: lower the second `heat` number in `MODES`, or the 0.16 in `heat`.
 
 The debug app opens all characters, boosts and places, and gives 99 999 coins (`Native.all`), because he asked for it on his phone. A release build does not.
 
@@ -106,7 +104,7 @@ The debug app opens all characters, boosts and places, and gives 99 999 coins (`
 - Installing: see `docs/WORKFLOW.md`. The PC builds when `tools/install.flag` appears. "No connected devices" means Wireless debugging is off on his phone; then send him `app/build/outputs/apk/debug/app-debug.apk`. Never tell him to uninstall: that erases his scores.
 
 ## What could come next
-1. Fix what he feels in 4.3.1.
+1. Fix what he feels in 4.4.
 2. The first way to earn money: watch to continue (see the end of `docs/GAME_DESIGN.md`).
 3. A Play Store release: own signing key, store pictures, privacy text (`docs/WORKFLOW.md`). Search properly whether the logo is free.
 4. World top scores need a server, so ask first.
