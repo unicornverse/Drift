@@ -1,1 +1,1 @@
-Read [CLAUDE.md](CLAUDE.md) first. It holds everything an agent needs to continue this game.
+Read `CLAUDE.md` first, above all "Start here". Then `docs/HISTORY.md` before you suggest any idea.

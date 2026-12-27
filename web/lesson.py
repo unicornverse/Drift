@@ -7,7 +7,7 @@ U='file://'+__import__('os').path.abspath('../app/src/main/assets/index.html')
 AIM="""()=>{const g=__d.Game.g,p=g.p,L=g.les;if(!L)return null;let t=null;if(L.spot)t=L.spot;else if(L.n==1||L.n==5){const d=g.darts.find(d=>Math.hypot(d.x-p.x,d.y-p.y)<150);if(d&&!g.safe){const q=(p.x-d.x)*d.vy-(p.y-d.y)*d.vx>=0?1:-1;t={x:p.x+q*d.vy/d.s*26,y:p.y-q*d.vx/d.s*26}}}else if(L.n==2)t=g.stars[0];else if(L.n==4)t=g.orbs[0];return t?[t.x-p.x,t.y-p.y,L.n]:[0,0,L.n]}"""
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required']); S=[]; errs=[]
+        b=await p.chromium.launch(executable_path=__import__('os').environ.get('CHROME') or None,args=['--autoplay-policy=no-user-gesture-required']); S=[]; errs=[]
         async def new(save=None):
             c=await b.new_context(viewport={'width':W,'height':H}); pg=await c.new_page(); pg.on('pageerror',lambda e:errs.append(str(e)[:300]))
             if save: await pg.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage['drift.full']=`%s`}"%json.dumps(save))

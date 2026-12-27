@@ -101,3 +101,25 @@ One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (tota
 - **pals.js:** `Pal.draw` takes `prey`, `eat {t,a,r}`, `belly`, `burp`, `touch`, `glance`, `brace`, `relief`.
 - **foes.js:** `Foe.one('king', x, y, r, a, { hp, mood })`.
 - **core.js `S`:** `gifts`, `hearts`, `armour`, `finds`, `sets`, `all` (the test app has opened everything).
+
+## New after 4.1: figures, places, Swing and Beam (this is right where older lines disagree)
+- **game.js:** `FORMS[name](g, h, at)` launches one figure and gives back the seconds until the next may begin; `at(t, f)` does f later. `OF[kind]`: the figures of a kind. `LEVELS[i].plan`: the figures of each wave ('a|b' is one of them). `TWISTS`, `NEVER`, `LOOSE`. The run holds `plan` (still to come), `cues` (parts on their way), `formT`, `wave.form`. `form()` is the director, `fall`, `gold`, `pathGold`, `gateAt`, `mine`, `swarm`, `rim` are its hands. `d.form`: belongs to a figure (it does not aim). A coin with `ride` flies with its figure, `side`: sideways.
+- **Places:** `g.place`, `g.perils [{ kind: 'whirl' | 'bolt' | 'crack' | 'planet', x, y, r, t, ... }]`, `peril()` sends one, `trouble()` moves them, `far(q, x, y)` is the distance to the deadly part. Events `peril{kind}`, `strike`, `rift`, `drown{id, kind}` (a shadow died in it), `placeOpen{place}`, `form{form, last}`.
+- **Boosts:** `g.ball` (Swing: x, y, vx, vy, r, hit), `swing(dt)`; `g.beamW()` (Beam: half its width now). `g.shots` have `how`. Gone: `moons`, `tiny`. Old saves are changed over at the top of main.js.
+- **universes.js:** `Uni.place(k, x, y, w, h, t, open)` paints a place as a small picture (clip it yourself), `Uni.ground()` is the present ground colour. The grounds are one tile a place, painted once.
+- **foes.js:** `Foe.one` also draws 'whirl', 'bolt', 'crack', 'planet' (`o.flat`, `o.top`, `o.hue`). `Foe.warm(place)`.
+- **main.js:** `Game.hit` has `place`, `kind`, `hue`, `L`, `w`; for the danger of a place `k` is 'dart', `kind` says which, and `a` points from it to you. `Game.then(s, sub)`: words that come after the ones that stand there now. `S.place` is kept.
+- **bots.js:** `node bots.js [runs] [easy|medium|hard|fair|boosts|places|finds|rest] [short]`.
+
+## Speed (after 4.2)
+- `V.D`: pixels a point on the screen, `V.P`: pixels a point in kept pictures. When a phone is too slow, only `V.D` falls (`pace_` in main.js), so nothing has to be painted again.
+- A page paints its own ground, so main.js skips the road under it. `Uni.idle` and `UI.warm` use the rest at home to paint what comes next, one small picture every third frame.
+- Large beings are one picture each (`hero` in pals.js): `WAVES` bends it, `ALIVE` lays on it what moves by itself, the face is live. A new body or piece of equipment needs nothing more, unless it moves.
+- `mini(..., { size })`: give the final size while something grows in, or every frame paints a new picture.
+- Blurred shades are painted small (`jelly`). `sprite` lets go only of pictures not seen for a second (`tidy`).
+
+## Places as moods (this is right where older lines disagree)
+- **game.js:** `WORLD[place] = { toy, figs, event, hot }`. Waves of the kind `place`. `peril(o)` sends the danger of the place, `o` overrides any field (a bolt is asked for where it will strike). Kinds: `whirl`, `bolt`, `crack` (`open`: the y at which it opens by itself, `split`: the chasm), `planet` (`ring` coins, `moon`, `belt`, `hold`: circles the king), `tide` (`gaps`, `gw`, `crest(q, x)`), `comet`. `eat(d, q)`: a shadow dies in it. `fountain(x, y, n)`. `g.hush`: seconds without loose shadows. `g.dark`, `g.flash` 0..1. Coins can have `orb` (circle a planet), `hop` (thrown), `life`. Darts can have `bend` (a constant curve), `slung`.
+- **Events:** `event{event: 'tide'|'dark'|'split'|'comet'}`, `spout{x,y,n}`, `burst{x,y,a,L}`, `kingTrick`, `drown` has `mine`.
+- **universes.js:** `SHEETS`: two sheets for each ground, each with its own speed, painted once. `dim(g)`: lights out. **foes.js:** `Foe.one` also draws `tide` and `comet`.
+- **main.js:** `S.placeBest = { field, sea, ... }`, `Game.result.place` and `.placeBest`.

@@ -68,6 +68,10 @@ class MainActivity : Activity() {
             isHapticFeedbackEnabled = false
             // Android 15 may slow a view down when it thinks little moves. A game wants the full rate
             if (Build.VERSION.SDK_INT >= 35) requestedFrameRate = View.REQUESTED_FRAME_RATE_CATEGORY_HIGH
+            // the page draws the whole game: it must never be treated as something in the background while it is seen
+            setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
+            isVerticalScrollBarEnabled = false
+            isHorizontalScrollBarEnabled = false
             // if the system throws the page away to save memory, start again instead of closing the app
             webViewClient = object : WebViewClient() {
                 override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {

@@ -1,8 +1,10 @@
 "use strict";
 { // here, because the lists are not known yet in core.js. What older versions sold and is gone gives its coins back, once
-  const back = [...new Set([...S.pals, ...(S.places || [])])].filter(k => Object.hasOwn(GONE, k)); for (const k of back) S.coins += GONE[k]; S.coins += MAGS[S.magnet || 0] || 0; const old = back.length || S.magnet; delete S.places; delete S.place; delete S.magnet;
+  const back = [...new Set([...S.pals, ...(S.places || [])])].filter(k => Object.hasOwn(GONE, k)); for (const k of back) S.coins += GONE[k]; S.coins += MAGS[S.magnet || 0] || 0; const old = back.length || S.magnet; delete S.places; if (!PLKEYS.includes(S.place)) S.place = 'field'; delete S.magnet;
+  for (const [was, k] of [['moons', 'swing'], ['tiny', 'beam']]) { if (S.use[was]) S.use[k] = (S.use[k] || 0) + S.use[was]; delete S.use[was]; if (S.fresh === was) S.fresh = k; } /* two boosts of 4.1 became better ones */
   S.pals = [...new Set(['dot', ...S.pals])].filter(k => PKEYS.includes(k)); if (!S.pals.includes(S.pal)) S.pal = 'dot'; const up = {}; for (const k of PKEYS) { const u = S.up && S.up[k]; up[k] = [0, 1, 2].map(i => Array.isArray(u) && u[i] > 0 ? Math.min(5, Math.floor(u[i])) : 0); } S.up = up;
   if (S.fresh && !KEYS.includes(S.fresh)) S.fresh = null; if (S.use.shield) { S.use.blast = (S.use.blast || 0) + S.use.shield; delete S.use.shield; } if (old) keep();
+  { const b = S.placeBest && typeof S.placeBest === 'object' ? S.placeBest : {}; S.placeBest = {}; for (const k of PLKEYS) S.placeBest[k] = Number.isFinite(b[k]) && b[k] > 0 ? Math.floor(b[k]) : k === 'field' ? Math.floor(Math.max(0, ...['easy', 'medium', 'hard'].map(bestOf))) : 0; } /* the best score in each place, in any mode */
   for (const k in S.finds) if (!FINDS.some(f => f.id === k)) delete S.finds[k];
   /* The test app on the owner's phone (a debug build) has everything open, once. The Play Store build does not have Native.all, so nobody else gets this. */
   let all = false; try { all = !!(window.Native && Native.all && Native.all()); } catch (e) {} if (all && S.all !== 1) { S.all = 1; S.pals = [...PKEYS]; S.orbs = Math.max(S.orbs, ...KEYS.map(k => ORBS[k].need)); S.coins = Math.max(S.coins, 99999); S.hearts = Math.max(S.hearts, 9); S.fresh = null; keep(); }
@@ -24,7 +26,7 @@ const Game = {
   /** o.lesson: the practice. o.at: go on from here, right after it. */
   start(x = V.W / 2, y = V.H * 0.6, o = {}) {
     const lesson = o.lesson || (!S.school && !o.at && !o.skip); this.had = { ...S.finds }; this.undo = null; const first = S.fresh, from = UI.dot && UI.screen === 'home' ? { ...UI.dot } : null; Uni.reset();
-    this.g = new Drift(V.W, V.H, { mode: S.mode, pool: this.pool(), first, teach: !S.taught, pal: S.pal, up: S.up[S.pal], lesson, knows: k => (S.use[k] || 0) > 0, has: S.finds, armour: !lesson && S.armour > 0 ? 1 : 0 }); if (!lesson && S.armour > 0) { S.armour--; keep(); } this.sets = []; if (o.at) { this.g.p = { ...o.at }; this.g.coins = o.coins || 0; } if (from) { this.g.p.x = clamp(from.x, 20, V.W - 20); this.g.p.y = clamp(from.y, 70, V.H - 40); }
+    this.g = new Drift(V.W, V.H, { mode: S.mode, pool: this.pool(), first, teach: !S.taught, pal: S.pal, up: S.up[S.pal], lesson, knows: k => (S.use[k] || 0) > 0, has: S.finds, place: this.placeOpen(S.place) ? S.place : 'field', armour: !lesson && S.armour > 0 ? 1 : 0 }); if (!lesson && S.armour > 0) { S.armour--; keep(); } this.sets = []; if (o.at) { this.g.p = { ...o.at }; this.g.coins = o.coins || 0; } if (from) { this.g.p.x = clamp(from.x, 20, V.W - 20); this.g.p.y = clamp(from.y, 70, V.H - 40); }
     this.shown = this.ink ? UI.ground : COLS[this.base]; this.uni = null; this.wash = []; if (!from) { this.base = (this.base + 1) % COLS.length; this.flood(x, y, null, 0.55); }
     Object.assign(this, { running: true, word: null, shake: 0, slow: 0, pop: 0, born: from || o.at ? 1 : 0, punch: 0, ink: null, beat: false, best0: bestOf(S.mode), justStarted: true }); Snd.fx('start'); UI.go('play');
   },
@@ -42,24 +44,28 @@ const Game = {
     // two near things: what your coins can buy next, and the next orb. ready: you can have it now
     const rows = [], nx = KEYS.find(k => ORBS[k].need > S.orbs), shop = this.shop(), b = shop.filter(q => q.of <= S.coins && q.t === 'pal').pop() || shop.find(q => q.of <= S.coins) || shop[0]; if (b) rows.push({ ...b, v: Math.min(S.coins, b.of), from: Math.min(purse, b.of), ready: S.coins >= b.of }); if (nx) rows.push({ t: 'orb', k: nx, v: S.orbs, of: ORBS[nx].need, from: S.orbs - g.taken });
     const top = S.lvl[S.mode] || 0; if (g.lvl > top) { S.lvl[S.mode] = g.lvl; keep(); }
-    const won = g.gifts; S.gifts += won; g.gifts = 0; keep();
-    this.undo = () => { S.runs--; S.coins -= g.coins; S.orbs -= g.taken; for (const k in g.used) S.use[k] = Math.max(0, (S.use[k] || 0) - g.used[k]); const i = list.indexOf(e); if (i >= 0) list.splice(i, 1); if (news) S.fresh = null; }; // for one more chance: the run is not over yet
-    this.result = { score, gifts: won, finds: Object.keys(g.has).filter(k => !this.had[k]), sets: this.sets || [], lvl: g.lvl, newLvl: g.lvl > top && top > 0, time: g.t, mode: S.mode, best: Math.max(best, score), isBest: score > best && score > 0, rank, news, orbs: g.taken, coins: g.coins, rows };
+    const wasHere = S.placeBest[g.place] || 0; S.placeBest[g.place] = Math.max(wasHere, score); const won = g.gifts; S.gifts += won; g.gifts = 0; keep();
+    this.undo = () => { S.runs--; S.coins -= g.coins; S.orbs -= g.taken; for (const k in g.used) S.use[k] = Math.max(0, (S.use[k] || 0) - g.used[k]); const i = list.indexOf(e); if (i >= 0) list.splice(i, 1); if (news) S.fresh = null; S.placeBest[g.place] = wasHere; }; // for one more chance: the run is not over yet
+    this.result = { score, gifts: won, finds: Object.keys(g.has).filter(k => !this.had[k]), sets: this.sets || [], lvl: g.lvl, newLvl: g.lvl > top && top > 0, place: g.place, placeBest: S.placeBest[g.place], time: g.t, mode: S.mode, best: Math.max(best, score), isBest: score > best && score > 0, rank, news, orbs: g.taken, coins: g.coins, rows };
   },
   /* ---- gifts, treasures, one more chance ---- */
   /** Opens one gift. There is always something in it. Gifts are earned in runs and never sold. */
   openGift() {
-    if (S.gifts < 1) return null; S.gifts--; const q = Math.random(), left = FINDS.filter(f => !S.finds[f.id] && (f.set === 'road' || f.set === 'boost')); let r;
-    if (q < 0.14 && left.length) { const f = left[Math.floor(Math.random() * left.length)]; r = { k: 'find', id: f.id, name: f.name }; this.found(f.id); } else if (q < 0.27) { S.hearts++; r = { k: 'heart' }; } else if (q < 0.39) { S.armour++; r = { k: 'shield' }; } else { const n = q < 0.52 ? 300 : 50 + 10 * Math.floor(Math.random() * 12); S.coins += n; r = { k: 'coins', n }; } keep(); return r;
+    if (S.gifts < 1) return null; S.gifts--; const q = Math.random(), left = FINDS.filter(f => !S.finds[f.id]); let r;
+    if (q < 0.2 && left.length) { const f = left[Math.floor(Math.random() * left.length)]; r = { k: 'find', id: f.id, name: f.name }; this.found(f.id); } else if (q < 0.32) { S.hearts++; r = { k: 'heart' }; } else if (q < 0.42) { S.armour++; r = { k: 'shield' }; } else { const n = q < 0.54 ? 300 : 50 + 10 * Math.floor(Math.random() * 12); S.coins += n; r = { k: 'coins', n }; } keep(); return r;
   },
-  /** A treasure is yours. A full set gives 1000 coins and a heart, once. */
-  found(id) { if (S.finds[id]) return; S.finds[id] = 1; const set = FINDS.find(f => f.id === id).set; if (!S.sets[set] && FINDS.every(f => f.set !== set || S.finds[f.id])) { S.sets[set] = 1; S.coins += 1000; S.hearts++; (this.sets = this.sets || []).push(set); if (this.result && this.result.sets !== this.sets) this.result.sets = this.sets; Snd.fx('set'); buzz('set'); } keep(); },
+  /** A place is open when its six treasures are found (the test app has all of them open). */
+  placeOpen(k) { const q = PLACES[k]; return !!q && (!q.set || !!S.sets[q.set] || !!S.all); },
+  /** A treasure is yours: 100 coins. A full set opens its place, and gives 500 coins and a heart, once. */
+  found(id) { if (S.finds[id]) return; S.finds[id] = 1; S.coins += 100; const set = FINDS.find(f => f.id === id).set; if (!S.sets[set] && FINDS.every(f => f.set !== set || S.finds[f.id])) { S.sets[set] = 1; S.coins += 500; if (this.g && this.running) this.g.ev.push({ k: 'placeOpen', place: PLKEYS.find(k => PLACES[k].set === set) }); S.hearts++; (this.sets = this.sets || []).push(set); if (this.result && this.result.sets !== this.sets) this.result.sets = this.sets; Snd.fx('set'); buzz('set'); } keep(); },
   canGoOn() { return !!(this.g && this.g.over && !this.g.again && !this.g.les && S.hearts > 0 && this.undo && this.g.t > 8); },
-  goOn() {
-    if (!this.canGoOn()) return false; const g = this.g; this.undo(); this.undo = null; S.hearts--; keep(); g.revive(); g.ev = []; this.result = null; this.shown = COLS[this.base]; this.uni = Object.keys(g.on).filter(k => g.on[k] > 0).pop() || null; this.wash = [];
-    Object.assign(this, { running: true, word: null, shake: 0, slow: 0.5, pop: 1, born: 0, punch: 1, ink: null, hold: 0, endT: 0 }); drag = null; Uni.fx({ k: 'revive', x: g.p.x, y: g.p.y }, g, this.uni); Snd.fx('goOn'); buzz('goOn'); UI.go('play'); return true;
+  /** One more chance. First the blow runs backwards (BACK seconds: what broke off flies home, the camera goes back to the field), then you are there again. */
+  goOn() { if (!this.canGoOn() || this.rew) return false; Snd.fx('goOn'); buzz('goOn'); if (calm) return this.again(); this.rew = 0.0001; this.rew0 = Math.min(this.endT, 1.25); return true; },
+  again() {
+    this.rew = 0; if (!this.canGoOn()) return false; const g = this.g; this.undo(); this.undo = null; S.hearts--; keep(); g.revive(); g.ev = []; this.result = null; this.shown = COLS[this.base]; this.uni = Object.keys(g.on).filter(k => g.on[k] > 0).pop() || null; this.wash = [];
+    Object.assign(this, { running: true, word: null, shake: 0.3, slow: 0.6, pop: 1, born: 1, punch: 1, ink: null, hold: 0, endT: 0 }); drag = null; if (uiTouch !== null) { drag = { id: uiTouch, x: finger.x, y: finger.y }; uiTouch = null; } /* a finger that already lies there steers at once */ Uni.fx({ k: 'revive', x: g.p.x, y: g.p.y }, g, this.uni); UI.go('play'); return true;
   },
-  say(s, sub) { this.word = { s, sub, t: 0 }; },
+  say(s, sub) { this.word = { s, sub, t: 0 }; this.next = null; }, then(s, sub) { this.next = { s, sub, t: 0 }; }, // then: after the words that stand there now
 
   events() {
     const g = this.g, list = g.ev.splice(0); for (const e of list) { const key = this.now(); Uni.fx(e, g, key); switch (e.k) {
@@ -76,7 +82,12 @@ const Game = {
       case 'tool': Snd.fx('offer'); break;
       case 'goal': this.goalSay = e.say; Snd.fx('goal'); break; case 'goalStep': Snd.fx('goalStep', e.got); break; case 'goalDone': this.pop = 1; Snd.fx('goalDone'); buzz('goalDone'); break;
       case 'gift': this.pop = 1; this.punch = 0.6; Snd.fx('gift'); buzz('gift'); if ((S.met.gift || 0) < 3) { S.met.gift = (S.met.gift || 0) + 1; this.say('A gift', 'Open it after the run'); } break;
-      case 'find': this.pop = 1; this.punch = 1; this.slow = 0.12; this.found(e.id); Snd.fx('treasure'); buzz('treasure'); this.say(FINDS.find(f => f.id === e.id).name, 'A hidden treasure'); break;
+      case 'find': this.pop = 1; this.punch = 1; this.slow = 0.12; this.found(e.id); Snd.fx('treasure'); buzz('treasure'); this.say(FINDS.find(f => f.id === e.id).name, 'A treasure. 100 coins'); break;
+      case 'placeOpen': this.pop = 1; Snd.fx('set'); buzz('set'); this.then(PLACES[e.place].name + ' is open', 'A new place to race'); break;
+      case 'peril': { Snd.fx('peril', side(e)); const n = S.met[e.kind] = (S.met[e.kind] || 0) + 1; if (n < 3 && !this.word) this.say({ whirl: 'Whirlpool', bolt: 'Lightning', crack: 'The ground opens', planet: 'A planet' }[e.kind], { whirl: 'Lead shadows into it', bolt: 'It jumps from shadow to shadow', crack: 'Step over, and it opens', planet: 'It throws shadows round' }[e.kind]); break; }
+      case 'event': this.pop = 1; this.shake = Math.max(this.shake, 0.4); Snd.fx('event', e.event); buzz('maw'); this.say({ tide: 'Great wave', dark: 'Lights out', split: 'Choose a side', comet: 'A comet' }[e.event], (S.met[e.event] || 0) < 3 ? { tide: 'Through the light', dark: 'Watch their eyes', split: 'Coins, or calm', comet: 'Follow the coins' }[e.event] : ''); S.met[e.event] = (S.met[e.event] || 0) + 1; break;
+      case 'spout': Snd.fx('spout', e.n); break; case 'burst': this.shake = Math.max(this.shake, 0.3); Snd.fx('burst', side(e)); buzz('mine'); break; case 'kingTrick': Snd.fx('peril', side(e)); break;
+      case 'strike': this.shake = Math.max(this.shake, 0.4); Snd.fx('strike', side(e)); buzz('mine'); break; case 'rift': this.shake = Math.max(this.shake, 0.25); Snd.fx('rift', side(e)); buzz('soft'); break; case 'drown': this.pop = Math.min(1, this.pop + 0.3); if (!e.mine) { Snd.fx('drown', side(e)); buzz('tick'); } break;
       case 'king': this.shake = Math.max(this.shake, 0.6); Snd.fx('king'); buzz('king'); this.say('The king', (S.met.king || 0) < 3 ? 'Make shadows crash into him' : ''); S.met.king = (S.met.king || 0) + 1; break;
       case 'kingSpit': Snd.fx('kingSpit', side(e)); break; case 'kingHit': this.shake = Math.max(this.shake, 0.6); this.slow = Math.max(this.slow, 0.07); this.pop = 1; Snd.fx('kingHit', e.hp); buzz('kingHit'); break;
       case 'kingDown': this.shake = 1; this.slow = 0.22; this.pop = 1; this.punch = 1; Snd.fx('kingDown'); buzz('kingDown'); this.say('The king is down', ''); break;
@@ -95,19 +106,19 @@ const Game = {
       case 'fan': Snd.fx('fan'); break; case 'wave': Snd.fx('wave', e.n); break; case 'offer': if (S.fresh && S.fresh !== g.first) { S.fresh = null; keep(); } Snd.fx('offer'); break;
       case 'orb': { const k = e.orb, n = (S.use[k] || 0) + (g.used[k] || 0); this.pop = 1; this.punch = 1; this.slow = 0.1; this.say(ORBS[k].name, n <= 2 ? ORBS[k].say : ''); Snd.fx('orb', k); if (e.both) Snd.fx('both'); buzz('boost'); this.flood(e.x, e.y, k, 0.7); break; }
       case 'orbEnd': { const left = Object.keys(g.on).filter(k => g.on[k] > 0); Snd.fx('orbEnd', e.orb); buzz('soft'); if (key === e.orb || !left.length) this.flood(g.p.x, g.p.y, left.length ? left[left.length - 1] : null, 0.6); break; }
-      case 'pop': this.pop = Math.min(1, this.pop + 0.3); this.chain = e.n; if (e.how === 'big' || e.how === 'rush') this.shake = Math.max(this.shake, 0.22); if (e.how === 'big' || e.how === 'scare') { Snd.fx('bite', { pal: e.pal, n: e.n }); buzz('bite'); } else if (e.how === 'moons' || e.how === 'crowd') { Snd.fx('bonk', { how: e.how, n: e.n }); buzz('tick'); } else { Snd.fx('pop', { how: e.how, n: e.n }); buzz(e.how === 'rush' ? 'soft' : 'tick'); } break;
+      case 'pop': this.pop = Math.min(1, this.pop + 0.3); this.chain = e.n; if (e.how === 'big' || e.how === 'rush') this.shake = Math.max(this.shake, 0.22); if (e.how === 'big' || e.how === 'scare') { Snd.fx('bite', { pal: e.pal, n: e.n }); buzz('bite'); } else if (e.how === 'swing' || e.how === 'crowd') { Snd.fx('bonk', { how: e.how, n: e.n }); buzz(e.how === 'swing' ? 'soft' : 'tick'); if (e.how === 'swing') this.shake = Math.max(this.shake, 0.16); } else { Snd.fx('pop', { how: e.how, n: e.n }); buzz(e.how === 'rush' ? 'soft' : 'tick'); } break;
       case 'saved': this.shake = 1; this.say('Saved', ''); Snd.fx('saved'); buzz('saved'); break;
-      case 'over': this.finish(); { const b = g.by || {}; this.hit = { k: b.gw ? 'wall' : b.R ? 'blast' : 'dart', kind: b.kind, maw: b.maw, a: Number.isFinite(b.a) ? b.a : Math.PI / 2, r: b.r || 9, x: b.x === undefined ? e.x : b.x, y: b.y === undefined ? e.y : b.y, gap: b.gap, gw: b.gw, R: b.R, px: e.x, py: e.y, uni: key, pal: g.pal, form: g.grown, col: this.col(), was: this.best0 }; for (const k of ['darts', 'walls', 'booms']) g[k] = g[k].filter(o => o !== b); }
-        this.running = false; this.endT = 0; this.hold = calm ? 0 : 0.24; this.shake = 1.5; this.ink = { x: e.x, y: e.y }; this.word = null; drag = null; Snd.fx('hit'); buzz('hit'); UI.go('over'); break;
+      case 'over': this.finish(); { const b = g.by || {}; const it = ['whirl', 'bolt', 'crack', 'planet', 'tide', 'comet'].includes(b.kind); this.hit = { k: b.gw ? 'wall' : b.R && !it ? 'blast' : 'dart', place: g.place, hue: b.hue, L: b.L, w: b.w, kind: b.kind, maw: b.maw, a: it ? Math.atan2(e.y - b.y, e.x - b.x) : Number.isFinite(b.a) ? b.a : Math.PI / 2, r: b.r || 9, x: Number.isFinite(b.x) ? b.x : e.x, y: Number.isFinite(b.y) ? b.y : e.y, gap: b.gap, gw: b.gw, R: b.R, px: e.x, py: e.y, uni: key, pal: g.pal, form: g.grown, col: Uni.ground(), was: this.best0 }; for (const k of ['darts', 'walls', 'booms', 'perils']) g[k] = g[k].filter(o => o !== b); }
+        this.running = false; this.endT = 0; this.rew = 0; this.hold = calm ? 0 : 0.24; this.shake = 1.5; this.ink = { x: e.x, y: e.y }; this.word = null; drag = null; Snd.fx('hit'); buzz('hit'); UI.go('over'); break;
     } }
     if (!g.over && !this.beat && this.best0 > 60 && g.score > this.best0) { this.beat = true; this.say('New best', ''); Uni.fx({ k: 'best', x: g.p.x, y: g.p.y }, g, this.now()); this.punch = 1; Snd.fx('best'); buzz('best'); }
   },
 
   step(dt) {
-    V.t += dt; this.no = Math.max(0, (this.no || 0) - dt); if (UI.screen === 'over') { if (this.hold > 0) this.hold -= dt; else this.endT += dt; } this.shake = Math.max(0, this.shake - dt * 2.6); this.pop = Math.max(0, this.pop - dt * 3.2); this.punch = Math.max(0, this.punch - dt * 3.5); this.born = Math.min(1, this.born + dt * 3.5); if (this.word && this.running) this.word.t += dt;
+    V.t += dt; this.no = Math.max(0, (this.no || 0) - dt); if (UI.screen === 'over') { if (this.rew) { this.rew += dt; const k = clamp(this.rew / BACK, 0, 1); this.endT = this.rew0 * (1 - k * k * (3 - 2 * k)); if (k >= 1) this.again(); } else if (this.hold > 0) this.hold -= dt; else this.endT += dt; } else this.rew = 0; this.shake = Math.max(0, this.shake - dt * 2.6); this.pop = Math.max(0, this.pop - dt * 3.2); this.punch = Math.max(0, this.punch - dt * 3.5); this.born = Math.min(1, this.born + dt * 3.5); if (this.word && this.running) this.word.t += dt;
     if (this.running && this.g) { let d = dt; if (this.slow > 0) { this.slow -= dt; d *= 0.3; } const n = Math.ceil(d / 0.009); const left = Math.max(0, ...Object.values(this.g.on)); for (let i = 0; i < n && !this.g.over; i++) this.g.step(d / n); this.events(); const now = Math.max(0, ...Object.values(this.g.on)); if (now > 0 && now < 1.2 && Math.floor(left / 0.4) !== Math.floor(now / 0.4)) { Snd.fx('count', 1); buzz('tick'); } }
     const g = this.g, scene = UI.screen === 'play' && g ? 'play' : UI.screen === 'pause' ? 'pause' : UI.screen === 'over' ? 'over' : 'menu';
-    Snd.tick({ scene, heat: g ? clamp((g.lvl - 1 + g.prog) / 7, 0, 1) : 0, mult: g && g.wave ? clamp(1 + g.lvl, 1, 9) : 1, uni: scene === 'play' || scene === 'pause' ? this.now() : null, breath: !!(g && g.wave && g.wave.breath), rest: !!(g && g.wave && g.wave.rest), level: g && scene !== 'menu' ? g.lvl : undefined, prog: g ? g.prog : 0, boss: g && scene === 'play' ? (q => q ? 1 - q.hp / q.hpMax : undefined)(g.darts.find(d => d.kind === 'king' && !d.gone)) : undefined, danger: g && scene === 'play' ? g.fear : 0 });
+    Snd.tick({ scene, heat: g ? clamp((g.lvl - 1 + g.prog) / 7, 0, 1) : 0, mult: g && g.wave ? clamp(1 + g.lvl, 1, 9) : 1, uni: scene === 'play' || scene === 'pause' ? this.now() : null, breath: !!(g && g.wave && g.wave.breath), rest: !!(g && g.wave && g.wave.rest), level: g && scene !== 'menu' ? g.lvl : undefined, place: g && scene !== 'menu' ? g.place : 'field', prog: g ? g.prog : 0, boss: g && scene === 'play' ? (q => q ? 1 - q.hp / q.hpMax : undefined)(g.darts.find(d => d.kind === 'king' && !d.gone)) : undefined, danger: g && scene === 'play' ? g.fear : 0 });
   },
 
   draw(dt) {
@@ -116,8 +127,9 @@ const Game = {
     X.save(); if (cam) { X.translate(cam.x, cam.y); X.scale(cam.s, cam.s); X.translate(-cam.px, -cam.py); } // the camera jumps close to what hit you
     const blow = over && this.hold > 0; if (g && (!over || blow)) { const q = calm ? 0 : this.shake * this.shake * 12, z = calm ? 1 : 1 + 0.035 * this.punch * this.punch; X.translate(Math.sin(V.t * 97) * q, Math.cos(V.t * 83) * q); X.translate(V.W / 2, V.H / 2); X.scale(z, z); X.translate(-V.W / 2, -V.H / 2); if (blow) { const k = 1.12 - 0.12 * this.hold / 0.24; X.translate(this.hit.px, this.hit.py); X.scale(k, k); X.translate(-this.hit.px, -this.hit.py); } }
     // the universe you are in, and the ones that are spreading over it
+    /* A page paints its own ground over everything, so nothing is painted under it, apart from the moment in which it opens. */ const page = PAGES.has(UI.screen); this.pageT = page ? (this.pageT || 0) + dt : 0; if (page && this.pageT > 0.45) { X.restore(); Uni.idle(V.t, S.pal, this.placeOpen(S.place) ? S.place : 'field', COLS[this.base], formOf(S.up[S.pal]), UI.screen === 'home' && UI.warm); UI.draw(dt); return; }
     if (q0(this)) { X.fillStyle = this.shown || this.col(); X.fillRect(-20, -20, V.W + 40, V.H + 40); } Uni.back(this.uni, this.shown || this.col(), V.t, g);
-    if (blow && this.hold > 0.17) { X.fillStyle = WHITE; X.fillRect(-40, -40, V.W + 80, V.H + 80); X.fillStyle = Uni.look(this.uni).bg || this.col(); disc(this.hit.px, this.hit.py, 74); } // one white frame, black danger on it
+    if (blow && this.hold > 0.17) { X.fillStyle = WHITE; X.fillRect(-40, -40, V.W + 80, V.H + 80); X.fillStyle = this.uni && Uni.look(this.uni).bg || this.col(); disc(this.hit.px, this.hit.py, 74); } // one white frame, black danger on it
     for (const w of this.wash) { if (this.running || !g || over) w.t += dt; const r = far(w.x, w.y) * ease(w.t / w.d); if (r <= 0) continue; X.save(); X.beginPath(); X.arc(w.x, w.y, r, 0, TAU); X.clip(); Uni.back(w.to, w.col, V.t, g); X.restore(); } while (this.wash.length && this.wash[0].t >= this.wash[0].d) this.settle(this.wash.shift());
     if (g && UI.screen !== 'home') {
       const key = this.now(), L = Uni.look(key), st = { pop: this.pop, born: this.born, dt: live, beat: this.beat };
@@ -130,15 +142,16 @@ const Game = {
   },
 
   /** The name of a new universe, painted under all danger. */
-  caption(L) { if (!this.word) return; const w = this.word; const hold = w.long ? 3 : w.sub ? 2.1 : 1.2, a = clamp((hold - w.t) * 4, 0, 1), k = spring(w.t * 3.6), p = fit(w.s, V.W * 0.16, V.W * 0.8), y = Math.max(V.top + 118, V.H * 0.17); X.save(); X.translate(V.W / 2, y); X.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); text(w.s, 0, 0, p, L.ink || WHITE, a); X.restore(); if (w.sub) text(w.sub, V.W / 2, y + p * 0.5 + 22, fit(w.sub, 15, V.W - 40), L.ink || WHITE, a * ease(w.t * 4)); if (w.t > hold) this.word = null; },
+  caption(L) { if (!this.word) return; const w = this.word; const hold = w.long ? 3 : w.sub ? 2.1 : 1.2, a = clamp((hold - w.t) * 4, 0, 1), k = spring(w.t * 3.6), p = fit(w.s, V.W * 0.16, V.W * 0.8), y = Math.max(V.top + 118, V.H * 0.17); X.save(); X.translate(V.W / 2, y); X.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); text(w.s, 0, 0, p, L.ink || WHITE, a); X.restore(); if (w.sub) text(w.sub, V.W / 2, y + p * 0.5 + 22, fit(w.sub, 15, V.W - 40), L.ink || WHITE, a * ease(w.t * 4)); if (w.t > hold) { this.word = this.next || null; this.next = null; } },
 
   /** A poster of the run for the share sheet. */
   share() {
     if (!this.canShare() || !this.result) return; const W = 1080, H = 1350, k = 412 / W; let png = ''; // the big canvas is borrowed for a moment, then everything is put back before it is shown
-    try { cv.width = W; cv.height = H; Object.assign(V, { W: W * k, H: H * k, D: 1 / k, top: 0, bottom: 0 }); UI.poster(V.W, V.H, V.D); png = cv.toDataURL('image/png').split(',')[1]; } finally { resize(); this.draw(0); }
+    try { cv.width = W; cv.height = H; Object.assign(V, { W: W * k, H: H * k, D: 1 / k, P: Math.max(V.P, 2), top: 0, bottom: 0 }); UI.poster(V.W, V.H, V.D); png = cv.toDataURL('image/png').split(',')[1]; } finally { resize(); this.draw(0); }
     try { Native.share(png, 'Drift: ' + this.result.score); } catch (e) {}
   },
 };
+const PAGES = new Set(['home', 'pals', 'pal', 'orbs', 'finds', 'scores', 'settings']), BACK = 0.55, finger = { x: 0, y: 0 }; for (const n of ['pointerdown', 'pointermove']) cv.addEventListener(n, e => { finger.x = e.clientX; finger.y = e.clientY; }); // where a finger is, for the moment after one more chance
 const side = e => e.x / V.W * 2 - 1; // where it is heard, -1 left to 1 right
 const q0 = g => g.shake > 0 || g.punch > 0;
 
@@ -155,11 +168,18 @@ document.addEventListener('visibilitychange', () => { last = 0; drag = null; uiT
 window.onBack = () => UI.back();
 
 // ---------- the loop ----------
-function resize() { V.W = innerWidth; V.H = innerHeight; V.D = Math.min(devicePixelRatio || 1, 2.5) * V.Q; cv.width = Math.round(V.W * V.D); cv.height = Math.round(V.H * V.D); const s = getComputedStyle(document.getElementById('w')); V.top = parseFloat(s.paddingTop) || 0; V.bottom = parseFloat(s.paddingBottom) || 0; const g = Game.g; if (g) { g.W = V.W; g.H = V.H; g.move(0, 0); for (const o of [...g.orbs, ...g.stars, ...g.tools]) { o.x = clamp(o.x, 40, V.W - 40); o.y = clamp(o.y, 110, V.H - 60); } } }
-let last = 0, sdt = 1 / 60, late = 0, frames = 0;
+function resize(soft) { V.W = innerWidth; V.H = innerHeight; V.P = Math.min(devicePixelRatio || 1, 2.5, Math.max(1.5, Math.sqrt(3e6 / (V.W * V.H)))); V.D = V.P * V.Q; cv.width = Math.round(V.W * V.D); cv.height = Math.round(V.H * V.D); if (soft === true) return; const s = getComputedStyle(document.getElementById('w')); V.top = parseFloat(s.paddingTop) || 0; V.bottom = parseFloat(s.paddingBottom) || 0; const g = Game.g; if (g) { g.W = V.W; g.H = V.H; g.move(0, 0); for (const o of [...g.orbs, ...g.stars, ...g.tools]) { o.x = clamp(o.x, 40, V.W - 40); o.y = clamp(o.y, 110, V.H - 60); } } }
+/* tick: the seconds from one picture of the screen to the next (1/60, 1/90, 1/120), measured. A step is always a whole number of ticks, so motion is even at every rate, and what is lost by that is given back little by little. */
+let last = 0, tick = 1 / 60, owed = 0, seenN = 0, sumT = 0, manyN = 0, quick = 1; const gapsL = new Float32Array(24);
 function frame(now) { requestAnimationFrame(frame); // asked for first: one bad frame must never stop the game
-  const raw = last ? clamp((now - last) / 1000, 0, 0.034) : 1 / 60; last = now; sdt += (raw - sdt) * (Math.abs(raw - sdt) > 0.006 ? 1 : 0.12); Game.step(sdt); Game.draw(sdt); // steady steps, so motion never stutters
-  if (++frames > 120) { late = late * 0.98 + (raw > 0.0205 ? 0.02 : 0); if (late > 0.55 && V.Q > 0.6) { V.Q *= 0.82; late = 0; frames = 0; resize(); } } // too slow for this phone: fewer pixels
+  const gap = last ? (now - last) / 1000 : tick; last = now; pace_(gap); const raw = Math.min(gap, 0.034), n = Math.max(1, Math.round(raw / tick)); let d = n * tick; owed = clamp(owed + raw - d, -tick, tick); const q = owed * 0.1; owed -= q; d = Math.min(d + q, 0.036); Game.step(d); Game.draw(d);
 }
-resize(); addEventListener('resize', resize); Game.shown = Game.col(); window.__d = { Game, UI, S, V, Snd, Uni, keep, Drift, ORBS, KEYS };
+/** Learns how fast the screen is, and paints fewer pixels when this phone is too slow for it. It judges 24 frames or a quarter of a second, and acts when two of these in a row were bad: within half a second. */
+function pace_(gap) {
+  if (gap > 0.25) { seenN = 0; return; } gapsL[seenN++] = gap; sumT += gap; if (seenN < 24 && (sumT < 0.22 || seenN < 7)) return;
+  const n = seenN, A = Array.from(gapsL.subarray(0, n)).sort((a, b) => a - b), low = A[n / 6 | 0]; let m = 0, k = 0, late = 0; for (const g of A) { if (g > low * 0.8 && g < low * 1.2) { m += g; k++; } } m /= k; for (const g of A) if (g > m * 1.45) late++; seenN = sumT = 0;
+  if (m > 0.0055) tick += (clamp(m, 1 / 165, 1 / 28) - tick) * (Math.abs(m - tick) > 0.002 ? 1 : 0.2); if (k > n / 2) quick = Math.min(quick, Math.max(m, 0.0055)); // quick: the fastest it ever was
+  const mid = A[n >> 1], bad = late > n * 0.3 || mid > 0.0205 || mid > quick * 1.45 && V.Q > 0.9; if (!bad) { manyN = 0; return; } if (++manyN < 2 || V.Q < 0.72 || V.t < 1) return; manyN = 0; V.Q *= 0.84; resize(true); // only the screen gets fewer pixels, every kept picture stays as it is
+}
+resize(); addEventListener('resize', resize); Game.shown = Game.col(); window.__d = { Game, UI, S, V, Snd, Uni, keep, Drift, ORBS, KEYS, Foe, PLACES, PLKEYS, FORMS };
 if (!window.__shots) (document.fonts ? document.fonts.load('700 40px Unb').catch(() => 0) : Promise.resolve()).then(() => { UI.go('home'); requestAnimationFrame(frame); }); else UI.go('home');

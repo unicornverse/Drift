@@ -2,7 +2,7 @@
 /* Shared by every file: the screen, small drawing helpers, what is saved. */
 const cv = document.getElementById('c'); let X = cv.getContext('2d', { alpha: false }); // X is let: sprite() lends it to a small canvas for a moment
 const INK = '#0c0c10', WHITE = '#ffffff', TAU = 6.283185307, COLS = ['#f4452a', '#4a66ff', '#ee8a00', '#ea4381', '#0c9f78', '#8b55f2', '#0a8fcb'];
-const V = { W: 0, H: 0, D: 1, Q: 1, top: 0, bottom: 0, t: 0 }; // size in points, pixel ratio, quality, safe edges, seconds since start
+const V = { W: 0, H: 0, D: 1, P: 1, Q: 1, top: 0, bottom: 0, t: 0 }; // size in points, pixels a point on the screen, pixels a point in the kept pictures (it stays when the screen gets fewer), quality, safe edges, seconds since start
 const lerp = (a, b, k) => a + (b - a) * k, ease = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
 const spring = k => { k = clamp(k, 0, 1); return 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); }; // 0..1 with a small overshoot
 const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
@@ -17,19 +17,21 @@ function text(s, x, y, px, color, a = 1, align = 'center') { if (a <= 0.004) ret
 const fit = (s, px, max) => { X.font = face(px); const w = X.measureText(s).width; return w > max ? px * max / w : px; }; // the size at which s is not wider than max
 function star(x, y, r, rot = 0) { X.save(); X.translate(x, y); X.rotate(rot); X.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, b = a + Math.PI / 4, c = a + Math.PI / 2; if (!i) X.moveTo(r, 0); X.quadraticCurveTo(Math.cos(b) * r * 0.16, Math.sin(b) * r * 0.16, Math.cos(c) * r, Math.sin(c) * r); } X.fill(); X.restore(); }
 
-/* Drawing once and stamping many times is what keeps this smooth on a phone. sprite: a picture w x h points, its middle at 0, 0, made by paint() with the same helpers as everything else (they all draw on X), kept until 220 newer ones came.
+/* Drawing once and stamping many times is what keeps this smooth on a phone. sprite: a picture w x h points, its middle at 0, 0, made by paint() with the same helpers as everything else (they all draw on X), kept while it is in use (see tidy).
    key must hold everything that changes the picture. q: sharpness, above 1 if it will be shown larger. stamp: puts it on the screen, turned and stretched. */
 const SPR = new Map();
 function sprite(key, w, h, paint, q = 1) {
-  const D = V.D * q, id = key + '@' + D.toFixed(2); let s = SPR.get(id); if (s) return s;
+  const D = V.P * q, id = key + '@' + D.toFixed(2); let s = SPR.get(id); if (s) { s.at = V.t; return s; }
   const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * D)); c.height = Math.max(1, Math.ceil(h * D)); const old = X; X = c.getContext('2d'); X.setTransform(D, 0, 0, D, c.width / 2, c.height / 2); X.lineJoin = X.lineCap = 'round';
-  try { paint(); } finally { X = old; } s = { c, w: c.width / D, h: c.height / D }; SPR.set(id, s); if (SPR.size > 220) SPR.delete(SPR.keys().next().value); return s;
+  try { paint(); } finally { X = old; } s = { c, w: c.width / D, h: c.height / D, at: V.t }; SPR.set(id, s); if (SPR.size > 320) tidy(); return s;
 }
+/* Lets go of the pictures that were not seen for the longest time, never of one that is in use. */
+function tidy() { const A = [...SPR].filter(q => V.t - q[1].at > 1).sort((a, b) => a[1].at - b[1].at); for (let i = 0; i < Math.min(60, A.length); i++) SPR.delete(A[i][0]); }
 function stamp(s, x, y, a = 0, sx = 1, sy = sx) { if (!a && sx === 1 && sy === 1) { X.drawImage(s.c, x - s.w / 2, y - s.h / 2, s.w, s.h); return; } X.save(); X.translate(x, y); if (a) X.rotate(a); X.scale(sx, sy); X.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h); X.restore(); }
 
 const store = { get(k, d) { try { const v = localStorage.getItem('drift.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('drift.' + k, JSON.stringify(v)); } catch (e) {} } };
 /* Everything that is kept between visits. */
-const S = Object.assign({ runs: 0, orbs: 0, use: {}, fresh: null, coins: 0, pals: [], pal: 'dot', up: {}, gifts: 0, hearts: 0, armour: 0, finds: {}, sets: {}, met: {}, lvl: {}, mode: 'medium', music: true, sound: true, buzz: true, scores: { easy: [], medium: [], hard: [] }, taught: false }, (() => {
+const S = Object.assign({ runs: 0, orbs: 0, use: {}, fresh: null, coins: 0, pals: [], pal: 'dot', up: {}, gifts: 0, hearts: 0, armour: 0, finds: {}, sets: {}, place: 'field', met: {}, lvl: {}, mode: 'medium', music: true, sound: true, buzz: true, scores: { easy: [], medium: [], hard: [] }, taught: false }, (() => {
   const v = store.get('full', null); if (v) return v; const u = store.get('uni', null) || {}, best = Math.max(store.get('best', 0), (store.get('me', {}) || {}).best || 0, u.best || 0); // bring the best score and orbs from older versions
   return best || u.orbs ? { runs: u.runs || 1, orbs: u.orbs || 0, use: u.use || {}, scores: { easy: [], medium: best ? [{ s: best, d: 0 }] : [], hard: [] }, taught: true } : {}; })());
 { // a damaged save must never stop the game: every field goes back to something sensible

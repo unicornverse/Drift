@@ -22,22 +22,30 @@ The owner asked for enemies that really chase. All are one family of black shado
 - **Order:** see Levels. From level 4 (hard: from the start) a single hunter also comes every 7 to 10 seconds in quiet waves.
 - **Fairness:** everything enters from outside the screen, what would appear right beside you is dropped, everything that will hit shows it first, and a finger is always faster than a hunter.
 
-## Levels (4.0)
-The owner about 3.1: "the game looks much harder". He wants to breathe, and to know: easy is done, now it gets harder. So a run is a row of **levels** (`LEVELS`): three waves, two breaths with boosts, then a **rest** of 6.5 seconds with nothing dangerous, coins, and a shield after levels 1, 3, 5 ... Each level has its own ground colour and brings one new thing, first alone.
+## Levels: written figures (after 4.1)
+The owner: 3.1 was "much harder, too hard", 4.1 "feels easy, make it engaging, not slow and boring". So a wave is no longer random rain, but three or four **figures** (`FORMS`), each with one clear shape and always a way through. A run is a row of levels (`LEVELS`): three waves, two breaths with boosts, then a **rest** of 4.8 seconds with coins, a possible gift or treasure, and a shield after levels 1, 3, 5.
 
 | Level | New | Waves |
 |---|---|---|
-| 1 | Easy start | rain, rain, walls |
-| 2 | They hunt you | chase, walls, chase |
-| 3 | It will blow up | blasts, chase, blasts |
-| 4 | They jump | pounce, chase, **king** |
-| 5 | The pack | pack, walls, pack |
-| 6 | Something behind you | chase, blasts, maw |
-| 7 | From all sides | sides, pounce, ring |
-| 8 | Crossfire | cross, fan, **king** |
-| 9 on | Faster | two together, one alone but hotter, two together. Never the unfair pairs |
+| 1 | Here we go | rain, walls, rain |
+| 2 | They hunt you | chase, walls, chase + rain |
+| 3 | It will blow up | blasts, chase + rain, blasts + rain |
+| 4 | They jump | pounce, chase + walls, **king** |
+| 5 | The pack | pack, blasts + chase, pack + rain |
+| 6 | Something behind you | great shadow, sides, great shadow + rain |
+| 7 | From all sides | sides + chase, ring, pounce + sides |
+| 8 | Crossfire | cross, fan + chase, **king** |
+| 9 on | One of six ideas (`TWISTS`), none twice before all came | Two at a time, It rains coins, Only jumpers, No time to rest, Narrow gates, It comes back. Every fourth level the king |
 
-In levels 12, 16, 20 ... the third wave is the king again. On hard, two come together in the middle wave from level 4 on. A run starts with 3 calm seconds with coins, a wave lasts 7 to 10.5 seconds, a breath 3.2 to 3.8. Taking a boost starts the next wave 0.6 s later.
+**Figures.** Rain: vee (an arrow at you), cup (a funnel with one hole), stairs (a line with a door), comb, snake, braid, clock (they come round the clock, each where you are now), corners. Walls: slalom, pipe. Hunters: scissors (from both sides: slip through and they crash), trail, arrow. Blasts: steps (they walk over you), eye (safe in the middle, coins there), halves. Jumpers: beat (one after the other), flank. Packs: circle, jaws. Others: zip, shutter, rings, lattice, fans.
+- **Shapes stand still, single ones aim.** Figures do not aim. Between them a few loose ones do, so you cannot stay in one place (`LOOSE`).
+- **While it is gentle the pieces stand far apart** (`room()`): a late or clumsy finger slips through anywhere. Only when it is hot must you use the door.
+- **Coins lie on the brave line:** beside the wings, in the hole of the funnel, at the inner posts of the gates, in the safe eye of the blasts.
+- **Each wave ends with its strongest figure**, a little hotter than the rest.
+- `NEVER` lists the pairs that are not fair together. With walls only the walls are figures.
+- Easy has one kind at a time up to level 3, Medium in level 1. Hard mixes from the start.
+- A run starts after 1.1 seconds, a breath lasts 2.5 to 2.9, and taking a boost starts the next wave 0.5 s later.
+- What we learned from reading: tension must rise and fall, constant pressure tires; aimed and fixed danger together make movement; lines and shapes feel fair, single strays do not; difficulty as a saw, not a line.
 
 ## A goal in every level (4.1)
 The owner: "easy seems too easy, the user must not get bored". Each level has one small goal (`GOALS`): grab coins, make shadows crash, close calls, take boosts, double tap, break shadows. The first four levels teach one each. Reached: points, and a **gift** in the rest. Not reached: nothing is lost.
@@ -46,20 +54,40 @@ The owner: "easy seems too easy, the user must not get bored". Each level has on
 The boss of level 4, 8, 12 ... Big (radius 30), slow and heavy, five blows and he is beaten. He spits small hunters: make them crash into him. Your power and boosts hurt him too, once every 0.55 s. Beaten: 18 coins, a gift, and the crown for your treasures. After 24 s he leaves by himself.
 
 ## Gifts, treasures, one more chance (4.1)
-- **Gifts** are earned (goal, king), never sold, never empty: coins 50 to 160 (48 %), 300 coins (13 %), a treasure (14 %), one more chance (13 %), a shield for the next run (12 %). Opened on the end screen.
-- **Treasures:** 24 hidden things in four sets (`FINDS`). Each has its own condition (`seek()`), at most three a run. A full set gives 1000 coins and a heart, once.
+- **Gifts** are earned (goal, king), never sold, never empty: coins 50 to 160 (46 %), 300 coins (12 %), any treasure you do not have (20 %), one more chance (12 %), a shield for the next run (10 %). Opened on the end screen.
+- **Treasures:** 24 hidden things in four sets (`FINDS`). Each has its own condition (`seek()`), at most three a run. Each gives 100 coins. A full set **opens a place** and gives 500 coins and a heart, once. An average bot fills a set in about 25 to 35 runs, a beginner in 50 and more. `node bots.js 24 finds` measures it.
 - **One more chance:** a heart lets the run go on after a hit, once a run (`Game.goOn`). No countdown, no pressure.
 
+## Places
+A place opens when its set of six treasures is full. The owner after 4.2: "those places can be good, improve to make best game play". So each is a mood of its own, with one toy, and the same rules: one to one drag, one hit, black is danger, nothing ever moves you.
+
+| | Sea x 1.5 | Storm x 2 | Lava x 2.5 | Space x 3 |
+|---|---|---|---|---|
+| Toy | Whirlpool: lead shadows in. After three it spits coins in a fountain | Marked spot: lightning strikes and jumps from shadow to shadow, up to six | Closed crack: cross it, and it trembles 0.7 to 0.9 s and opens behind you. A hunter opens it under himself. It bursts: shadows within 58 burn, coins jump out | Planet: bends every path, and what it throws breaks others. Coins circle it, from level 3 sometimes with a black moon |
+| Shadows | A swell carries them all to and fro | Hunters run in jerks | Hunters get faster the longer they hunt | Hunters fly fast, wide bows |
+| Rhythm | The road itself swells | Silence, then two to four strikes in a row | The longer the wave, the more cracks | Wide curves, long gaps |
+| Figures | mill, swell, twins, school | volley, rods, cage, march | seams, delta, grate, vents | sling, arcs, belt, eight |
+| Great moment | Great wave: a crest over the whole road, light shows its two openings | Lights out: dim for 8 s, you carry a light, flashes show all | Choose a side: a chasm splits the road, coins and shadows on one side, calm on the other | A comet: follow it, coins fall off its tail |
+| The king | leaves whirlpools behind him | calls lightning on you and on himself | cracks the ground round him | a small planet circles him |
+
+- What the king does hurts him too, if you lead him back into it.
+- **Level 1 begins with the toy alone**, beside you and never over you, with shadows that run into it. The middle wave of every level belongs to the place (`WORLD`), and in every second level it ends with the great moment.
+- **Pay:** a hunter that dies in the danger, or any shadow that dies there within 190 of you, is a crash like any other: points that grow in a row, the ring fills (6 %), coins. What dies far away gives only one point.
+- A flash of lightning hurts as long as you see it (0.26 s).
+- `S.placeBest` keeps the best score of each place, over all modes.
+
+Average bot on Medium: Field 195 s, Sea 186, Storm 182, Lava 164, Space 148, each to level 4 or 5. `node bots.js 100 places short` and `node bots.js 12 fairplace` measure it. The number `hot` in `WORLD` makes a place harder or softer.
+
 ## Difficulty
-One number, `heat`, decides how many come, how fast, how sharp hunters turn, how narrow gaps are and how short warnings. 0 is gentle, 1 is lively, 3 is fierce. `MODES[mode].heat` is `[start, added by each level, added by each wave inside a level]`. So every level starts softer than the last one ended: climb, rest, climb.
+One number, `heat`, decides how many come, how fast, how sharp hunters turn, how narrow openings are and how short warnings. 0 is gentle, 1 is lively, 3 is fierce. `MODES[mode].heat` is `[start, added by each level (half of it after level 5), added by each wave inside a level]`.
 
 | Mode | heat | Beginner bot | Average bot | Good bot |
 |---|---|---|---|---|
-| Easy | 0.12, 0.25, 0.13 | about 4 min, level 4 to 8 | about 7 min, level 7 to 10 | endless |
-| Medium | 0.2, 0.35, 0.17 | about 3 min, level 4 to 6 | about 5 min, level 6 to 9 | 7 min and more |
-| Hard | 0.85, 0.42, 0.2 | about 50 s, level 1 to 3 | about 2 min, level 3 to 5 | about 6 min |
+| Easy | -0.4, 0.62, 0.12 | about 1:50 | about 4 min, level 6 to 7 | about 6:30 |
+| Medium | -0.14, 0.86, 0.15 | about 1:25, level 3 | about 2:35, level 4 to 5 | about 4 min |
+| Hard | 0.75, 0.88, 0.2 | about 40 s | about 1:20, level 2 to 3 | about 2:30 |
 
-In 3.1 the average bot lived 75 s on Medium, and the owner found that too hard. So a person does much worse than these bots. They show whether a change broke the balance, not whether it is fun.
+In 3.1 the average bot lived 75 s on Medium (too hard), in 4.1 five minutes and more (too easy). `node bots.js 60 fair` puts a careful player in front of every figure alone: he must live nearly always. `fingers.js` imitates a real hand and does worse than the bots (about 1 min on Medium, in 4.1 about 2 min): if people find it too hard, lower the second number of `heat`.
 The very first run is gentler still: the first dart cannot hit, and it reaches normal difficulty after about 44 seconds.
 
 ## Score
@@ -81,7 +109,7 @@ Everything is multiplied by `POINTS` (20), so scores stay about as large as befo
 The world comes towards you all the time: `road` pixels a second (about 165, rising with the levels to 290, a third faster in the breath, three times as fast in Rush, standing still in Freeze). Coins, helpers, orbs, walls and blasts ride on it. Darts come mostly from ahead, some from the upper sides. The drag stays one to one.
 
 ## Coins
-One kind, worth 1. A row of eight comes down every 4.5 to 7 seconds. An average test finger brings home about 100 a run, a beginner about 70. They buy characters and make them stronger.
+One kind, worth 1. A row of eight comes down every 5 to 7.5 seconds, and more lie in the figures. An average bot brings home about 300 a run on Medium (about 115 a minute, in 4.1 about 95), a beginner about 100. They buy characters and make them stronger.
 
 ## Helpers
 From ahead, one at a time, about every 8 to 12 seconds of quiet play. Never while an orb works.
@@ -137,12 +165,12 @@ In 3.1 the nine orbs with their loud worlds went. The owner: "those orbs are not
 | Scare | 8 | 6.5 s, up to 3 s more | They flee, tire, and you catch them |
 | Bolt | 20 | 8 s | Every half second lightning strikes the nearest hunter and up to two more. You can still be hit |
 | Decoy | 35 | 8 s | A double runs on its own. The hunters chase it and crash. You can still be hit |
-| Moons | 50 | 8 s | Three moons circle round you and smash what they touch |
+| Swing | 50 | 8 s | A heavy ball on an elastic. Curves whip it out. What it hits hard flies on and breaks others. The elastic hits too |
 | Bombs | 70 | 8 s | You drop bombs behind you. They go off when a shadow comes near |
-| Hole | 95 | 6 s | A hole in the ground pulls them in from 340 away |
-| Wind | 125 | 8 s | Move fast: a gust blows away what is in front of you |
+| Hole | 95 | 6 s | A hole in the ground ahead of you pulls them in from 340 away |
+| Wind | 125 | 8 s | Move: a gust blows away what is in front of you, and what is very near |
 | Crowd | 160 | 8 s | Six little yous throw themselves at shadows |
-| Tiny | 200 | 9 s | Half the size, coins count double |
+| Beam | 200 | 6 s | A column of light from you to the top. Move sideways and sweep the road |
 
 - In Rush, Freeze, Big and Scare nothing can hurt you. In the others you can still be hit. In Rush and Big the wave waits.
 - Two together: both work, each for at least 4 seconds.

@@ -165,7 +165,7 @@ const Snd = (() => {
 
   // ---------- writing the music ----------
   let st = { scene: 'menu', heat: 0, mult: 1, uni: null, breath: false, danger: 0 }, scene = '', mood = 'play', lv = 0, playT = 0, begun = false, again = false, kingOn = false, kingOver = false, boss = -1, anew = false, swift = false, uni = null, next = 0, i = 0, pos = 0, bars = 0, e = 0, dg = 0, thin = false, back = false, fresh = true, pad = null, chords = [], cur = CH.G, slot = '', sec = 'A', vary = null, lastT = 0, padUni = null, L = {}, snaps = [], cutT = -9;
-  const UNI = { rush: 1, freeze: 1, big: 1, scare: 1, bolt: 1, decoy: 1, moons: 1, bombs: 1, hole: 1, wind: 1, crowd: 1, tiny: 1 }, lull = () => scene === 'menu' || scene === 'over', half = () => lull() || mood === 'play' && uni === 'freeze';
+  const UNI = { rush: 1, freeze: 1, big: 1, scare: 1, bolt: 1, decoy: 1, swing: 1, bombs: 1, hole: 1, wind: 1, crowd: 1, beam: 1 }, lull = () => scene === 'menu' || scene === 'over', half = () => lull() || mood === 'play' && uni === 'freeze';
   /* Where in a run: warm (before the first level, nearly only pads), rest (after a level, a slow song) or play. */
   const moodNow = () => { const l = st.level, w = st.warm !== undefined ? st.warm : l === 0 || l === 1 && !begun && (playT < 8 || st.rest); return w ? 'warm' : st.rest ? 'rest' : 'play'; };
   const HEAT = [0.9, 2.7, 4, 5.2, 6.4, 7.5, 8.4, 9.2, 10]; // what each level adds: drums and plucks. Clap and shaker. Runs. A second melody. A busier beat. Bells. Then echoes, and the melody doubled
@@ -188,12 +188,13 @@ const Snd = (() => {
       if (u === 'scare') f = 7000, L.pad *= 0.6, L.arp = 0.5, L.pluck = 0, L.mel = 0, L.bass *= 1.3, L.clap = 0, send = 0.16;
       if (u === 'bolt') f = 5200, L.pad *= 1.5, L.arp = 0.15, L.bass *= 0.95, L.mel = 0, L.hat = 0.15, L.clap = 0.26, send = 0.3;
       if (u === 'decoy') L.arp = 0.2, L.pluck *= 0.8, echo = 0.16, f = 8000;
-      if (u === 'moons') L.arp = 0.34, L.pluck *= 0.5, L.pad *= 1.15, f = 8000, echo = 0.12;
+      if (u === 'swing') L.arp = 0.34, L.pluck *= 0.4, L.bass *= 1.2, L.kick *= 1.1, L.mel = 0, f = 6200, echo = 0.1;
       if (u === 'bombs') L.pad *= 0.8, L.arp = 0.3, L.pluck = 0, L.mel = 0, L.clap *= 0.6, f = 4600, send = 0.14;
       if (u === 'hole') f = 2100, L.pad *= 1.5, L.pluck = 0.22, L.arp = 0, L.mel = 0, L.hat *= 0.4, L.clap *= 0.5, send = 0.45, echo = 0.2;
       if (u === 'wind') f = 13000, L.pad *= 1.5, L.kick *= 0.75, L.bass *= 0.8, L.arp = 0, L.hat = 0.2, L.clap *= 0.4, L.fill = 0.5, send = 0.42, echo = 0.13;
       if (u === 'crowd') L.arp = 0.3, L.pluck *= 0.6, L.pad *= 0.75, L.mel = 0, L.clap = 0.24, f = 7000, send = 0.14;
-      if (u === 'tiny') f = 14000, L.kick *= 0.45, L.bass *= 0.35, L.pad *= 0.65, L.pluck = 0, L.arp = 0, L.mel = 0, L.clap = 0, L.bell = 0.27, L.hat = 0.1, send = 0.32, echo = 0.1;
+      if (u === 'beam') f = 14000, L.kick *= 0.9, L.pad *= 1.8, L.pluck = 0, L.arp = 0, L.mel = 0, L.clap *= 0.5, L.bell = 0.24, L.hat = 0.1, send = 0.4, echo = 0.12;
+      if (!u && st.place && st.place !== 'field') { const q = st.place; if (q === 'sea') f *= 0.6, echo += 0.05, send += 0.1, L.hat *= 0.6; else if (q === 'storm') L.kick *= 1.1, L.hat *= 1.4, L.bell = 0, send += 0.08; else if (q === 'lava') f *= 0.7, L.bass *= 1.3, L.bell = 0, L.pad *= 0.8; else f *= 1.5, L.pad *= 1.3, L.bell = Math.max(L.bell, 0.12), echo += 0.08, send += 0.12; } // every place has its own air
       if (boss >= 0 && mood === 'play' && !thin) L.kick *= 0.8, L.bass *= 0.5, L.pluck *= 0.6, L.mel = 0, L.bell = 0, L.pad *= 1.1, f = Math.max(3000, f * 0.7);
       if (p) f = 480, vol *= 0.6; }
     const d = scene === 'play' ? dg : 0, q = scene === 'over' ? 0.06 : u !== padUni ? 0.1 : 0.2; padUni = u; if (!u) f *= 1 - 0.22 * d; // they are close: the light goes down a little
@@ -230,7 +231,7 @@ const Snd = (() => {
       else if (e > 5 && i === vary.ghost && !u && k % 2) M('kick', B.lp, t, 0, L.kick * 0.35, { low: 1 });
       if ((big ? i === 8 : i === 4 || i === 12) && L.clap > 0.01) M('clap', B.lp, t, 0, L.clap * 0.8 * v, { rate: big ? 0.75 : 1 });
       if (i % 4 === 2) M(e > 6 && !u && i === 10 ? 'open' : 'hat', B.hats, t, 0, L.hat * 0.8 * v, { low: 1, rate: 0.97 + rnd() * 0.06 });
-      else if ((e > 2.8 || u === 'rush' || u === 'wind') && !big && u !== 'hole' && u !== 'tiny' && (u !== 'bolt' || i % 2)) M('shake', B.hats, t, 0, L.hat * (i % 2 ? 0.4 : 0.6) * v, { low: 1 });
+      else if ((e > 2.8 || u === 'rush' || u === 'wind') && !big && u !== 'hole' && u !== 'beam' && (u !== 'bolt' || i % 2)) M('shake', B.hats, t, 0, L.hat * (i % 2 ? 0.4 : 0.6) * v, { low: 1 });
       if (k % 8 === 7 && i >= 13 && e > 2) M('tom', B.lp, t, 57 - (i - 13) * 3, L.fill * (0.16 + (i - 13) * 0.035), { low: 1 });
     } else if (thin && !st.breath && u !== 'freeze' && i >= 8) { back = true; if (i % 2 === 0 || i > 12) M('tom', B.lp, t, 45 + (i - 8) * 1.5, L.fill * (0.11 + (i - 8) * 0.02)); if (i > 13) M('clap', B.lp, t, 0, L.fill * (0.08 + (i - 14) * 0.04)); }
 
@@ -252,13 +253,13 @@ const Snd = (() => {
     // plucks: the hook that is always there
     if (L.pluck > 0) { const P2 = thin ? [0, 6, 12] : vary.pluck; if (P2.includes(i)) M('keys', B.lp, t, ladder(c, P2.indexOf(i) + (k % 4 === 3 ? 2 : 1) + (vary.oct && i > 8 ? 2 : 0), 60), L.pluck * 0.5 * v); if (lv > 6 && !thin && !u && i % 4 === 1 && P2.includes(i - 1)) M('mal', B.aR, t, ladder(c, P2.indexOf(i - 1) + 5, 60), L.pluck * 0.22 * v, { low: 1 }); }
 
-    // the six newer boosts. moons: three notes go round your head. bombs: a clock. hole: a figure that sinks. wind: long gusts. crowd: many small feet. tiny: a music box
-    if (u === 'moons') { if (i % 3 === 0) { const q = i / 3; M('mal', [B.aL, B.lp, B.aR][(q + k) % 3], t, ladder(c, vary.arp[(q + k) % 8] + 2, 67), L.arp * 0.5 * v, { low: 1 }); } }
+    // the six newer boosts. swing: a low note swings from side to side. bombs: a clock. hole: a figure that sinks. wind: long gusts. crowd: many small feet. beam: a chord of light that climbs
+    if (u === 'swing') { if (i % 4 === 0) { const q = i / 4; M('mal', q & 1 ? B.aR : B.aL, t, ladder(c, [0, 3, 1, 4][q], 50), L.arp * 0.7 * v, { low: 1 }); if (q & 1) M('whoosh', q > 1 ? B.aR : B.aL, t, 0, 0.05, { rate: 1.5, low: 1 }); } }
     else if (u === 'bombs') { if (i % 4 === 2 || i % 4 === 0) M('knock', i & 2 ? B.aR : B.aL, t, ladder(c, i & 2 ? 3 : 1, 67), L.arp * (i & 2 ? 0.34 : 0.5) * v, { low: 1 }); if (i === 14 && k & 1) M('tom', B.lp, t, 47, 0.12, { low: 1 }); }
     else if (u === 'hole') { const q = [0, 3, 6, 9, 12].indexOf(i); if (q >= 0) M('keys', q & 1 ? B.aR : B.aL, t, ladder(c, 5 - q, 57), L.pluck * (0.6 - q * 0.07) * v, { low: q > 0 }); }
     else if (u === 'wind') { if (i === 0) M('whoosh', k & 1 ? B.aR : B.aL, t, 0, 0.11, { rate: 0.6, low: 1 }); }
     else if (u === 'crowd') { if (i % 2 === 0) M('knock', i & 2 ? B.aR : B.aL, t, ladder(c, [0, 2, 1, 2, 0, 3, 1, 4][i >> 1], 69), L.arp * (i % 4 ? 0.26 : 0.42) * v, { low: 1 }); if (i === 7 || i === 15) M('ha', i > 8 ? B.aL : B.aR, t, ladder(c, 2 + (k & 1), 69), 0.07, { low: 1 }); }
-    else if (u === 'tiny') { if (i % 2 === 0) M('bell', i & 2 ? B.aR : B.aL, t, ladder(c, vary.arp[(i >> 1) % 8] + 1, 76), L.bell * (i % 8 ? 0.36 : 0.52) * v, { low: i > 0 }); }
+    else if (u === 'beam') { if (i % 2 === 0) M('bell', i & 2 ? B.aR : B.aL, t, ladder(c, i >> 1, 62), L.bell * (0.26 + 0.03 * (i >> 1)) * v, { low: i > 0 }); }
 
     // arpeggio. scare: on tiptoe, two quick steps, a stop, and one step from a half tone below. decoy: every note is answered from the other side
     if (u === 'scare') { const q = [2, 3, 6, 10, 11, 13].indexOf(i); if (q >= 0) M('mal', i & 4 ? B.aR : B.aL, t, ladder(c, [1, 2, 4, 3, 1, 0][q] + (k & 1), 62) - (i === 13 ? 1 : 0), L.arp * 0.6 * v, { low: 1 }); }
@@ -406,19 +407,28 @@ const Snd = (() => {
       else if (k === 'scare') { note('peep', B.fxL, t, 0, 0.3); note('peep', B.fxR, t + 0.1, 0, 0.3, { rate: 1.2 }); run('mal', B.far, t + 0.02, [4, 3, 4, 6], 0.09, 0.24, n => L(n, 62)); note('tom', B.fx, t, 0, 0.26); }
       else if (k === 'bolt') { note('zap', B.far, t, 0, 0.42, { rate: 0.7 }); note('boom', B.far, t + 0.05, 0, 0.34); run('keys', B.far, t, [0, 2, 4], 0.03, 0.2, n => L(n, 55)); }
       else if (k === 'decoy') [0, 2, 4].forEach((n, j) => { note('keys', B.place[0], t + j * 0.09, L(n), 0.24); note('keys', B.place[4], t + j * 0.09 + 0.045, L(n) + 12, 0.15); });
-      else if (k === 'moons') { note('whoosh', B.far, t, 0, 0.16, { rate: 1.1 }); [0, 2, 4, 3, 5, 7].forEach((n, j) => note('mal', B.place[[0, 2, 4, 0, 2, 4][j]], t + j * 0.075, L(n, 62), 0.26)); note('warm', B.far, t, L(0, 57), 0.1); }
+      else if (k === 'swing') { note('whoosh', B.fxL, t, 0, 0.3, { rate: 0.8 }); note('whoosh', B.fxR, t + 0.17, 0, 0.26, { rate: 1.1 }); note('clang', B.far, t, L(0, 50), 0.14); note('tom', B.fx, t, 0, 0.32, { rate: 0.8 }); [0, 2, 4].forEach((n, j) => note('mal', B.place[[0, 4, 2][j]], t + j * 0.11, L(n, 57), 0.26)); }
       else if (k === 'bombs') { [0, 0.09, 0.18].forEach((d, j) => note('knock', j & 1 ? B.fxR : B.fxL, t + d, L(j & 1, 67), 0.36)); note('thud', B.fx, t + 0.28, 0, 0.44, { rate: 1.1 }); note('keys', B.fx, t + 0.28, L(0, 50), 0.26); note('hiss', B.far, t, 0, 0.12, { rate: 1.8 }); }
       else if (k === 'hole') { note('gush', B.far, t, 0, 0.26, { rate: 0.6 }); note('sigh', B.fx, t, 0, 0.16, { rate: 0.6 }); [7, 5, 4, 2, 0].forEach((n, j) => note('keys', B.place[[0, 4, 1, 3, 2][j]], t + j * 0.075, L(n, 50), 0.2 + j * 0.015)); note('boom', B.fx, t + 0.38, 0, 0.26, { rate: 0.9 }); }
       else if (k === 'wind') { note('whoosh', B.fxL, t, 0, 0.32, { rate: 0.9 }); note('whoosh', B.fxR, t + 0.16, 0, 0.24, { rate: 1.3 }); [0, 2, 4].forEach((n, j) => note('glass', B.place[1 + j], t + 0.04 + j * 0.09, L(n, 62), 0.22)); note('tom', B.fx, t, 0, 0.2); }
       else if (k === 'crowd') { [0, 1, 2, 3, 4, 5].forEach((q, j) => note('ha', B.place[[2, 0, 4, 1, 3, 2][j]], t + j * 0.055, L([0, 2, 1, 3, 4, 5][j], 67), 0.17)); note('tom', B.fx, t, 0, 0.26); run('knock', B.fx, t + 0.02, [0, 2, 4], 0.11, 0.18, n => L(n, 62)); }
-      else if (k === 'tiny') { note('peep', B.fx, t, 0, 0.22, { rate: 1.5 }); [2, 4, 6, 7].forEach((n, j) => note('bell', B.far, t + 0.04 + j * 0.06, L(n, 72), 0.15 - j * 0.018)); note('slurp', B.fx, t, 0, 0.13, { rate: 1.3 }); }
+      else if (k === 'beam') { note('swell', B.fx, t, 0, 0.24, { rate: 1.6 }); note('kick', B.fx, t + 0.05, 0, 0.36); [0, 2, 4, 6, 7].forEach((n, j) => note('glass', B.place[[2, 1, 3, 0, 4][j]], t + 0.03 + j * 0.035, L(n, 62), 0.22)); note('warm', B.far, t + 0.05, L(0, 62), 0.14); }
       else run('keys', B.far, t, [2, 4, 6], 0.05, 0.22, n => L(n)); },
     /* A bomb of yours goes off: round and short. */
     mine(a, t, L) { const b = spot(a); duck(0.7, 0.08, 0.15); note('blast', b, t, 0, 0.36, { rate: 1.6 }); note('splat', b, t, 0, 0.22, { rate: 0.85, low: 1 }); note('keys', B.far, t + 0.03, L(1 + side++ % 3, 50), 0.16, { low: 1 }); },
+    /* The dangers of the places. strike: lightning hits the ground. rift: the ground cracks open. drown: one of them took a shadow. peril: it comes into sight. */
+    strike(a, t, L) { const b = spot(a); duck(0.75, 0.06, 0.14); note('zap', b, t, 0, 0.42, { rate: 0.6 }); note('boom', b, t + 0.02, 0, 0.36, { rate: 1.15 }); },
+    rift(a, t) { const b = spot(a); note('crack', b, t, 0, 0.16, { rate: 0.55 }); note('hiss', b, t + 0.3, 0, 0.14, { rate: 0.8, low: 1 }); note('thud', b, t + 0.5, 0, 0.26, { rate: 0.8 }); },
+    drown(a, t, L) { const b = spot(a); note('gulp', b, t, 0, 0.2, { rate: 0.9 + 0.2 * rnd() }); note('mal', b, t + 0.02, L(3 + side++ % 3, 62), 0.12, { low: 1 }); },
+    burst(a, t, L) { const b = spot(a); duck(0.7, 0.08, 0.16); note('blast', b, t, 0, 0.36, { rate: 1.25 }); note('hiss', b, t + 0.04, 0, 0.16, { rate: 1.3, low: 1 }); },
+    spout(n, t, L) { note('gush', B.fx, t, 0, 0.2, { rate: 1.4 }); for (let j = 0; j < Math.min(5, n || 3); j++) note('bell', B.place[j % 5], t + 0.05 + j * 0.055, L(j + 1, 72), 0.12); },
+    /* The great moment of a place: a low swell that says, something large comes. */
+    event(k, t, L) { duck(0.45, 0.5, 0.6); note('boom', B.far, t, 0, 0.4, { rate: 0.7 }); note('swell', B.fx, t, 0, 0.24, { rate: 0.8 }); if (k === 'tide') note('gush', B.far, t + 0.2, 0, 0.34, { rate: 0.5 }); else if (k === 'dark') { note('zap', B.far, t, 0, 0.3, { rate: 0.5 }); note('sigh', B.far, t + 0.2, 0, 0.2, { rate: 0.6 }); } else if (k === 'split') note('crack', B.far, t + 0.1, 0, 0.3, { rate: 0.5 }); else [0, 2, 4, 6, 8].forEach((n, j) => note('glass', B.place[j], t + j * 0.09, L(n, 67), 0.18)); },
+    peril(a, t, L) { note('mal', spot(a), t, L(1, 50), 0.14, { low: 1 }); },
     /* Wind: a push of air. */
     gust(a, t, L) { const b = spot(a); note('dash', b, t, 0, 0.34, { rate: 0.8 }); note('whoosh', b, t, 0, 0.26, { rate: 1.1 }); },
-    /* A moon or a little you meets a shadow: a round knock on the head. */
-    bonk(a, t, L) { bonkN = t - bonkAt < 0.7 ? bonkN + 1 : 0; bonkAt = t; const b = spot(a); note('knock', b, t, L(climb(bonkN), 57), 0.36); note('tom', b, t, 0, 0.18, { rate: 1.2, low: 1 }); note('splat', b, t + 0.012, 0, 0.13, { rate: 1.5, low: 1 }); },
+    /* A little you, or the ball of Swing, meets a shadow: a round knock. The ball is heavier. */
+    bonk(a, t, L) { bonkN = t - bonkAt < 0.7 ? bonkN + 1 : 0; bonkAt = t; const b = spot(a); if (a && a.how === 'swing') { note('slam', b, t, 0, 0.2, { rate: 1.5 }); note('clang', b, t, L(climb(bonkN), 50), 0.13, { low: 1 }); } note('knock', b, t, L(climb(bonkN), 57), 0.36); note('tom', b, t, 0, 0.18, { rate: 1.2, low: 1 }); note('splat', b, t + 0.012, 0, 0.13, { rate: 1.5, low: 1 }); },
     // ----- goals, gifts, treasures -----
     /* Something to do in this level: a small question. */
     goal(a, t, L) { note('knock', B.fx, t, L(1, 62), 0.16); note('knock', B.fx, t + STEP, L(1, 62), 0.12); note('glass', B.far, t + STEP * 2, L(4, 62), 0.18); },
@@ -473,8 +483,8 @@ const Snd = (() => {
     step(n, t, L) { const a = hold(n || 1, 1, 9); note('knock', B.fx, t, L(a - 1, 62), 0.2); note('keys', B.far, t + 0.012, L(a + 1, 62), 0.2); note('tick', B.dry, t, 84, 0.1); if (a > 4) note('bell', B.far, t + 0.07, L(a + 3, 67), 0.12); },
     /* A new form, 1 to 3: it draws breath, swells and is there. */
     grow(n, t, L) { const a = hold(n || 1, 1, 3), T = t + 0.34; duck(0.5, 0.9, 0.5); note('swell', B.far, t, 0, 0.14, { rate: 2.7 }); for (let j = 0; j < 4; j++) note('keys', B.far, t + j * 0.08, L(j + a - 1, 57), 0.13 + j * 0.02); note('tom', B.fx, T, 0, 0.22, { rate: 0.8 }); [0, 2, 3 + a].forEach((n, j) => note('warm', B.place[1 + j], T, L(n, 57), 0.15)); for (let j = 0; j < a; j++) note('bell', B.far, T + 0.07 + j * 0.09, L(5 + a + j, 67), 0.11); },
-    /* The picture of the end lands on the table. */
-    land(a, t, L) { note('slam', B.fx, t, 0, 0.32, { rate: 1.45 }); note('knock', B.fx, t, L(0, 55), 0.3); note('flick', B.fx, t + 0.02, 0, 0.1, { rate: 0.7 }); },
+    /* The blow lands in the picture of the end; what you are made of answers. a.pal: who you are. Without it only something that comes to lie. */
+    land(a, t, L) { const k = a && a.pal; if (/^(water|slime|sad|dot|happy|mercury)$/.test(k)) note('splat', B.fx, t + 0.01, 0, 0.3, { rate: k === 'mercury' ? 1.3 : k === 'slime' ? 0.75 : 0.95 }); else if (/^(stone|wood|ice|diamond)$/.test(k)) note('crack', B.fx, t + 0.01, 0, 0.24, { rate: { stone: 0.6, wood: 0.85, ice: 1.2, diamond: 1.4 }[k] }); else if (k === 'iron' || k === 'gilt') note('clang', B.far, t + 0.01, L(k === 'iron' ? 0 : 4, 57), 0.16); else if (k) note('whoosh', B.fx, t, 0, 0.18, { rate: 0.9 }); note('slam', B.fx, t, 0, 0.32, { rate: 1.45 }); note('knock', B.fx, t, L(0, 55), 0.3); note('flick', B.fx, t + 0.02, 0, 0.1, { rate: 0.7 }); },
     // ----- fingers on the menus -----
     tap(a, t, L) { note('tick', B.dry, t, 81 + side++ % 2, 0.26); note('mal', B.dry, t, L(4), 0.14); },
     back(a, t, L) { note('tick', B.dry, t, 76, 0.22); note('mal', B.dry, t, L(2), 0.14); note('mal', B.dry, t + 0.06, L(0), 0.12); },
@@ -482,7 +492,7 @@ const Snd = (() => {
     slide(a, t) { note('slice', B.dry, t, 0, 0.18, { rate: 0.97 + rnd() * 0.06 }); note('tick', B.dry, t + 0.05, 79, 0.12); },
     score(a, t, L) { n0 = t - (fxT.scoreLast || 0) > 0.35 ? 0 : n0 + 1; fxT.scoreLast = t; note('tick', B.dry, t, 79 + Math.min(10, n0 / 3 | 0), 0.2, { low: 1 }); if (n0 % 4 === 0) note('mal', B.dry, t, L(2 + climb(n0 / 4 | 0)), 0.1, { low: 1 }); },
   };
-  const LEVEL = { near: 1.7, fan: 2.4, zap: 1.7, coin: 1.35, offer: 1.3, ready: 1.3, aim: 1.25, tap: 1.4, back: 1.2, toggle: 1.2, slide: 1.8, score: 1.5, levelUp: 1.15, bounce: 1.3, shot: 1.2 }, RANK = { hit: 3, crash: 2, power: 2, orb: 2, saved: 2, best: 2, unlock: 2, levelUp: 2, level: 2, grow: 2, buy: 2, goalDone: 2, giftOpen: 2, treasure: 2, set: 2, goOn: 2, king: 2, kingHit: 2, kingDown: 2, bite: 1, near: 0, coin: 0, tired: 0 }, GAP = { bite: 0.09, mine: 0.06, gust: 0.12, bonk: 0.05, kingHit: 0.08, near: 0.06, pop: 0, coin: 0, crash: 0, lock: 0.09, zap: 0.08, tired: 0.12, boom: 0.07, warn: 0.08, aim: 0.1, leap: 0.06, bounce: 0.05, shot: 0.05, laugh: 0.1, step: 0.05, levelUp: 0.5, level: 0.5, hit: 0.3 };
+  const LEVEL = { near: 1.7, fan: 2.4, zap: 1.7, coin: 1.35, offer: 1.3, ready: 1.3, aim: 1.25, tap: 1.4, back: 1.2, toggle: 1.2, slide: 1.8, score: 1.5, levelUp: 1.15, bounce: 1.3, shot: 1.2 }, RANK = { hit: 3, crash: 2, power: 2, orb: 2, saved: 2, best: 2, unlock: 2, levelUp: 2, level: 2, grow: 2, buy: 2, goalDone: 2, giftOpen: 2, treasure: 2, set: 2, goOn: 2, king: 2, kingHit: 2, kingDown: 2, bite: 1, near: 0, coin: 0, tired: 0 }, GAP = { bite: 0.09, mine: 0.06, strike: 0.07, rift: 0.1, drown: 0.06, burst: 0.08, spout: 0.15, event: 1, peril: 0.2, gust: 0.12, bonk: 0.05, kingHit: 0.08, near: 0.06, pop: 0, coin: 0, crash: 0, lock: 0.09, zap: 0.08, tired: 0.12, boom: 0.07, warn: 0.08, aim: 0.1, leap: 0.06, bounce: 0.05, shot: 0.05, laugh: 0.1, step: 0.05, levelUp: 0.5, level: 0.5, hit: 0.3 };
 
   // ---------- staying alive ----------
   let wakeT = -9, h0 = 0, hA = 0, hP = 0, hBad = 0;
