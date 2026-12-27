@@ -54,7 +54,7 @@ const Game = {
       case 'coin': this.pop = Math.min(1, this.pop + 0.2); Snd.fx('coin', e.n); if (e.n === 1) buzz('coin'); break;
       case 'levelUp': this.pop = 1; this.punch = 1; Snd.fx('levelUp', e.n); buzz('levelUp'); this.say(`Level ${e.n} done`, ''); if (!key) { this.base = (this.base + 1) % COLS.length; this.flood(e.x, e.y, null, 1); } break; // every level has its own colour
       case 'level': Snd.fx('level', e.n); buzz('level'); this.say(`Level ${e.n}`, e.say); break;
-      case 'laugh': this.shake = Math.max(this.shake, 0.2); Snd.fx('laugh'); buzz('laugh'); break; case 'bounce': Snd.fx('bounce', side(e)); buzz('bounce'); break; case 'shot': Snd.fx('shot', side(e)); buzz('shot'); break; case 'dash': Snd.fx('dash'); buzz('dash'); break;
+      case 'laugh': this.shake = Math.max(this.shake, 0.2); this.ha = V.t - (this.haT || -9) < 1 ? this.ha + 1 : 1; this.haT = V.t; Snd.fx('laugh', this.ha); buzz('laugh'); break; case 'bounce': Snd.fx('bounce', side(e)); buzz('bounce'); break; case 'shot': Snd.fx('shot', side(e)); buzz('shot'); break; case 'dash': Snd.fx('dash'); buzz('dash'); break;
       case 'tool': Snd.fx('offer'); break;
       case 'full': this.pop = 1; Snd.fx('ready', e.pal); buzz('ready'); break;
       case 'power': this.pop = 1; this.punch = 1; this.shake = Math.max(this.shake, { stone: 0.8, angry: 0.9 }[e.pal] || 0.3); this.slow = e.pal === 'stone' || e.pal === 'angry' ? 0.1 : 0.05; Snd.fx('power', e.pal); buzz(e.pal); break;
@@ -82,7 +82,7 @@ const Game = {
     V.t += dt; this.no = Math.max(0, (this.no || 0) - dt); if (UI.screen === 'over') { if (this.hold > 0) this.hold -= dt; else this.endT += dt; } this.shake = Math.max(0, this.shake - dt * 2.6); this.pop = Math.max(0, this.pop - dt * 3.2); this.punch = Math.max(0, this.punch - dt * 3.5); this.born = Math.min(1, this.born + dt * 3.5); if (this.word && this.running) this.word.t += dt;
     if (this.running && this.g) { let d = dt; if (this.slow > 0) { this.slow -= dt; d *= 0.3; } const n = Math.ceil(d / 0.009); const left = Math.max(0, ...Object.values(this.g.on)); for (let i = 0; i < n && !this.g.over; i++) this.g.step(d / n); this.events(); const now = Math.max(0, ...Object.values(this.g.on)); if (now > 0 && now < 1.2 && Math.floor(left / 0.4) !== Math.floor(now / 0.4)) { Snd.fx('count', 1); buzz('tick'); } }
     const g = this.g, scene = UI.screen === 'play' && g ? 'play' : UI.screen === 'pause' ? 'pause' : UI.screen === 'over' ? 'over' : 'menu';
-    Snd.tick({ scene, heat: g ? clamp((g.lvl - 1 + g.prog) / 7, 0, 1) : 0, mult: g && g.wave ? clamp(1 + g.lvl, 1, 9) : 1, uni: scene === 'play' || scene === 'pause' ? this.now() : null, breath: !!(g && g.wave && g.wave.breath), rest: !!(g && g.wave && g.wave.rest), level: g ? g.lvl : 1, danger: g && scene === 'play' ? g.fear : 0 });
+    Snd.tick({ scene, heat: g ? clamp((g.lvl - 1 + g.prog) / 7, 0, 1) : 0, mult: g && g.wave ? clamp(1 + g.lvl, 1, 9) : 1, uni: scene === 'play' || scene === 'pause' ? this.now() : null, breath: !!(g && g.wave && g.wave.breath), rest: !!(g && g.wave && g.wave.rest), level: g && scene !== 'menu' ? g.lvl : undefined, prog: g ? g.prog : 0, danger: g && scene === 'play' ? g.fear : 0 });
   },
 
   draw(dt) {
