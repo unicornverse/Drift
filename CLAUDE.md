@@ -1,6 +1,6 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 4.5.0, 27 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 4.6.1, 27 December 2026). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
@@ -41,7 +41,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 - Original art, characters, music and code only. Do not copy any existing game or any picture. Pinterest and other games are for learning only.
 - If you browse Pinterest on the owner's account: never save, follow or post.
 - He wants to earn money later, in a way that helps the player: watch to continue, double coins, no ads for a price (see the end of `docs/GAME_DESIGN.md`). Nothing of it is built. Never random boxes, fake timers or pay to win.
-- Gifts are earned by playing, never empty, never sold (he asked for mystery boxes for 4.1). No streaks, no countdowns, no guilt. The pull comes from choice, surprise, near goals and a fast restart.
+- Gifts are earned by playing, never empty, never sold (he asked for mystery boxes for 4.1). No streaks, no guilt; the one countdown is the "Continue?" he asked for. The pull comes from choice, surprise, near goals and a fast restart.
 
 ## Where things are
 | Path | What |
@@ -73,7 +73,7 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
-## Start here (27 December 2026, version 4.5.0)
+## Start here (27 December 2026, version 4.6.1)
 The owner changed to another Claude account. You continue from this point.
 
 **What is new since 4.1**
@@ -87,15 +87,20 @@ The owner changed to another Claude account. You continue from this point.
 **What is new in 4.4** (he asked for each of these, see the last row of `docs/HISTORY.md`)
 - Mixed chapters with names, a faster start, hot streak, Bubbles, a real Hole, gifts one by one, the grid of three with the empty place, a new start screen, places as little worlds.
 
+**What is new in 4.6** (28 December, night). His words: the empty place of the chosen one confuses, show something with a shadow; planets on the places page are too big; the boosts page more useful; the gift is not proper at the end; ask "continue" in the middle with a timer like other games; as smooth as possible; livelier characters; better places.
+- The chosen one leaves a pale picture with shadow and tick (`hollow`). `facts()` on the boosts page. Worlds drawn whole and new. Characters with springs, moments, growing (`Pal.fx`, `now`, `poke`).
+- After the blow: `question()` asks "Continue?" with a ring of 5 seconds (one heart, or two gems). Only then the score. The gift is one large button under the score (`giftSpot`). He asked for the timer himself, so the old rule "no countdowns" does not hold here.
+- Speed: see docs/ARCHITECTURE.md.
+
 **What is new in 4.5:** gems open places, Big is bowling (eating is refused), the flag turns over, stronger vibration, clearer places, gift and end buttons.
 
 **Settled, do not touch without being asked**
 - On the start screen: the big title, the round play, the Easy / Medium / Hard bar with the gear, the hill with boosts, characters and places. Nothing is shown while there is no score. Refused: a gold cup block, a winding road of levels, a big score above the modes, best and coins as a line under the title, coins anywhere on it (they are shown where you earn or spend them). The best score is on the flag a shadow drags.
-- No arrows and no dots on the page with all characters. The chosen character leaves an empty place.
+- No arrows and no dots on the page with all characters. The chosen character leaves a pale picture of itself with a tick (an empty place confused him).
 - Gifts never open by themselves.
 - Numbers have a comma, never a gap.
 
-**Not checked by a person yet:** all of 4.5 on a real phone: is the vibration strong enough now or too strong, do gems come often enough, is Big fun;: is the start exciting and not too hard, is "Double!" clear, Bubbles, Hole, the sounds. Too hard: lower the second `heat` number in `MODES`, or the 0.16 in `heat`.
+**Not checked by a person yet:** all of 4.6 on a real phone: is it smooth now, are five seconds for "Continue?" right, are the places fun; is the vibration strong enough now or too strong, do gems come often enough, is Big fun;: is the start exciting and not too hard, is "Double!" clear, Bubbles, Hole, the sounds. Too hard: lower the second `heat` number in `MODES`, or the 0.16 in `heat`.
 
 The debug app opens all characters and boosts and gives 99 999 coins and 5 gems, the places are closed since 4.5 (`Native.all`), because he asked for it on his phone. A release build does not.
 
@@ -106,7 +111,7 @@ The debug app opens all characters and boosts and gives 99 999 coins and 5 gems,
 - Installing: see `docs/WORKFLOW.md`. The PC builds when `tools/install.flag` appears. "No connected devices" means Wireless debugging is off on his phone; then send him `app/build/outputs/apk/debug/app-debug.apk`. Never tell him to uninstall: that erases his scores.
 
 ## What could come next
-1. Fix what he feels in 4.5.
+1. Fix what he feels in 4.6.
 2. The first way to earn money: watch to continue (see the end of `docs/GAME_DESIGN.md`).
 3. A Play Store release: own signing key, store pictures, privacy text (`docs/WORKFLOW.md`). Search properly whether the logo is free.
 4. World top scores need a server, so ask first.

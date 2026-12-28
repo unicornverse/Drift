@@ -118,6 +118,16 @@ One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (tota
 - `mini(..., { size })`: give the final size while something grows in, or every frame paints a new picture.
 - Blurred shades are painted small (`jelly`). `sprite` lets go only of pictures not seen for a second (`tidy`).
 
+## Speed (4.5, this is right where older lines disagree)
+- **sound.js:** the instruments are drawn in a worker (`hire()`), which runs the same function `Sound_(self)`. Before, it took up to 6 ms of every frame on the pages for the first 10 seconds or more. If a phone has no worker, `fire()` goes back to small slices in `tick`. Nothing at the top of `Sound_` may use names from outside it, because the worker does not have them.
+- **main.js `pace_`:** frames that painted a new picture (`SPR.made`) are not counted, otherwise the painting ahead at home alone made the picture unsharp for good. After 20 good seconds the full sharpness comes back at the next change of page, at most twice.
+- **universes.js `idle`:** first your character in the colour with which the next run begins, then boosts, coins and digits. In a run `warm` paints only every third frame.
+- **things.js:** `soft()` paints a shade on a small canvas. Never use `shadowBlur` on a large one: one gift took half a second (at a quarter of a computer's speed).
+- **core.js:** `keep()` writes once after everything that runs now. `buzz` does not send the same word twice within 40 ms.
+- **The finger:** `touchstart` is refused (`preventDefault`), so that the browser does not keep back the start of a movement. The events are ours alone.
+- Not used on purpose: `desynchronized` (the picture could tear, because every frame is painted anew), hardware layers for the WebView.
+- **perf.py** measures an old and a new build against each other.
+
 ## Places as moods (this is right where older lines disagree)
 - **game.js:** `WORLD[place] = { toy, figs, event, hot }`. Waves of the kind `place`. `peril(o)` sends the danger of the place, `o` overrides any field (a bolt is asked for where it will strike). Kinds: `whirl`, `bolt`, `crack` (`open`: the y at which it opens by itself, `split`: the chasm), `planet` (`ring` coins, `moon`, `belt`, `hold`: circles the king), `tide` (`gaps`, `gw`, `crest(q, x)`), `comet`. `eat(d, q)`: a shadow dies in it. `fountain(x, y, n)`. `g.hush`: seconds without loose shadows. `g.dark`, `g.flash` 0..1. Coins can have `orb` (circle a planet), `hop` (thrown), `life`. Darts can have `bend` (a constant curve), `slung`.
 - **Events:** `event{event: 'tide'|'dark'|'split'|'comet'}`, `spout{x,y,n}`, `burst{x,y,a,L}`, `kingTrick`, `drown` has `mine`.

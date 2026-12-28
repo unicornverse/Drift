@@ -29,6 +29,17 @@ The owner asked for enemies that really chase. All are one family of black shado
 - **Big** (`toss`, shots with `how: 'bowl'`): you are a giant and grow with each hit. Pins come in triangles of six. What you hit flies off and takes up to three others with it. At the end you land heavily and clear the ground round you. Nobody eats any more; in Scare every second catch gives a coin. The eating pictures are still in pals.js, unused.
 - The test app has its places closed since 4.5 and starts with 5 gems.
 
+## Places, drawn and played anew (after 4.5, right where older lines disagree)
+The owner: "don't show too big planet, I want it to fit properly, show it like good".
+- **The page:** each world is whole, with air round it (its ball is 0.3 of the width at most), your character stands on it. The next ones wait small at the sides. Below: name, what it does, one calm line (coins, gems, best), the six treasures, one button. Tried and dropped: the name on top, and all five worlds on an arc (two things to look at).
+- **The worlds** (`PAINT`, `world` in screens.js): Field a path, a house, trees, clouds. Sea an island and a turning whirlpool. Storm clouds and a yellow bolt. Lava a broken crust and a volcano. Space a ring, crystals, a moon. Always in full colour; closed ones only carry a lock on the lower edge. No black in them.
+- **Opening one:** it trembles, the lock springs open and falls, light runs round, your character jumps.
+- **The first seconds:** a run begins in the colour of its little world, and the first words are the name of the place and what it does (`arrive` in universes.js, `startWave` in game.js).
+- **Lava:** closed cracks glow. One you woke yourself throws out four coins, even if nobody was near, and burns shadows within 74 (was 58). What you, a hunter or the king tore open closes again after 1.5 to 2.6 s. The king's cracks warn 1.4 s.
+- **Space:** planets are smaller (22 to 29), one broken circle shows the pull, the pale world far away is small and whole. The comet has a long tail, drops more coins, and dots show where it goes (`cometAt`).
+- **Sea:** a row of coins that comes with the great wave leads through an opening, never into it. **Storm:** the flash stands at full light longer, with a yellow edge.
+- `hot`: Lava 0 (was 0.1), Space 0.6 (was 0.85). Field is unchanged.
+
 ## Chapters, the start, the hot streak (4.4, right where older lines disagree)
 The owner: "level" is boring, and a run should not always begin slow and easy, but be a mixture.
 - **Chapters:** what was a level has a name (Arrows, Hunters, Boom, Jumpers, The pack, The deep, Both sides, Crossfire, later the twists) and the word level is never shown. `lvl` in the code is its number. The order is mixed in each run (`shuffle_`): first one of the four that explain themselves, one of the wilder four among the first four. In every fourth chapter the third wave is the king. The first three runs of a player keep the written order.

@@ -4,7 +4,8 @@
    So: instruments are drawn once (in slices, on the home screen) and every pitch is baked ready into its own buffer, a chord of the pad is one buffer, the room is a ring of four short delays, there is one filter,
    and loudness is planned (crowded moments play each effect softer) instead of squeezed by a compressor. At most CAP voices sound at once.
    Music is written AHEAD seconds before it is heard, so a stalled frame is never heard. When the scene, the boost, the breath or the level changes, the notes not yet heard are taken back (rewind) and written again. */
-const Snd = (() => {
+/* The instruments are drawn on a thread of their own (a worker), so the picture never waits for them. The worker runs this same function (far: it is the worker). If a phone has no workers, the same work is done here in small slices, as before. */
+const Sound_ = far => {
   const RATE = 32000, SR = 48000, STEP = 60 / 116 / 4, AHEAD = 0.46, CAP = 18, W = 6.283185307;
   const sm = (x, a, b) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, hz = m => 440 * Math.pow(2, (m - 69) / 12), hold = (x, a, b) => Math.min(b, Math.max(a, x));
   let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }, chance = p => rnd() < p, any = a => a[Math.floor(rnd() * a.length)];
@@ -104,7 +105,7 @@ const Snd = (() => {
   for (const k in CH) DEF['pad' + k] = [2, 0, c => { const A = []; CH[k][1].forEach((m, j) => (c ? [-1.5, 0.5, 2] : [-2, -0.5, 1.5]).forEach((d, q) => A.push([[0.1, 0.43, 0.77][q] + c * 0.21 + j * 0.29, Math.round((hz(m) + d) * 2) / 2, 1 - j * 0.1]))); return t => { let s = 0; for (let j = 0; j < A.length; j++) s += A[j][2] * PADT(A[j][0] + A[j][1] * t); return s; }; }, { ch: 2, loop: 1, rate: 22050 }]; // a whole chord, wide, in one buffer
   const SETS = { keys: ['keys1', 'keys2', 'keys3'], mal: ['mal1', 'mal2'], bell: ['bell1', 'bell2'] };
   const bank = {}, baked = new Map(), wish = [];
-  let job = null, stock = false;
+  let job = null, stock = false, hand = null, handT = 0, tickT = 0; // hand: the worker, handT: seconds of play since it last gave something
   function* draw(name) {
     const d = DEF[name], o = d[3] || {}, r = o.rate || RATE, n = Math.floor(d[0] * r), out = [];
     for (let c = 0; c < (o.ch || 1); c++) { const f = d[2](c), q = new Float32Array(n); for (let i = 0; i < n; i++) { q[i] = f(i / r, i); if ((i & 511) === 511) yield; }
@@ -112,6 +113,7 @@ const Snd = (() => {
       if (!o.loop) { const end = Math.min(n >> 1, Math.floor(r * 0.07)); for (let i = n - end; i < n; i++) q[i] *= sm((n - 1 - i) / end, 0, 1); }
       out.push(q); }
     let top = 0; for (const q of out) for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(q[i])); for (const q of out) for (let i = 0; i < n; i++) q[i] /= top;
+    if (far) { bank[name] = { data: o.loop ? null : out[0], loop: !!o.loop }; const own = out.map(q => o.loop ? q : q.slice()); far.postMessage({ name, out: own, r }, own.map(q => q.buffer)); return; }
     bank[name] = { buf: buffer(out, r), base: d[1], data: o.loop ? null : out[0], loop: !!o.loop, len: n / r };
   }
   function buffer(data, rate) { const b = new AudioBuffer({ length: data[0].length, numberOfChannels: data.length, sampleRate: rate }); data.forEach((q, c) => b.copyToChannel(q, c)); return b; }
@@ -119,10 +121,11 @@ const Snd = (() => {
   function* bake(key, name, half) {
     const a = bank[name].data, k = Math.pow(2, half / 24) * RATE / SR, n = Math.floor((a.length - 3) / k), q = new Float32Array(n);
     for (let i = 0; i < n; i++) { const x = i * k, j = x | 0, f = x - j, y0 = j ? a[j - 1] : 0, y1 = a[j], y2 = a[j + 1], y3 = a[j + 2], c1 = 0.5 * (y2 - y0), c2 = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3, c3 = 0.5 * (y3 - y0) + 1.5 * (y1 - y2); q[i] = ((c3 * f + c2) * f + c1) * f + y1; if ((i & 4095) === 4095) yield; }
+    if (far) { baked.set(key, 1); far.postMessage({ key, q }, [q.buffer]); return; }
     baked.set(key, { buf: buffer([q], SR), len: n / SR });
   }
   const pick = (set, midi) => { let b = set[0]; for (const n of set) if (Math.abs(DEF[n][1] - midi) < Math.abs(DEF[b][1] - midi)) b = n; return b; };
-  const ask = (key, name, half) => { if (!baked.has(key) && !bank[name].loop && baked.size < 340) { baked.set(key, null); wish.push([key, name, half]); } };
+  const ask = (key, name, half) => { if (!baked.has(key) && !bank[name].loop && baked.size < 340) { baked.set(key, null); if (hand) hand.postMessage([key, name, half]); else wish.push([key, name, half]); } };
   const ORDER = ['tick', 'keys2', 'keys1', 'mal1', 'bell1', 'padG', 'padA', 'bass', 'whoosh', 'keys3', 'kick', 'hat', 'clap', 'shake', 'flick', 'splat', 'slam', 'blub', 'snip', 'pass', 'mal2', 'bell2', 'peep', 'crouch', 'dash', 'sigh', 'heart', 'boom', 'tom', 'zap', 'ice', 'gulp', 'swell', 'open', 'slice', 'crack', 'blast', 'thud', 'fat', 'bubble', 'gush', 'plop', 'maw', 'held', 'warm', ...Object.keys(CH).slice(2).map(k => 'pad' + k), 'knock', 'clang', 'goo', 'hiss', 'ha', 'drip', 'glass', 'growl', 'sob', 'shiver', 'nom', 'crunch', 'slurp', 'burp'];
   /* Every pitch the piece can use, asked for once all instruments are drawn. */
   function fill() { stock = true; const scale = m => [2, 4, 6, 7, 9, 11, 1].includes(m % 12), one = (n, m) => { const b = SETS[n] ? pick(SETS[n], m) : n; ask(b + '|' + (m - DEF[b][1]) * 2, b, (m - DEF[b][1]) * 2); };
@@ -132,6 +135,23 @@ const Snd = (() => {
     for (const m of [50, 57, 62, 66, 69, 71, 74, 76, 78, 81, 83]) one('warm', m); one('bell', 98); }
   /* Draws and bakes for about so many milliseconds. False when all is ready. */
   function work(ms) { const end = performance.now() + ms; do { if (!job) { const n = stock ? 0 : ORDER.find(n => !bank[n]); if (n) job = draw(n); else { if (!stock) fill(); const w = wish.shift(); if (!w) return false; job = bake(...w); } } if (job.next().done) job = null; } while (performance.now() < end); return true; }
+
+  /* The worker: one piece of work after the other, with a breath between them in which it hears what is wanted first. */
+  if (far) {
+    far.onmessage = e => { const w = e.data; if (baked.get(w[0])) return; const i = wish.findIndex(q => q[0] === w[0]); if (i >= 0) wish.splice(i, 1); baked.set(w[0], null); wish.unshift(w); if (sleeps) turn(); };
+    let sleeps = false; const turn = () => { sleeps = false; if (work(12)) setTimeout(turn, 0); else sleeps = true; }; turn(); return null;
+  }
+  /** Asks the worker for everything. What it gives is only copied into sound buffers here. */
+  function hire() {
+    hand = false; try {
+      const u = URL.createObjectURL(new Blob(['"use strict";(' + Sound_ + ')(self)'], { type: 'text/javascript' })), h = new Worker(u); hand = h; handT = 0; tickT = performance.now() / 1000;
+      h.onmessage = e => { if (hand !== h) return; const d = e.data; handT = 0; if (d.key) baked.set(d.key, { buf: buffer([d.q], SR), len: d.q.length / SR }); else { const D = DEF[d.name], o = D[3] || {}; bank[d.name] = { buf: buffer(d.out, d.r), base: D[1], data: null, loop: !!o.loop, len: d.out[0].length / d.r }; } };
+      h.onerror = () => { if (hand === h) fire(); }; setTimeout(() => URL.revokeObjectURL(u), 9000);
+    } catch (e) { fire(); }
+  }
+  /** Without the worker: everything that has no drawing here is drawn again, in slices. */
+  function fire() { if (hand) { try { hand.terminate(); } catch (e) {} } hand = false; for (const k in bank) if (!bank[k].data && !bank[k].loop) delete bank[k]; for (const [k, v] of [...baked]) if (!v) baked.delete(k); wish.length = 0; job = null; stock = false; }
+  const some = () => ORDER.some(n => !bank[n]);
 
   // ---------- the desk ----------
   let ac = null, off = false, test = false, B = null, last = new Map(), live = [], made = 0, peakLive = 0, gain = 1, rank = 1, lite = 0;
@@ -570,18 +590,18 @@ const Snd = (() => {
     beatIn(min) { if (!ac || !next || ac.state !== 'running') return min + 0.1; let d = next - ac.currentTime + (4 - i % 4) % 4 * STEP; while (d - STEP * 4 >= min) d -= STEP * 4; while (d < min) d += STEP * 4; return d; },
     get ac() { return ac; }, get now() { return ac ? ac.currentTime : 0; },
     /** What it costs, for tests. */
-    get info() { const t = ac ? ac.currentTime : 0; return { live: live.filter(v => v.t <= t && v.end > t && !v.gone).length, peakLive, made, ready: Object.keys(bank).length, of: ORDER.length, baked: baked.size - wish.length, wish: wish.length, lite, e, i, pos, thin, mood, lv, boss, dg, chord: Object.keys(CH).find(k => CH[k] === cur) }; },
+    get info() { const t = ac ? ac.currentTime : 0; return { live: live.filter(v => v.t <= t && v.end > t && !v.gone).length, peakLive, made, ready: Object.keys(bank).length, of: ORDER.length, baked: hand ? [...baked.values()].filter(v => v).length : baked.size - wish.length, wish: hand ? [...baked.values()].filter(v => !v).length : wish.length, far: !!hand, lite, e, i, pos, thin, mood, lv, boss, dg, chord: Object.keys(CH).find(k => CH[k] === cur) }; },
     /** Call from a touch. A test may hand in its own (offline) context. */
     start(ctx) {
       off = false; if (ac) { wake(); to(B.all.gain, 1, 0.03); return; }
       const A = window.AudioContext || window.webkitAudioContext; if (!ctx && !A) return;
       // 'interactive' gives a phone a buffer of a few milliseconds, and one late moment is a crackle. 45 ms forgives that and still feels at once
       try { ac = ctx || new A({ latencyHint: 0.045, sampleRate: SR }); } catch (x) { try { ac = new A(); } catch (y) { ac = null; return; } }
-      test = !!ctx; desk(); if (test) while (work(50)); else { seed = (Math.random() * 4294967296) >>> 0; wake(); } },
+      test = !!ctx; desk(); if (test) { if (hand !== false) fire(); while (work(50)); } else { seed = (Math.random() * 4294967296) >>> 0; wake(); } },
     suspend() { if (!ac || off) return; off = true; to(B.all.gain, 0, 0.012); setTimeout(() => { if (off) ac.suspend().catch(() => {}); }, 70); },
     resume() { if (ac) this.start(); },
     tick(s) {
-      if (s) st = s; if (st.scene === 'menu' || st.scene === 'over') playT = 0, begun = again; const kb = typeof st.boss === 'number' ? hold(st.boss, 0, 1) : -1; if (kb <= 0) kingOver = false; if (kb < 0 && st.scene === 'play') kingOn = false; boss = st.scene !== 'play' && st.scene !== 'pause' ? -1 : kb >= 0 && (kingOn || kb > 0 && !kingOver) ? kb : -1; work(st.scene !== 'play' ? 6 : 1.5); if (!ac || off) return; health(); if (ac.state !== 'running' && !test) return;
+      if (s) st = s; if (st.scene === 'menu' || st.scene === 'over') playT = 0, begun = again; const kb = typeof st.boss === 'number' ? hold(st.boss, 0, 1) : -1; if (kb <= 0) kingOver = false; if (kb < 0 && st.scene === 'play') kingOn = false; boss = st.scene !== 'play' && st.scene !== 'pause' ? -1 : kb >= 0 && (kingOn || kb > 0 && !kingOver) ? kb : -1; if (hand === null) hire(); if (!hand) work(st.scene !== 'play' ? 3 : 1.2); else if (handT < 6) { handT += Math.min(0.05, performance.now() / 1000 - tickT); if (handT >= 6 && some()) fire(); } /* it never answered */ tickT = performance.now() / 1000; if (!ac || off) return; health(); if (ac.state !== 'running' && !test) return;
       const now = ac.currentTime, dt = Math.min(0.5, Math.max(0, now - lastT)); lastT = now;
       if (st.scene === 'play') playT += dt; const goal = st.level === undefined ? Math.min(9, Math.max(1, st.mult || 1)) - 1 + 2 * Math.min(1, Math.max(0, st.heat || 0)) : HEAT[hold((st.level | 0) - 1, 0, 8)] + 0.5 * hold(+st.prog || 0, 0, 1); e += (goal - e) * (1 - Math.exp(-dt / 0.7)); const d = hold(+st.danger || 0, 0, 1); dg += (d - dg) * (1 - Math.exp(-dt / (d > dg ? 0.25 : 0.9))); const h = st.scene === 'play' ? hold(+st.hot || 0, 0, 1) : st.scene === 'pause' ? hd : 0; hd += (h - hd) * (1 - Math.exp(-dt / (h > hd ? 0.2 : 0.6)));
       if (!next) next = now + 0.06; else if (next < now) { const miss = Math.ceil((now + 0.02 - next) / STEP), a = i + miss; next += miss * STEP; if (a >= 16) { fresh = true; pos += ((a >> 4) - 1) * (half() ? 0.5 : 1); } i = a % 16; if (i && a >= 16) { faders(); bar(next); } } // very late: stay on the grid, drop what was missed
@@ -595,4 +615,5 @@ const Snd = (() => {
       let n = 0; for (const v of live) if (!v.music && v.t <= t && v.end > t) n++; const c = chordAt(t + 0.03); rank = RANK[name] === undefined ? 1 : RANK[name]; gain = (LEVEL[name] || 1) * (rank > 2 ? 1 : 1 / Math.sqrt(1 + n / 7)); FX[name](arg, t, (n, from = 67) => ladder(c, n, from)); gain = 1; rank = 1; },
   };
   return me;
-})();
+};
+const Snd = Sound_();
