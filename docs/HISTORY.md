@@ -48,3 +48,6 @@ Worth knowing, so they do not come back:
 - An error in one frame stopped the whole loop. The next frame is now asked for first.
 
 | 4.6.1 (28 Dec) | "Places look a little fake, childish, design properly." Three looks shown (painted, cut, clean). He chose A, painted: soft light, air rim, islands, forests, lava plates, storm bands, craters and ring. |
+| 4.6.2 boosts (28 Dec) | His handwritten notes on the boosts: Rush "change icon"; Big "name Giant, a body figure like Hulk as an icon"; Swing "Yo-yo, more stretchy"; Hole "icon, more like suction"; Crowd "looks good but can be changeable"; Beam "inspiration from Kamehameha: two hands come out, gather energy, shoot, zoom out". Bubbles, Scare, Bombs, Wind "good". Done: new icons, Giant and Yo-yo names, stretchy yo-yo, sucking hole, Crowd as your team, Beam charge with hands. Waiting for his opinion | |
+
+| 4.7 (28 Dec) | Saw the boosts (from his notebook), the stronger Max powers (after research: "max looks ridiculous, make it best, learn from Japanese and Chinese games"), the new forms and the life. Said "continue building". All four went in: new forms are the default (window.__forms = old shows the old ones), characters alive, Max powers in three beats, Giant, Yo-yo, Hole, Crowd as your team, Beam with hands. |

@@ -1,6 +1,6 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 4.6.1, 27 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 4.7.0, 28 December 2026). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
@@ -8,7 +8,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 1. You are a dot made of something. You always race forward. Drag anywhere: the dot moves one to one with your finger. Black kills you in one hit.
 2. A run is a row of chapters with names (never called levels on the screen), in a new order each time: three waves of black shadows that hunt you, then a real rest with coins. Each chapter has one danger of its own and one small goal; every fourth ends with the king. The score stands at the top, one line. Trick two into each other and they crash: coins, points, and your ring fills.
 3. A ring round you fills by itself. Full: double tap and your power breaks loose. Sixteen characters, each with its own.
-4. In the breath two boosts appear. Take one of twelve, for 4 to 9 seconds: Rush, Bubbles, Big, Scare, Bolt, Decoy, Swing, Bombs, Hole, Wind, Crowd, Beam. (The code still calls them orbs.)
+4. In the breath two boosts appear. Take one of twelve, for 4 to 9 seconds: Rush, Bubbles, Giant, Scare, Bolt, Decoy, Yo-yo, Bombs, Hole, Wind, Crowd, Beam. (The code still calls them orbs, and Giant and Yo-yo are still `big` and `swing` there, so old saves stay right.)
 5. Coins buy characters and make them stronger, like a car: Power, Lasts, Ready, five steps each. Now and then a magnet or a shield. Gifts and hidden treasures are found on the way; six treasures or some gems open a place (Sea, Storm, Lava, Space), each with one danger of its own and more coins. Then "one more go".
 
 ## Working with the owner
@@ -73,7 +73,7 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
-## Start here (27 December 2026, version 4.6.1)
+## Start here (28 December 2026, version 4.7.0)
 The owner changed to another Claude account. You continue from this point.
 
 **What is new since 4.1**
@@ -86,6 +86,8 @@ The owner changed to another Claude account. You continue from this point.
 
 **What is new in 4.4** (he asked for each of these, see the last row of `docs/HISTORY.md`)
 - Mixed chapters with names, a faster start, hot streak, Bubbles, a real Hole, gifts one by one, the grid of three with the empty place, a new start screen, places as little worlds.
+
+**What is new in 4.7** (he chose it on 28 December): characters are alive (stretch with the drag, faces react to crashes, coins and near misses, materials move); new four forms after a research brief (/docs: no costumes, one piece grown from its own material, only Gold keeps a crown; `NEWF` in pals.js, `window.__forms='old'` shows the old ones); Max powers in three beats (gather 0.15 s, hit in its own colour, one shape of its own); boosts from his notebook: Giant (was Big), Yo-yo (was Swing), new Rush icon, Hole that sucks, Crowd is your team, Beam with two hands and a charge. Weak spots he may mention: Iron's Max, Steam's and Mercury's Max power.
 
 **What is new in 4.6** (28 December, night). His words: the empty place of the chosen one confuses, show something with a shadow; planets on the places page are too big; the boosts page more useful; the gift is not proper at the end; ask "continue" in the middle with a timer like other games; as smooth as possible; livelier characters; better places.
 - The chosen one leaves a pale picture with shadow and tick (`hollow`). `facts()` on the boosts page. Worlds drawn whole and new. Characters with springs, moments, growing (`Pal.fx`, `now`, `poke`).

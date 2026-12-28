@@ -6,11 +6,11 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const ORBS = {
   rush: { name: 'Rush', say: 'Smash through everything', d: 4.5, need: 0, safe: 1 },
   freeze: { name: 'Bubbles', say: 'Pop them all', d: 6.5, need: 0, safe: 1 },
-  big: { name: 'Big', say: 'Knock them all over', d: 6.5, need: 0, safe: 1 },
+  big: { name: 'Giant', say: 'Knock them all over', d: 6.5, need: 0, safe: 1 },
   scare: { name: 'Scare', say: 'They run. Catch them', d: 6.5, need: 8, safe: 1 },
   bolt: { name: 'Bolt', say: 'Lightning strikes for you', d: 8, need: 20 },
   decoy: { name: 'Decoy', say: 'They chase your double', d: 8, need: 35 },
-  swing: { name: 'Swing', say: 'Swing the ball, smash them', d: 8, need: 50 },
+  swing: { name: 'Yo-yo', say: 'Whip it, smash them', d: 8, need: 50 },
   bombs: { name: 'Bombs', say: 'You drop them behind you', d: 8, need: 70 },
   hole: { name: 'Hole', say: 'It swallows them all', d: 6, need: 95 },
   wind: { name: 'Wind', say: 'Move fast, blow them away', d: 8, need: 125 },
@@ -210,12 +210,13 @@ const PLACES = {
 const FSETS = { road: 'On the way', boost: 'Inside a boost', shadow: 'From the shadows', brave: 'For the brave' };
 const FINDS = [
   ['acorn', 'Acorn', 'road', 'Lies in the rest after level 1'], ['shell', 'Shell', 'road', 'Lies in the rest after level 1'], ['feather', 'Feather', 'road', 'Lies in the rest after level 1'], ['key', 'Key', 'road', 'Lies in the rest after level 2'], ['bell', 'Bell', 'road', 'Lies in the rest after level 2'], ['kite', 'Kite', 'road', 'Lies in the rest after level 3'],
-  ['wheel', 'Wheel', 'boost', 'Rolls past in Rush'], ['crystal', 'Crystal', 'boost', 'Comes in Freeze'], ['cookie', 'Cookie', 'boost', 'Something to eat in Big'], ['mask', 'Mask', 'boost', 'Dropped in Scare'], ['bulb', 'Light bulb', 'boost', 'Glows in Bolt'], ['mirror', 'Mirror', 'boost', 'Shows two of you in Decoy'],
+  ['wheel', 'Wheel', 'boost', 'Rolls past in Rush'], ['crystal', 'Crystal', 'boost', 'Comes in Bubbles'], ['cookie', 'Cookie', 'boost', 'Found in Giant'], ['mask', 'Mask', 'boost', 'Dropped in Scare'], ['bulb', 'Light bulb', 'boost', 'Glows in Bolt'], ['mirror', 'Mirror', 'boost', 'Shows two of you in Decoy'],
   ['tooth', 'Tooth', 'shadow', 'Three crashes in a row'], ['hook', 'Hook', 'shadow', 'Make a jumper crash'], ['bone', 'Fish bone', 'shadow', 'Break a whole pack'], ['pearl', 'Pearl', 'shadow', 'Survive the great shadow'], ['chain', 'Chain', 'shadow', 'Go through eight gates in a run'], ['crown', 'Crown', 'shadow', 'Beat the king'],
   ['clover', 'Clover', 'brave', 'Six close calls in one level'], ['hourglass', 'Hourglass', 'brave', 'A level without a boost'], ['candle', 'Candle', 'brave', 'A level without your power'], ['compass', 'Compass', 'brave', 'Finish level 3'], ['dice', 'Dice', 'brave', 'Finish level 1 on Hard'], ['moon', 'Moon', 'brave', 'Finish level 4'],
 ].map(([id, name, set, hint]) => ({ id, name, set, hint }));
 /* From which level's rest each of the six on the way can lie there. */
 const ROAD = [1, 1, 1, 2, 2, 3];
+const BEAMC = 0.85; /* Beam: seconds the light gathers between the hands before it fires */
 const KEYS = Object.keys(ORBS), FAMS = []; // FAMS: empty, the families are gone
 /* heat: where it starts, what each level adds, what each wave inside a level adds. A level starts softer than the last one ended. 0 is gentle, 1 is lively, 3 is fierce. gap: added to wall gaps. warn: added to blast warnings. solo: up to this level only one kind comes at a time. */
 const MODES = {
@@ -230,7 +231,7 @@ class Drift {
     this.place = PLACES[place] ? place : 'field';
     Object.assign(this, { W, H, mode, pool, first, teach, p: { x: W / 2, y: H * 0.65 }, r: 9, t: 0, score: 0, darts: [], walls: [], booms: [], stars: [], orbs: [], twin: null, on: {}, full: {}, shield: 0, grace: 0, near: 0, taken: 0, used: {}, over: false, by: null, ev: [] });
     this.M = MODES[mode] || MODES.medium; this.size = clamp(Math.pow(W * H / (412 * 892), 0.25), 0.8, 1.06); // small screens get slower, fewer darts
-    this.wave = { n: 0, i: 0, kind: 'calm', t: 0, breath: true, T: teach ? 0.4 : 1.1 }; this.lvl = 1; this.plan = []; this.cues = []; this.formT = 0; this.bags = {}; this.twist = null; this.perils = []; this.perT = 1.5; this.hush = 0; this.darkT = 0; this.dark = 0; this.flash = 0; this.trickT = 3; this.ball = null; this.beamT = 0; this.rich = 0; // n: waves so far. i: which of the three of this level. T: how long this wave, breath or rest lasts. A run starts with a few calm seconds
+    this.wave = { n: 0, i: 0, kind: 'calm', t: 0, breath: true, T: teach ? 0.4 : 1.1 }; this.lvl = 1; this.plan = []; this.cues = []; this.formT = 0; this.bags = {}; this.twist = null; this.perils = []; this.perT = 1.5; this.hush = 0; this.darkT = 0; this.dark = 0; this.flash = 0; this.trickT = 3; this.ball = null; this.beamT = 0; this.beamC = 0; this.rich = 0; // n: waves so far. i: which of the three of this level. T: how long this wave, breath or rest lasts. A run starts with a few calm seconds
     this.seen = []; this.past = []; this.kinds = []; this.next = {}; this.ate = 0; this.eatT = 0; this.cracks = []; this.feedT = 0; this.offerT = 0; this.giftT = 0; this.quiet = 0; this.icy = 0; this.starT = teach ? 3 : 0.1; this.won = 0; this.last = null;
     this.huntT = this.rnd(4, 5.5); this.maw = null; this.fear = 0; this.wrecks = 0; this.wreckT = 0; this.ids = 0; this.zapT = 0; this.did = {}; this.pal = PALS[pal] ? pal : 'dot'; this.up = up; this.demo = demo; this.knows = knows; this.coins = 0; this.rowN = 0;
     /* tools: helpers lying on the field. mag: seconds the magnet still pulls. bites: eaten in Big. maw: the great shadow behind you. fear: 0..1, how close the hunters are. */
@@ -280,7 +281,12 @@ class Drift {
   get grown() { return formOf(this.up); }
   /* The double tap. Returns true if the power went off. */
   use() {
-    if (this.over || this.pw < 1 || (this.les && this.les.n < 3)) return false; const { p } = this, [big, long] = this.up, k = this.pal; this.pw = 0; this.uses++; this.lv.power++; this.mark('power');
+    if (this.over || this.pw < 1 || this.gath > 0 || (this.les && this.les.n < 3)) return false; this.pw = 0; this.uses++; this.lv.power++; this.mark('power');
+    /* A short gathering first (0.15 s): you are drawn in and nothing can hurt you, then it breaks loose (unleash). */
+    this.gath = 0.15; this.grace = Math.max(this.grace, 0.22); this.ev.push({ k: 'gather', pal: this.pal, x: this.p.x, y: this.p.y, form: this.grown }); return true;
+  }
+  unleash() {
+    const { p } = this, [big, long] = this.up, k = this.pal;
     this.act = this.actFull = { dot: 0.5 + 0.15 * long, fire: 2.6 + 0.4 * long, water: 0.9 + 0.5 * long, ice: 1.6 + 0.3 * long, stone: 0.7 + 0.3 * long, slime: 1.7 + 0.35 * long, wood: 2.4 + 0.45 * long, gilt: 2.4 + 0.4 * long, happy: 1.2 + 0.25 * long, iron: 2.6 + 0.45 * long, angry: 0.6 + 0.15 * long, steam: 2 + 0.4 * long, sad: 3.2 + 0.5 * long, scared: 1.6 + 0.3 * long, mercury: 2.8 + 0.5 * long, diamond: 2.2 + 0.4 * long }[k];
     let near = 300; for (const d of this.darts) near = Math.min(near, Math.hypot(d.x - p.x, d.y - p.y));
     const R = this.reach = { dot: 115 + 14 * big, fire: 24 + 4 * big, water: 120 + 34 * big, ice: 130 + 16 * big, stone: 165 + 24 * big, slime: 95 + 13 * big, wood: 115 + 14 * big, gilt: 105 + 14 * big, happy: 140 + 18 * big, iron: 24 + 4 * big, angry: 110 + 14 * big + 80 * clamp(1 - (near - 30) / 190, 0, 1), steam: 70 + 10 * big, sad: 20, scared: 130 + 14 * big, mercury: 24 + 4 * big, diamond: 150 + 20 * big }[k];
@@ -288,7 +294,9 @@ class Drift {
     if (k === 'dot' || k === 'stone' || k === 'angry') this.blow(p.x, p.y, R, 'pal', 6);
     if (k === 'wood') { this.grove = { x: p.x, y: p.y, R, t: 0, T: this.act }; this.blow(p.x, p.y, R - 16, 'pal', 6); }
     if (k === 'happy') this.laughT = 0; if (k === 'diamond') this.ray = -Math.PI / 2; if (k === 'mercury') this.half = { x: p.x, y: p.y }; if (k === 'scared') this.dash(R);
-    if (this.maw && this.maw.y - p.y < 330) this.push(110, 'pal'); if (k === 'water') this.nextCrest = 0; if (this.les && this.les.n === 3) this.win(); return true;
+    if (this.maw && this.maw.y - p.y < 330) this.push(110, 'pal'); if (k === 'water') this.nextCrest = 0; if (this.les && this.les.n === 3) this.win();
+    if (this.grown > 2 && k === 'scared') this.hop2 = 0.3; /* Max: a second jump */
+    if (this.grown > 2 && k === 'steam') { let b = null, m = 300; for (const d of this.darts) { const D = Math.hypot(d.x - p.x, d.y - p.y); if (!d.gone && d.in && d.kind !== 'king' && D < m) { m = D; b = d; } } if (b) { this.ev.push({ k: 'zap', x0: p.x, y0: p.y, x: b.x, y: b.y }); this.kill(b, 'pal', 7); } } /* Max: one bolt out of the cloud */
   }
   /* Scared: jumps to the safest place around. What hunts you goes to the place you left. */
   dash(R) {
@@ -298,7 +306,7 @@ class Drift {
   /* A shadow that is yours now: it flies on and breaks what it hits. */
   shot(x, y, a, r, v = 560, how = 'pal') { if (this.shots.length < 30) this.shots.push({ x, y, a, r, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, how }); }
   element(dt) {
-    const { p, darts, walls, booms } = this, k = this.pal, W = this.W; if (this.act <= 0) { if (!this.les && !this.demo) { const was = this.pw; this.pw = Math.min(1, this.pw + dt / SOON[this.up[2]]); if (was < 1 && this.pw >= 1) this.ev.push({ k: 'full', pal: k, x: p.x, y: p.y }); } }
+    const { p, darts, walls, booms } = this, k = this.pal, W = this.W; if (this.gath > 0) { this.gath -= dt; if (this.gath <= 0) { this.gath = 0; this.unleash(); } } else if (this.hop2 > 0 && (this.hop2 -= dt) <= 0 && this.act > 0) this.dash(this.reach * 0.8); if (this.gath > 0) { /* gathering */ } else if (this.act <= 0) { if (!this.les && !this.demo) { const was = this.pw; this.pw = Math.min(1, this.pw + dt / SOON[this.up[2]]); if (was < 1 && this.pw >= 1) this.ev.push({ k: 'full', pal: k, x: p.x, y: p.y }); } }
     else { this.act -= dt; if (this.act <= 0) { this.act = 0; this.grace = Math.max(this.grace, 0.5); this.calmDown(); this.ev.push({ k: 'powerEnd', pal: k, x: p.x, y: p.y }); } }
     if (this.act > 0) {
       if (k === 'fire') { const l = this.flames[this.flames.length - 1]; if (!l || this.t - l.t > 0.03) this.flames.push({ x: p.x, y: p.y, t: this.t, r: this.reach }); }
@@ -537,7 +545,7 @@ class Drift {
     if (k === 'rush' || k === 'big') { this.bites = 0; this.files = 0; this.fileT = 0; }
     if (k === 'rush') { for (const q of this.stars) q.fly = 1; this.coinT = 0; }
     if (k === 'decoy') { this.twin = { x: p.x, y: p.y, a: -Math.PI / 2, t: 0 }; this.huntT = 0.4; for (const d of this.darts) if (HUNTS[d.kind] && d.h === 'hunt') d.hT = 0; }
-    if (k === 'bolt') this.zapT = 0.35; if (k === 'swing') this.ball = this.newBall(); if (k === 'beam') this.beamT = 0; if (k === 'bombs') this.mineT = 0.15; if (k === 'wind') this.gustT = 0;
+    if (k === 'bolt') this.zapT = 0.35; if (k === 'swing') this.ball = this.newBall(); if (k === 'beam') { this.beamT = 0; this.beamC = BEAMC; this.grace = Math.max(this.grace, BEAMC + 0.3); } /* first it gathers its light, and nothing can hurt you meanwhile */ if (k === 'bombs') this.mineT = 0.15; if (k === 'wind') this.gustT = 0;
     if (k === 'hole') this.hole = { x: clamp(p.x * 0.4 + W * 0.3, 90, W - 90), y: clamp(p.y - 235, 170, H * 0.5), t: 0, r: 34, n: 0, gulp: 0 }; /* ahead of you, where they come from */
     if (k === 'crowd') this.crowdOf = Array.from({ length: 6 }, (_, i) => ({ x: p.x, y: p.y, a: i / 6 * 6.2832, i, go: 0, cd: 0.4 + i * 0.12, at: null }));
     if (k === 'scare') { this.won = 0; for (const [dx, dy] of [[70, -40], [-60, -80]]) this.dart(clamp(p.x + dx, 40, W - 40), clamp(p.y + dy, 100, H - 40), 0, 45, 7, { in: true, run: 0.7 }); }
@@ -573,7 +581,8 @@ class Drift {
     if (twin) { twin.t += dt; const q = twin.t * 1.25, cx = W / 2 + Math.cos(q) * W * 0.34, cy = H * 0.4 + Math.sin(q * 1.7) * H * 0.2; let ax = cx - twin.x, ay = cy - twin.y; const D = Math.hypot(twin.x - p.x, twin.y - p.y) || 1; if (D < 170) { ax += (twin.x - p.x) / D * (170 - D) * 4 + (D < 2 ? 100 : 0); ay += (twin.y - p.y) / D * (170 - D) * 4 - (D < 2 ? 100 : 0); } const l = Math.hypot(ax, ay) || 1, v = Math.min(330, l * 4), ox = twin.x, oy = twin.y; twin.x = clamp(twin.x + ax / l * v * dt, 16, W - 16); twin.y = clamp(twin.y + ay / l * v * dt, 70, H * 0.8); twin.a = Math.atan2(twin.y - oy, twin.x - ox); }
     this.rings = this.rings.filter(q => (q.t += dt) < 0.5); const { booms, walls } = this, go = this.vy * dt;
     if (this.ball) this.swing(dt);
-    if (on.beam > 0) { this.beamT += dt; const wide = this.beamW(), top = p.y - 6, over = (x, y, r) => y < top && y > -16 && Math.abs(x - p.x) < wide + r * 0.6; for (const d of darts) if (!d.gone && over(d.x, d.y, d.r)) this.kill(d, 'beam', 7); for (const b of booms) if (!b.gone && !b.done && over(b.x, b.y, 14)) this.kill(b, 'beam', 10); for (const w of walls) if (!w.gone && w.y < top && w.y > 30 && Math.abs(p.x - w.gap) > w.gw / 2 - wide) this.kill(w, 'beam', 5); }
+    if (on.beam > 0 && this.beamC > 0) { this.beamC -= dt; on.beam += dt; this.grace = Math.max(this.grace, this.beamC + 0.3); if (this.beamC <= 0) { this.beamC = 0; this.ev.push({ k: 'beamFire', x: p.x, y: p.y }); } } /* the time of the beam starts when it fires */
+    else if (on.beam > 0) { this.beamT += dt; const wide = this.beamW(), top = p.y - 6, over = (x, y, r) => y < top && y > -16 && Math.abs(x - p.x) < wide + r * 0.6; for (const d of darts) if (!d.gone && over(d.x, d.y, d.r)) this.kill(d, 'beam', 7); for (const b of booms) if (!b.gone && !b.done && over(b.x, b.y, 14)) this.kill(b, 'beam', 10); for (const w of walls) if (!w.gone && w.y < top && w.y > 30 && Math.abs(p.x - w.gap) > w.gw / 2 - wide) this.kill(w, 'beam', 5); }
     if (on.bombs > 0) { this.mineT -= dt; if (this.mineT <= 0 && this.mines.length < 6) { this.mineT = 0.5; this.mines.push({ x: p.x, y: p.y + 16, t: 0, T: 2.8 }); } }
     if (this.mines.length) { for (const m of this.mines) { m.t += dt; m.y += go * 0.35; if (m.t > 0.35 && (m.t > m.T || darts.some(d => !d.gone && Math.hypot(d.x - m.x, d.y - m.y) < d.r + 40) || walls.some(w => !w.gone && Math.abs(w.y - m.y) < 18))) { m.gone = 1; this.ev.push({ k: 'mine', x: m.x, y: m.y, R: 88 }); this.blow(m.x, m.y, 88, 'bombs', 8); } } this.mines = this.mines.filter(m => !m.gone); }
     if (this.hole) { const h = this.hole; h.t += dt; h.gulp = Math.max(0, h.gulp - dt * 3.2); h.r += (34 + Math.min(16, h.n * 1.2) - h.r) * Math.min(1, dt * 6);
@@ -589,15 +598,15 @@ class Drift {
       const q = c.i / 6 * 6.2832 + this.t * 1.3, tx = c.at ? c.at.x : p.x + Math.cos(q) * 42, ty = c.at ? c.at.y : p.y + Math.sin(q) * 42, x = tx - c.x, y = ty - c.y, D = Math.hypot(x, y) || 1, v = c.at ? 560 : Math.min(900, D * 9); c.a = Math.atan2(y, x); c.x += x / D * Math.min(D, v * dt); c.y += y / D * Math.min(D, v * dt); if (c.at && D < (c.at.r || 14) + 10) { this.kill(c.at, 'crowd', 8); c.at = null; c.go = 0; c.cd = 0.5; } }
     if (on.crowd > 0) for (const w of walls) if (!w.gone && Math.abs(w.y - p.y) < 54) this.kill(w, 'crowd', 6);
   }
-  /* Beam: half its width. It opens in a fifth of a second and closes at the end. */
-  beamW() { return 31 * clamp(this.beamT * 5, 0, 1) * clamp((this.on.beam || 0) * 4, 0, 1); }
+  /* Beam: half its width. After the charge it bursts out wide, settles in a third of a second and closes at the end. */
+  beamW() { return this.beamC > 0 ? 0 : 31 * clamp(this.beamT * 6, 0, 1) * (1 + 0.6 * clamp(1 - this.beamT * 2.6, 0, 1)) * clamp((this.on.beam || 0) * 4, 0, 1); } /* it bursts out wide, then settles */
   /* Swing: a heavy ball on an elastic. It falls behind while you race, every curve of your finger whips it out, and it keeps its speed. What it hits hard flies on and breaks others. */
   newBall() { return { x: this.p.x, y: this.p.y + 22, vx: 520 * this.one([-1, 1]), vy: 60, r: 25, t: 0, hit: 0 }; }
   swing(dt) {
     const { p, W, H, darts } = this, b = this.ball, L = 62; b.t += dt; b.hit = Math.max(0, b.hit - dt * 5); let x = b.x - p.x, y = b.y - p.y, D = Math.hypot(x, y) || 1; x /= D; y /= D; b.vy += 200 * dt;
-    if (D > L) { const pull = (D - L) * 150, vr = b.vx * x + b.vy * y; b.vx -= x * (pull + vr * 5) * dt; b.vy -= y * (pull + vr * 5) * dt; } // the elastic only pulls
+    if (D > L) { const pull = (D - L) * (D > 150 ? 260 : 118), vr = b.vx * x + b.vy * y; b.vx -= x * (pull + vr * 5) * dt; b.vy -= y * (pull + vr * 5) * dt; } // the elastic only pulls
     const s = Math.sign(x * b.vy - y * b.vx) || 1, v = Math.hypot(b.vx, b.vy); if (v < 640) { b.vx -= y * s * 1500 * dt; b.vy += x * s * 1500 * dt; } else { const k = 1 - Math.min(1, dt * (0.25 + Math.max(0, v - 1500) * 0.01)); b.vx *= k; b.vy *= k; } // it never quite stops turning
-    b.x += b.vx * dt; b.y += b.vy * dt; x = b.x - p.x; y = b.y - p.y; D = Math.hypot(x, y) || 1; if (D > 150) { b.x = p.x + x / D * 150; b.y = p.y + y / D * 150; }
+    b.x += b.vx * dt; b.y += b.vy * dt; x = b.x - p.x; y = b.y - p.y; D = Math.hypot(x, y) || 1; if (D > 178) { b.x = p.x + x / D * 178; b.y = p.y + y / D * 178; } /* the elastic gives a long way, then pulls hard */
     if (b.x < 6 && b.vx < 0 || b.x > W - 6 && b.vx > 0) b.vx *= -0.8; if (b.y > H - 6 && b.vy > 0) b.vy *= -0.8; b.x = clamp(b.x, 6, W - 6);
     const hard = v > 560, near = (q, r) => { const u = clamp(((q.x - p.x) * x + (q.y - p.y) * y) / D, 0.3, 1); return Math.hypot(q.x - b.x, q.y - b.y) < r + b.r + 3 || Math.hypot(p.x + x * D * u - q.x, p.y + y * D * u - q.y) < r + 5; }, /* the chain hits too */ struck = q => { b.hit = 1; b.vx *= 0.96; b.vy *= 0.96; this.kill(q, 'swing', 8); };
     for (const d of darts) if (!d.gone && d.in && near(d, d.r)) { if (d.kind !== 'king' && hard) this.shot(d.x, d.y, Math.atan2(b.vy + (d.y - b.y) * 12, b.vx + (d.x - b.x) * 12), d.r, 620, 'swing'); struck(d); }
@@ -732,4 +741,4 @@ class Drift {
     else { this.over = true; this.by = by; this.ev.push({ k: 'over', x: p.x, y: p.y }); }
   }
 }
-if (typeof module !== 'undefined') module.exports = { clamp, Drift, ORBS, KEYS, FAMS, HUNTS, LEVELS, TWISTS, FORMS, OF, WORLD, PLACES, PLKEYS, GOALS, FINDS, FSETS, MODES, PALS, PKEYS, UPS, UPCOST, SOON, formOf, TOOLS, POINTS, GONE, LESSONS };
+if (typeof module !== 'undefined') module.exports = { clamp, Drift, ORBS, BEAMC, KEYS, FAMS, HUNTS, LEVELS, TWISTS, FORMS, OF, WORLD, PLACES, PLKEYS, GOALS, FINDS, FSETS, MODES, PALS, PKEYS, UPS, UPCOST, SOON, formOf, TOOLS, POINTS, GONE, LESSONS };
