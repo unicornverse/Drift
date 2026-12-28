@@ -1,0 +1,25 @@
+import sys,os,base64
+D=os.path.dirname(os.path.abspath(__file__)); K='dot,fire,water,ice,stone,slime,wood,gilt,happy,iron,angry,steam,sad,scared,mercury,diamond'.split(',')
+font=base64.b64encode(open(D+'/../web/font.woff2','rb').read()).decode()
+js=open(D+'/kit.js').read().replace('"use strict";','')+'\n'+'\n'.join(open(f'{D}/chars/{k}.js').read() for k in K)+'\n'+open(D+'/rig.js').read()
+open(sys.argv[1],'w').write('''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Drift characters</title><meta name="claude:search" content="The sixteen characters of the phone game Drift, each in four forms, alive and moving: they breathe, blink, hop and trail behind your finger. Drag one, tap it, switch its form and mood, or set off its power."><style>
+@font-face{font-family:Unb;src:url(data:font/woff2;base64,'''+font+''')}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Unb,system-ui,sans-serif;color:#fff;background:#3a1f85;-webkit-tap-highlight-color:transparent;overflow:hidden}
+body{display:flex;flex-direction:column;transition:background .45s}#hero{flex:1;min-height:0;position:relative;touch-action:none}#hero canvas{position:absolute;inset:0;width:100%;height:100%}
+h1{position:absolute;left:20px;top:calc(14px + env(safe-area-inset-top,0px));margin:0;font-size:clamp(26px,7vw,40px);z-index:1;pointer-events:none}#tip{position:absolute;left:0;right:0;bottom:6px;margin:0;text-align:center;font-size:13px;z-index:1;pointer-events:none;transition:opacity .5s}
+.row{display:flex;gap:8px;justify-content:center;padding:0 12px 10px;flex-wrap:wrap}button{font:inherit;color:inherit;border:0;background:rgba(0,0,0,.22);border-radius:99px;min-height:44px;padding:0 15px;font-size:13px;cursor:pointer}button[aria-pressed=true]{background:#fff;color:#14101f}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#all{display:flex;gap:10px;overflow-x:auto;padding:4px 16px calc(14px + env(safe-area-inset-bottom,0px));scrollbar-width:none}#all button{padding:0;width:68px;height:68px;min-width:68px;border-radius:50%;overflow:hidden}#all button[aria-pressed=true]{box-shadow:0 0 0 4px #fff}#all img{width:68px;height:68px;display:block}
+</style></head><body><div id="hero"><h1></h1><canvas></canvas><p id="tip">Drag it. Tap it.</p></div><div class="row" id="forms"></div><div class="row" id="moods"></div><div id="all"></div><script>{
+'''+js+'''
+const NAMES={gilt:'Gold'},K='''+str(K)+''',MO=['calm','happy','fierce','wide','scared'],FN=['First','Second','Third','Max'],$=s=>document.querySelector(s),cv=$('#hero canvas'),H=$('#hero'),nm=q=>NAMES[q]||q[0].toUpperCase()+q.slice(1);
+let k='fire',f=3,mood='calm',x=0,y=0,vx=0,vy=0,tx=0,ty=0,drag=null;if(!Rig.start(cv))$('#tip').textContent='This browser cannot show it';let Bg=new Rig.Being(k,f);
+const fresh=()=>{Rig.forget();const b=new Rig.Being(k,f);b.mood=mood;b.s.v=2.5;Bg=b;sync()};
+const btn=(p,t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;p.append(b);return b};
+const FB=FN.map((n,i)=>btn($('#forms'),n,()=>{f=i;fresh()})),MB=MO.map(m=>btn($('#moods'),m[0].toUpperCase()+m.slice(1),()=>{mood=Bg.mood=m;sync()}));btn($('#moods'),'Power',()=>{Bg.power=2.2;Bg.s.v+=4});
+const AB=K.map(q=>{const b=btn($('#all'),'',()=>{k=q;fresh()});b.setAttribute('aria-label',nm(q));b.style.background=ART[q].bg;const e=document.createElement('canvas');e.width=e.height=136;const c=e.getContext('2d');c.fillStyle=ART[q].bg;c.fillRect(0,0,136,136);Stage.draw(c,q,3,68,80,36,{t:1.2});Stage.cache.clear();const im=new Image();im.src=e.toDataURL();im.alt='';b.append(im);b.q=q;return b});
+const sync=()=>{$('h1').textContent=nm(k);document.body.style.background=ART[k].bg;FB.forEach((b,i)=>b.setAttribute('aria-pressed',i===f));MB.forEach((b,i)=>b.setAttribute('aria-pressed',MO[i]===mood));AB.forEach(b=>b.setAttribute('aria-pressed',b.q===k))};
+H.onpointerdown=e=>{H.setPointerCapture(e.pointerId);drag={x:e.clientX-tx,y:e.clientY-ty,a:e.clientX,b:e.clientY,t:performance.now()};$('#tip').style.opacity=0};H.onpointermove=e=>{if(drag){tx=e.clientX-drag.x;ty=e.clientY-drag.y}};H.onpointerup=H.onpointercancel=e=>{if(drag&&Math.hypot(e.clientX-drag.a,e.clientY-drag.b)<9&&performance.now()-drag.t<350)Bg.poke();drag=null};
+let last=0;const frame=n=>{const dt=Math.min(.05,Math.max(.001,(n-last)/1000));last=n;const w=H.clientWidth,h=H.clientHeight,d=Math.min(2.5,devicePixelRatio||1),W=Math.round(w*d),Q=Math.round(h*d);if(cv.width!==W||cv.height!==Q){cv.width=W;cv.height=Q;Rig.forget()}
+const r=Math.min(w/3.3,h/4.3),ox=x,oy=y;if(drag){x+=(tx-x)*(1-Math.exp(-dt*30));y+=(ty-y)*(1-Math.exp(-dt*30));vx=(x-ox)/dt;vy=(y-oy)/dt}else{vx+=(-x*70-vx*12)*dt;vy+=(-y*70-vy*12)*dt;x+=vx*dt;y+=vy*dt;tx=x;ty=y}
+Bg.idle=!drag&&Math.hypot(vx,vy)<20;Bg.step(dt,vx/r,vy/r);Rig.clear();Bg.draw(w/2+x,h*.62+y,r,d);requestAnimationFrame(frame)};
+sync();Bg.warm(Math.min(H.clientWidth/3.3,H.clientHeight/4.3),Math.min(2.5,devicePixelRatio||1));requestAnimationFrame(frame)}</script></body></html>''')

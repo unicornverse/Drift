@@ -1,6 +1,6 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 4.7.0, 28 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 4.8.0, 29 December 2026). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
@@ -73,8 +73,10 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
-## Start here (28 December 2026, version 4.7.0)
+## Start here (29 December 2026, version 4.8.0)
 The owner changed to another Claude account. You continue from this point.
+
+**What is new in 4.8** (29 December, he chose it from a sheet of all 16 Max forms): new painted art for all 16 characters in 4 forms, made with one agent each (`web/art/chars/*.js`, the brief is `web/art/BRIEF.md`, the kit `web/art/kit.js`). It moves on the graphics chip (`web/art/rig.js`): every layer is painted once into a texture and drawn as a soft mesh that bends, trails behind the finger, squashes and stretches on springs, blinks and fades between faces. `web/art/adapter.js` takes over `Pal.draw` for every screen; without WebGL the old drawing stays. Refused on the way: code-drawn shader characters (`web/live`, "still not good"). Not checked on a phone yet: speed, the size in a run, and whether the power and blow still read well.
 
 **What is new since 4.1**
 - Start screen, characters grid, page of one character (arrows and swipe only there), places page.

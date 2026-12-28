@@ -165,3 +165,9 @@ One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (tota
 - The line at the start of a chapter (`gateS`) fades at both ends.
 - **main.js:** the shake of a power is about 2.5 points (a slam 4.5), Max a little more.
 - **perf.py:** `pw-<character>`: two powers at Max in a busy run.
+
+## Characters drawn anew (4.8, this is right where older lines disagree)
+- **build.py** wraps `art/kit.js`, `art/chars/*.js` and `art/rig.js` into one block that gives only `Rig` (with `Rig.ART`), then adds `art/adapter.js`, between pals.js and demo.js.
+- **art/kit.js:** `B` (paint box) and `Stage` (the contract of a character: `ART[k] = { bg, forms: [{ layers, face }] }`). `art/view.py` and `art/rigpage.py` make sheets and the test page.
+- **art/rig.js -> Rig:** `start(canvas)`, `Being(k, form)` with `step(dt, vx, vy)`, `poke()`, `power`, `mood`, `draw(x, y, r, dpr, z)`, `tidy(now)`. Layers are textures drawn as 24 x 24 meshes: their `bend` is a wave in the vertex shader, soft layers trail by `wind`, loose ones lag by `lagK`, the body squashes from the feet.
+- **art/adapter.js:** replaces `Pal.draw`. One Being per character seen (`me` in a run), velocity from how it moved since the last frame, painted at the size the canvas shows it into a 1024 WebGL canvas and copied with `drawImage` under the present transform. `shade` tints it flat; `hit` shows it wide-eyed. Falls back to the old `Pal.draw` without WebGL. Pal.piece, the blow and the equipment that falls off are still the old ones.
