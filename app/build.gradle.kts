@@ -17,9 +17,14 @@ android {
         targetSdk = 35
         versionCode = 28
         versionName = "4.10.0"
+        manifestPlaceholders["appName"] = "Drift"
     }
 
     buildTypes {
+        debug {
+            /* gradlew assembleDebug -Pdrifttest: a separate "Drift test" app, for a PC whose debug key is not the one on the phone. It installs beside Drift and never touches its scores. */
+            if (project.hasProperty("drifttest")) { applicationIdSuffix = ".test"; versionNameSuffix = "-test"; manifestPlaceholders["appName"] = "Drift test" }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
