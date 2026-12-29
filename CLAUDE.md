@@ -1,6 +1,6 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 4.9.0, 29 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 4.10.0, 29 December 2026). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
@@ -9,7 +9,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 2. A run is a row of chapters with names (never called levels on the screen), in a new order each time: three waves of black shadows that hunt you, then a real rest with coins. Each chapter has one danger of its own and one small goal; every fourth ends with the king. The score stands at the top, one line. Trick two into each other and they crash: coins, points, and your ring fills.
 3. A ring round you fills by itself. Full: double tap and your power breaks loose. Sixteen characters, each with its own.
 4. In the breath two boosts appear. Take one of twelve, for 4 to 9 seconds: Rush, Bubbles, Giant, Scare, Bolt, Decoy, Yo-yo, Bombs, Hole, Wind, Crowd, Beam. (The code still calls them orbs, and Giant and Yo-yo are still `big` and `swing` there, so old saves stay right.)
-5. Coins buy characters and make them stronger, like a car: Power, Lasts, Ready, five steps each. Now and then a magnet or a shield. Gifts and hidden treasures are found on the way; six treasures or some gems open a place (Sea, Storm, Lava, Space), each with one danger of its own and more coins. Then "one more go".
+5. Coins buy characters (one form each, three looks to buy and wear) and upgrade the tools: Power, Lasts, Ready count for every character, and every boost has five steps that make it last longer. Now and then a magnet or a shield. Gifts and hidden treasures are found on the way; six treasures or some gems open a place (Sea, Storm, Lava, Space), each with one danger of its own and more coins. Then "one more go".
 
 ## Working with the owner
 - Use plain, simple words. Short answers. No technical talk unless asked.
@@ -73,8 +73,10 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
-## Start here (29 December 2026, version 4.9.0)
+## Start here (29 December 2026, version 4.10.0)
 The owner changed to another Claude account. You continue from this point.
+
+**What is new in 4.10**: one form only (`formOf` gives 0), Power/Lasts/Ready shared by all characters (each kept the best any of them had), `S.lv[boost]` 0..5 with `LVCOST`, `LVK` (+12 % a step, in `take`), `S.lk` (bits of owned looks) and `S.looks` (worn look) with `LOOKCOST`; `looks()` on the character page, `lasts()` on the boosts page.
 
 **What is new in 4.9** (29 December, he chose one by one): Dot is the painted one (its Max picture, `PAINTED` in `web/art/adapter.js`), the other fifteen are the round dots of `web/dots/chars/*.js` (three looks each, `skin`; `S.looks[k]` will hold the chosen look, not built yet). They are painted live by `Dots` (web/dots/stage.js, wrapped by build.py). Not decided by him: the Max look during the power (taken as no). Planned next, he agreed: one form only, upgrades move from characters to the boosts, looks to unlock.
 

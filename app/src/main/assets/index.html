@@ -114,7 +114,8 @@ const PKEYS = Object.keys(PALS);
 /* Three bars for every character, five steps each. big: how far the power reaches. long: how long it works. soon: seconds until the ring is full. */
 const UPS = [{ k: 'big', name: 'Power' }, { k: 'long', name: 'Lasts' }, { k: 'soon', name: 'Ready' }], UPCOST = [60, 120, 220, 380, 600], SOON = [12, 10.5, 9, 8, 7, 6];
 /* 0 to 3: how grown a character looks, from the steps bought (15 is the Max form). */
-const formOf = u => { const n = (u || []).reduce((a, b) => a + b, 0); return n >= 15 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0; };
+const formOf = u => 0; /* since 4.9 a character has one form: you upgrade the tools, not the characters */
+const LVCOST = [80, 160, 300, 500, 800], LVK = n => 1 + 0.12 * n, LOOKCOST = [0, 500, 1200]; /* the five steps that make a boost last longer, and the three looks of a character */
 /* The two helpers you find in the middle of a run. */
 const TOOLS = { magnet: { name: 'Magnet', d: 8 }, shield: { name: 'Shield' } };
 /* Everything you could buy in older versions and that is gone, and what it cost: whoever has one gets the coins back. MAGS: the magnet levels of 2.0. */
@@ -299,7 +300,8 @@ const MODES = {
   hard: { name: 'Hard', say: 'Fast from the first second', heat: [0.75, 0.88, 0.2], gap: 6, warn: 0.05, solo: 0 },
 };
 class Drift {
-  constructor(W, H, { mode = 'medium', pool = ['rush', 'freeze', 'big'], first = null, teach = false, pal = 'dot', up = [0, 0, 0], lesson = false, demo = false, knows = () => true, has = {}, armour = 0, place = 'field', skill = 0, novice = false, best = 0 } = {}) {
+  constructor(W, H, { mode = 'medium', pool = ['rush', 'freeze', 'big'], first = null, teach = false, pal = 'dot', up = [0, 0, 0], lesson = false, demo = false, knows = () => true, has = {}, armour = 0, place = 'field', skill = 0, novice = false, best = 0, lv = {} } = {}) {
+    this.blv = lv || {};
     /* skill 0..1: how far the last runs went, so a good player does not start in the slow part. novice: the first runs, in the written order. hot, dbl: the hot streak. bestAt: the score to beat. */
     this.skill = skill; this.novice = novice || teach; this.hot = 0; this.hotT = 0; this.dbl = 0; this.dblT = 7; this.dbls = 0; this.bestAt = best; this.name = ''; this.closed = false; this.order = [];
     this.place = PLACES[place] ? place : 'field';
@@ -613,7 +615,7 @@ class Drift {
   clear(s) { return this.orbs.every(o => Math.hypot(s.x - o.x, s.y - o.y) > 95); }
   take(o) {
     const k = o.k, O = ORBS[k], { on, full, p, W, H } = this, both = Object.keys(on).length > 0; this.orbs = []; this.last = k; if (!o.own) { this.taken++; this.used[k] = (this.used[k] || 0) + 1; this.add(5); this.lv.boost++; this.mark('boost'); } { const id = { rush: 'wheel', freeze: 'crystal', big: 'cookie', scare: 'mask', bolt: 'bulb', decoy: 'mirror' }[k]; if (id) this.seek(id, 0.6, 1.1); } this.tools = [];
-    on[k] = full[k] = O.d; if (both) for (const q in on) { on[q] = Math.max(on[q], 4); full[q] = Math.max(full[q], on[q]); }
+    on[k] = full[k] = O.d * LVK(this.blv[k] || 0); if (both) for (const q in on) { on[q] = Math.max(on[q], 4); full[q] = Math.max(full[q], on[q]); }
     if (this.wave.breath) { this.wave.T = Math.min(this.wave.T, this.wave.t + 0.5); } // you chose: here comes the next wave
     this.ev.push({ k: 'orb', orb: k, x: o.x, y: o.y, both }); this.grace = Math.max(this.grace, o.kind ? 1.6 : 0.6); // kind: your very first time with it
     if (k === 'rush' || k === 'big') { this.bites = 0; this.files = 0; this.fileT = 0; }
@@ -815,7 +817,7 @@ class Drift {
     else { this.over = true; this.by = by; this.ev.push({ k: 'over', x: p.x, y: p.y }); }
   }
 }
-if (typeof module !== 'undefined') module.exports = { clamp, Drift, ORBS, BEAMC, KEYS, FAMS, HUNTS, LEVELS, TWISTS, FORMS, OF, WORLD, PLACES, PLKEYS, GOALS, FINDS, FSETS, MODES, PALS, PKEYS, UPS, UPCOST, SOON, formOf, TOOLS, POINTS, GONE, LESSONS };
+if (typeof module !== 'undefined') module.exports = { LVCOST, LVK, LOOKCOST, clamp, Drift, ORBS, BEAMC, KEYS, FAMS, HUNTS, LEVELS, TWISTS, FORMS, OF, WORLD, PLACES, PLKEYS, GOALS, FINDS, FSETS, MODES, PALS, PKEYS, UPS, UPCOST, SOON, formOf, TOOLS, POINTS, GONE, LESSONS };
 
 
 /* All music and effects, made in code. D major, 116 bpm.
@@ -6836,7 +6838,7 @@ const UI = (() => {
   function mini(k, x, y, r, o = {}) {
     const v = o.v || 0, form = o.form === undefined ? formFor(k) : o.form, t = calm ? 0 : V.t + (o.n || 0) * 1.7; if (Math.abs(v) > 0.004) { squash(x, y + r, v, () => body(k, x, y, r, { form, ...eyesOn(x, y, r, v, 0, 0.2), ...(o.shade ? { shade: o.shade } : {}) })); return; }
     let e = o.shade || o.sleep ? 1 : o.eye !== undefined ? 1 + o.eye : [1, 1, 2, 1, 0, 1, 1, 2, 0][Math.floor(t * 0.7) % 9], b = o.shade ? 0 : 0.014 * Math.sin(t * 2.4), R = Math.round(o.size || r); if (R < 1) return; // room for a grown one: wider and much taller than its circle
-    const name = e => 'mini' + k + form + e + R + (o.shade || '') + (o.sleep ? 'z' : ''), has = e => SPR.has(name(e) + '@' + V.P.toFixed(2)); if (!has(e)) { if (painted >= (form > 1 ? 1 : 2)) { if (e !== 1 && has(1)) e = 1; else if (o.wait) return false; } if (!has(e)) painted++; }
+    const name = e => 'mini' + k + form + ((S.looks && S.looks[k]) || 0) + e + R + (o.shade || '') + (o.sleep ? 'z' : ''), has = e => SPR.has(name(e) + '@' + V.P.toFixed(2)); if (!has(e)) { if (painted >= (form > 1 ? 1 : 2)) { if (e !== 1 && has(1)) e = 1; else if (o.wait) return false; } if (!has(e)) painted++; }
     const s = sprite(name(e), R * 3.6, R * 4, () => { body(k, 0, R * 0.6, R, { form, lx: (e - 1) * 0.7, ly: 0.2, t: 1.3, ...(o.sleep ? { mood: 'blink' } : {}), ...(o.shade ? { shade: o.shade, flat: 1 } : {}) }); }), z = r / R; X.save(); X.translate(x, y + r); X.scale((1 - b) * z, (1 + b) * z); stamp(s, 0, -R * 1.6); X.restore(); return true;
   }
   /** The finest thing you can have now: a new character first, then a step for the one you play. */
@@ -6984,7 +6986,7 @@ const UI = (() => {
     // the name and one line
     const e1 = at(1), a1 = go1, px = size(P.name, 54 * U, nameW(L.N)), fresh = gotT < 2.2 && (gotI >= 0 || gotF) && !(gotF && gotT < GR.H), s = peekT > 0 ? peek > now ? peek * 5 - n + (peek * 5 - n === 1 ? ' more step to this' : ' more steps to this') : peek === now ? 'This is it now' : 'How it was' : fresh ? gotF ? gotI < 0 ? 'It is yours' : n >= 15 ? 'The Max form' : 'It has grown up a little' : BETTER[gotI] : 'Double tap: ' + P.say[0].toLowerCase() + P.say.slice(1);
     X.save(); X.globalAlpha *= a1; T(P.name, cx + slide * 0.8, L.name + e1.y, px, c, e1.a); say2(s, cx + slide * 0.6, L.say + e1.y, z(17), L.A.w, c, e1.a); X.restore();
-    X.save(); X.globalAlpha *= go1; path(k, L, bg, n, now, dt); UPS.forEach((b, i) => bar(k, b, i, L, bg, mine, dt)); X.restore();
+    X.save(); X.globalAlpha *= go1; looks(k, L, bg, mine, dt); UPS.forEach((b, i) => bar(k, b, i, L, bg, mine, dt)); X.restore();
     const o = { ground: bg, px: z(24) }, left = P.cost - S.coins, light = near(bg, GOLD); if (mine) Object.assign(o, { word: 'Play', fill: WHITE, ink: INK }); else if (can) Object.assign(o, { word: 'Get ' + P.name, price: P.cost, fill: light ? WHITE : GOLD, ink: INK, px: z(22) }); else Object.assign(o, { word: points(left) + ' more', coin: 1, fill: tone(bg, 0.26), part: S.coins / P.cost, part_: tone(bg, 0.5), ink: say3(tone(bg, 0.32)), px: z(20) });
     X.save(); X.translate(mine || can ? 0 : shake(), 0); pill('get', L.B.x, L.btn, L.B.w, L.bh, o, () => { if (mine) { buzz('soft'); Game.start(L.B.x, L.btn, { skip: 1 }); if (cur !== 'play') go('play'); } else get(k, cx, L.cy); }, 1.8); X.restore();
     arrows(L.N, L.name, WHITE, e.a); slideHand(cx, L.cy + L.r * 1.05); header('', c); wallet(c, e.a);
@@ -7007,6 +7009,29 @@ const UI = (() => {
     X.restore();
   }
   const lineN = { k: '', v: 0 };
+  /** The three looks of a character (since 4.9): the first is free, the others cost coins once. Tap one you have to wear it. */
+  const LOOKN = ['First', 'Second', 'Third']; let lookT = 9, lookI = -1;
+  function looks(k, L, bg, mine, dt) {
+    const U = u(), e = at(1.3), x0 = L.B.l + L.B.w / 6, x1 = L.B.r - L.B.w / 6, y = L.line + e.y, gold = near(bg, GOLD) ? WHITE : GOLD, c = say3(bg), on = (S.looks && S.looks[k]) || 0, has = i => !!((S.lk && S.lk[k] || 1) & (1 << i)); lookT += dt; X.save(); X.globalAlpha *= e.a;
+    for (let i = 0; i < 3; i++) {
+      const x = lerp(x0, x1, i / 2), r = L.ph * 0.27, cy = y - 10 * U - r * 1.1, sel = i === on, own = has(i), v = clamp(pr['lk' + i] ? pr['lk' + i].v : 0, -0.3, 1), pop = lookI === i && lookT < 0.6 && !calm ? 1 + 0.3 * Math.exp(-lookT * 7) * Math.cos(lookT * 18) : 1;
+      if (sel) { X.fillStyle = once('lit' + bg, () => mix(bg, WHITE, 0.3)); disc(x, cy, r * 1.45); }
+      X.save(); X.translate(x, cy); X.scale(pop * (1 - v * 0.08), pop * (1 + v * 0.06)); X.translate(-x, -cy); if (!own) X.globalAlpha *= 0.8; body(k, x, cy, r, { skin: i, id: 'look' + i, lx: 0, ly: 0.2 }); X.restore();
+      const ly = y + 6 * U, px = z(14); if (sel) { X.fillStyle = gold; disc(x, ly, 7.5 * U); X.fillStyle = bg; disc(x, ly, 3.2 * U); } else if (own) T(LOOKN[i], x, ly, px, c, 0.8); else { const s = points(LOOKCOST[i]), w = px * 1.4 + wide(s, px), can = mine && S.coins >= LOOKCOST[i]; fillPill(x, ly, w + 16 * U, 26 * U, can ? gold : tone(bg, 0.24)); Uni.chip(x - w / 2 + px * 0.5, ly, px * 0.5, 0.25); T(s, x - w / 2 + px * 1.3, ly, px, can ? INK : say3(tone(bg, 0.24)), 1, 'left'); }
+      hit('lk' + i, x, cy + r * 0.3, (x1 - x0) / 2, L.ph + 18 * U, () => { if (own) { if (!sel) { S.looks[k] = i; keep(); lookI = i; lookT = 0; tap(); buzz('soft'); } return; } if (!mine) { nope(); return; } const w = walletAt(); if (!Game.buy({ t: 'look', k, i, of: LOOKCOST[i] })) { nope(); return; } lookI = i; lookT = 0; fly(6, w.x, w.y, x, cy, { d: 0.24, gap: 0.03 }); Snd.fx('buy', 1); buzz('buy'); });
+    }
+    X.restore();
+  }
+  /** On the boosts page: five steps that make the chosen boost last longer. */
+  let lvT = 9, lvK = '';
+  function lasts(k, L, bg, c, dt) {
+    const U = u(), e = at(1.4), n = (S.lv && S.lv[k]) || 0, of = LVCOST[n], can = of && of <= S.coins, gold = near(bg, GOLD) ? WHITE : GOLD, y = L.up + e.y, bw = 88 * U, bh = 38 * U, nw = 70 * U, w = L.B.w - nw - bw - 14 * U, g = 4 * U, sw = (w - g * 4) / 5, sh = 20 * U, v = pr.lvb ? pr.lvb.v : 0; lvT += dt;
+    X.save(); X.globalAlpha *= e.a; T('Longer', L.B.l, y, size('Longer', z(16), nw - 8), c, 1, 'left');
+    for (let j = 0; j < 5; j++) { const x = L.B.l + nw + sw / 2 + j * (sw + g), new_ = lvK === k && j === n - 1 && lvT < 0.6, q = new_ ? clamp(lvT / 0.12, 0, 1) : 1; fillPill(x, y, sw, sh, tone(bg, 0.28)); if (j < n) { X.save(); X.translate(x, y); X.scale(q, 0.5 + 0.5 * q); fillPill(0, 0, sw, sh, new_ && lvT < 0.14 ? WHITE : gold); X.restore(); } else if (j === n && can && v > 0.02) { X.save(); X.globalAlpha *= 0.5 * clamp(v, 0, 1); fillPill(x, y, sw, sh, gold); X.restore(); } }
+    const x = L.B.r - bw / 2; if (!of) T('Max', x, y, z(16), c, 1); else { const s = String(of), px = z(16), full = px * 1.4 + wide(s, px), sx = nopeI === 9 ? shake() : 0; held('lvb', x + sx, y, () => { fillPill(x + sx, y, bw, bh, can ? gold : tone(bg, 0.24)); const l = x + sx - full / 2; Uni.chip(l + px * 0.5, y, px * 0.54, 0.25); T(s, l + px * 1.4, y, px, can ? INK : say3(tone(bg, 0.24)), 1, 'left'); }, 0.12); }
+    X.restore(); if (!of) return;
+    hit('lvb', L.B.x, y, L.B.w + L.m, bh + 10 * U, () => { const w = walletAt(); if (!Game.buy({ t: 'lv', k, of })) { nopeI = 9; nope(); return; } nopeI = -1; lvK = k; lvT = 0; fly(4, w.x, w.y, L.B.l + nw + sw / 2 + n * (sw + g), y, { d: 0.24, gap: 0.03 }); Snd.fx('step', n + 1); buzz('step'); });
+  }
   /** One of the three bars: its name, five steps, and what the next one costs. The whole row can be pressed. */
   function bar(k, b, i, L, bg, mine, dt) {
     const U = u(), e = at(1.5 + i * 0.4), v = pr['up' + i] ? pr['up' + i].v : 0, y = L.bars + L.row * (i + 0.5), n = upOf(k)[i], of = UPCOST[n], can = mine && of && of <= S.coins, bw = 88 * U, bh = Math.min(42 * U, L.row - 5), gold = near(bg, GOLD) ? WHITE : GOLD, c = say3(bg), nw = 78 * U, w = L.B.w - nw - (mine ? bw + 14 * U : 0), g = 4 * U, sw = (w - g * 4) / 5, sh = Math.min(22 * U, L.row * 0.42), sy = y + e.y, hitT = gotI === i && !calm ? gotT - 0.17 : 9;
@@ -7185,14 +7210,14 @@ const UI = (() => {
 
   // ---------- the boosts: one large on its stage, all twelve below like things on a shelf ----------
   const NIGHT = '#2c2275', HEROES = 6, chosen = () => pick && ORBS[pick] ? pick : S.fresh && have(S.fresh) ? S.fresh : KEYS.filter(have).pop() || KEYS[0];
-  const PER = 4, boostL = () => { const U = u(), m = M(), P = pane(), W = P.wide, n = Math.ceil(KEYS.length / PER), free = floor() - head() - backR() - 10 * U, row = W ? Math.min(free / n, 120 * U) : clamp(V.H * 0.108, 66, 106 * U), o = { m, P, A: P.A, B: P.B, row, top: head() + backR() + 8 * U }; o.grid = floor() - row * n + 6 * U - (W ? (free - row * n) / 2 : 0); o.fact = W ? floor() - 16 * U : o.grid - 27 * U; o.say = o.fact - 38 * U; o.name = o.say - 47 * U; o.bot = o.name - 36 * U; o.cy = (o.top + o.bot) / 2; o.r = Math.min(P.A.w * 0.24, 190 * U, (o.bot - o.top) * 0.3); o.cw = P.B.w / PER; o.sr = Math.min(row * 0.3, L_ * o.cw, 32 * U); return o; }, L_ = 0.36, shelf = (L, i) => ({ x: L.B.l + L.cw * (i % PER + 0.5), y: L.grid + L.row * (Math.floor(i / PER) + 0.4) });
+  const PER = 4, boostL = () => { const U = u(), m = M(), P = pane(), W = P.wide, n = Math.ceil(KEYS.length / PER), free = floor() - head() - backR() - 10 * U, row = W ? Math.min(free / n, 120 * U) : clamp(V.H * 0.108, 66, 106 * U), o = { m, P, A: P.A, B: P.B, row, top: head() + backR() + 8 * U }; o.grid = floor() - row * n + 6 * U - (W ? (free - row * n) / 2 : 0); o.up = W ? floor() - 16 * U : o.grid - 30 * U; o.fact = o.up - 44 * U; o.say = o.fact - 38 * U; o.name = o.say - 47 * U; o.bot = o.name - 36 * U; o.cy = (o.top + o.bot) / 2; o.r = Math.min(P.A.w * 0.24, 190 * U, (o.bot - o.top) * 0.3); o.cw = P.B.w / PER; o.sr = Math.min(row * 0.3, L_ * o.cw, 32 * U); return o; }, L_ = 0.36, shelf = (L, i) => ({ x: L.B.l + L.cw * (i % PER + 0.5), y: L.grid + L.row * (Math.floor(i / PER) + 0.4) });
   /** Takes one from the shelf up to the stage. The old one goes back to its place. */
   function choose(k, dir = 0) { const a = chosen(); if (k === a) { restT = DEMO + 0.01; return; } const p = shelf(boostL(), KEYS.indexOf(k)); turnC = tint(a); wasPick = a; pick = k; turnT = 0; turnD = dir; turnO = dir ? { x: dir > 0 ? V.W : 0, y: boostL().cy } : p; still(); restT = 0.2; if (have(k) && S.fresh === k) seenNew = k; Snd.fx('slide'); }
   let wasPick = null, seenNew = null;
   const nextTo = d => { const i = KEYS.indexOf(chosen()) + d; if (i >= 0 && i < KEYS.length) { choose(KEYS[i], d); buzz('ui'); } };
   /** What you want to know before you take one: how long it lasts, and whether you can be hit meanwhile. */
   function facts(k, x, y, w, bg, c) {
-    const U = u(), O = ORBS[k], a = Math.round(O.d) + ' sec', b = O.safe ? 'Nothing can hurt you' : 'You can still be hit', f = Math.min(1, w / ((wide(a, z(15)) + wide(b, z(15))) + 118 * U)), p = z(15) * f, h = 30 * U, ic = 17 * U * f, wa = wide(a, p) + ic + 26 * U * f, wb = wide(b, p) + ic + 26 * U * f, l = x - (wa + wb + 8 * U) / 2, box = tone(bg, 0.24), k3 = say3(box);
+    const U = u(), O = ORBS[k], a = Math.round(O.d * LVK((S.lv && S.lv[k]) || 0)) + ' sec', b = O.safe ? 'Nothing can hurt you' : 'You can still be hit', f = Math.min(1, w / ((wide(a, z(15)) + wide(b, z(15))) + 118 * U)), p = z(15) * f, h = 30 * U, ic = 17 * U * f, wa = wide(a, p) + ic + 26 * U * f, wb = wide(b, p) + ic + 26 * U * f, l = x - (wa + wb + 8 * U) / 2, box = tone(bg, 0.24), k3 = say3(box);
     fillPill(l + wa / 2, y, wa, h, box); fillPill(l + wa + 8 * U + wb / 2, y, wb, h, box);
     const x1 = l + 10 * U * f + ic / 2, x2 = l + wa + 8 * U + 10 * U * f + ic / 2, q = ic * 0.46; X.strokeStyle = X.fillStyle = k3; X.lineCap = X.lineJoin = 'round'; X.lineWidth = 2.2 * U * f; X.beginPath(); X.arc(x1, y, q, 0, TAU); X.moveTo(x1, y - q * 0.5); X.lineTo(x1, y); X.lineTo(x1 + q * 0.42, y + q * 0.22); X.stroke();
     X.beginPath(); X.moveTo(x2, y - q * 1.1); X.quadraticCurveTo(x2 + q * 0.5, y - q * 0.75, x2 + q * 0.95, y - q * 0.7); X.quadraticCurveTo(x2 + q, y + q * 0.6, x2, y + q * 1.1); X.quadraticCurveTo(x2 - q, y + q * 0.6, x2 - q * 0.95, y - q * 0.7); X.quadraticCurveTo(x2 - q * 0.5, y - q * 0.75, x2, y - q * 1.1); X.closePath(); if (O.safe) X.fill(); else X.stroke();
@@ -7206,7 +7231,7 @@ const UI = (() => {
     if (small <= 0.97) { const v = clamp(pr.try ? pr.try.v : 0, -0.3, 1), t = calm ? 0 : V.t, r1 = L.r * (inn ? 0.8 + 0.2 * e.k : e.k); let x = lerp(turnD ? cx + turnD * W * 0.4 : home_.x, cx, come), y = lerp(turnD ? L.cy : home_.y, L.cy, come) + Math.sin(t * 1.8) * 5 * U + e.y, r = lerp(L.sr, r1, calm ? come : lerp(come, spring(turnT / 0.3), 0.7)); if (D && small > 0) { const q = D.D.at[0] && D.g.orbs[0], g = q || D.g.p; x = lerp(x, cx + (g.x - W / 2) * ZZ, small); y = lerp(y, L.cy + (g.y - L.cy) * ZZ, small); r = lerp(r, (q ? 26 : 12) * ZZ, small); }
       X.save(); X.globalAlpha *= e.a * (D && !D.g.orbs.length ? clamp(1.4 - small * 1.6, 0, 1) : 1); if (small < 0.5) ground_(x, L.cy + L.r * 1.45 + e.y, r * 0.8, bg, (1 - small * 2) * come); squash(x, y + r, v, () => boost(k, x, y, r, ok ? null : tone(bg, 0.42), tone(bg, 0.2))); X.restore(); }
     hit('try', cx, L.cy, L.A.w * 0.8, L.bot - L.top, () => { tap(); if (!ok) { nope(); return; } if (demo) { still(); restT = 0; } else restT = DEMO + 0.01; });
-    const e1 = at(1), a = clamp(come * 1.5, 0, 1), left = O.need - S.orbs, s = ok ? O.say : left === 1 ? 'Take one more boost to get it' : 'Take ' + left + ' more boosts to get it', dx = calm ? 0 : (1 - come) * (turnD || 0.4) * 50 * U + (ok ? 0 : shake()); X.save(); X.globalAlpha *= a; T(O.name, cx + dx, L.name + e1.y, size(O.name, 60 * U, L.A.w), c, e1.a); say2(s, cx + dx * 0.6, L.say + e1.y, z(18), L.A.w, c, e1.a); X.globalAlpha *= e1.a; facts(k, cx + dx * 0.4, L.fact + e1.y, L.A.w, bg, c); X.restore();
+    const e1 = at(1), a = clamp(come * 1.5, 0, 1), left = O.need - S.orbs, s = ok ? O.say : left === 1 ? 'Take one more boost to get it' : 'Take ' + left + ' more boosts to get it', dx = calm ? 0 : (1 - come) * (turnD || 0.4) * 50 * U + (ok ? 0 : shake()); X.save(); X.globalAlpha *= a; T(O.name, cx + dx, L.name + e1.y, size(O.name, 60 * U, L.A.w), c, e1.a); say2(s, cx + dx * 0.6, L.say + e1.y, z(18), L.A.w, c, e1.a); X.globalAlpha *= e1.a; facts(k, cx + dx * 0.4, L.fact + e1.y, L.A.w, bg, c); X.restore(); if (ok) lasts(k, L, bg, c, dt);
     KEYS.forEach((q, i) => {
       const p = shelf(L, i), e = at(1 + i * 0.3), sel = q === k, mine = have(q), away = sel ? come : q === wasPick && turnT < 0.4 ? 1 - ease((turnT - 0.06) / 0.24) : 0, v = clamp(pr['o' + i] ? pr['o' + i].v : 0, -0.3, 1), y = p.y + e.y, r = L.sr, px = z(14), need = ORBS[q].need; X.save(); X.globalAlpha *= e.a;
       if (away > 0.02) { const al = X.globalAlpha; ground_(p.x, p.y + e.y + r * 1.04, r * 0.8, bg, away); X.globalAlpha = al * away * 0.45; if (mine) boost(q, p.x, y, r); else { X.fillStyle = tone(bg, 0.34); disc(p.x, y, r * 0.92); } X.globalAlpha = al * away; tick(p.x + r * 0.82, y + r * 0.7, 9.5 * U); X.globalAlpha = al; } /* a pale picture of the one on the stage, with a tick */
@@ -7875,7 +7900,7 @@ const UI = (() => {
 { // here, because the lists are not known yet in core.js. What older versions sold and is gone gives its coins back, once
   const back = [...new Set([...S.pals, ...(S.places || [])])].filter(k => Object.hasOwn(GONE, k)); for (const k of back) S.coins += GONE[k]; S.coins += MAGS[S.magnet || 0] || 0; const old = back.length || S.magnet; delete S.places; if (!PLKEYS.includes(S.place)) S.place = 'field'; delete S.magnet;
   for (const [was, k] of [['moons', 'swing'], ['tiny', 'beam']]) { if (S.use[was]) S.use[k] = (S.use[k] || 0) + S.use[was]; delete S.use[was]; if (S.fresh === was) S.fresh = k; } /* two boosts of 4.1 became better ones */
-  S.pals = [...new Set(['dot', ...S.pals])].filter(k => PKEYS.includes(k)); if (!S.pals.includes(S.pal)) S.pal = 'dot'; const up = {}; for (const k of PKEYS) { const u = S.up && S.up[k]; up[k] = [0, 1, 2].map(i => Array.isArray(u) && u[i] > 0 ? Math.min(5, Math.floor(u[i])) : 0); } S.up = up;
+  S.pals = [...new Set(['dot', ...S.pals])].filter(k => PKEYS.includes(k)); if (!S.pals.includes(S.pal)) S.pal = 'dot'; const up = {}; for (const k of PKEYS) { const u = S.up && S.up[k]; up[k] = [0, 1, 2].map(i => Array.isArray(u) && u[i] > 0 ? Math.min(5, Math.floor(u[i])) : 0); } S.up = up; /* 4.9: the upgrades count for every character; each keeps the best that any of them had */ const best3 = [0, 1, 2].map(i => Math.max(...PKEYS.map(k => up[k][i]))); for (const k of PKEYS) up[k] = best3.slice(); { const lv = {}; for (const k of KEYS) { const n = S.lv && S.lv[k]; lv[k] = n > 0 ? Math.min(5, Math.floor(n)) : 0; } S.lv = lv; const lk = {}, ls = {}; for (const k of PKEYS) { const b = S.lk && S.lk[k], l = S.looks && S.looks[k]; lk[k] = 1 | (b > 0 ? b & 7 : 0); ls[k] = l >= 0 && l < 3 && lk[k] & (1 << l) ? l | 0 : 0; } S.lk = lk; S.looks = ls; }
   if (S.fresh && !KEYS.includes(S.fresh)) S.fresh = null; if (S.use.shield) { S.use.blast = (S.use.blast || 0) + S.use.shield; delete S.use.shield; } if (old) keep();
   { const b = S.placeBest && typeof S.placeBest === 'object' ? S.placeBest : {}; S.placeBest = {}; for (const k of PLKEYS) S.placeBest[k] = Number.isFinite(b[k]) && b[k] > 0 ? Math.floor(b[k]) : k === 'field' ? Math.floor(Math.max(0, ...['easy', 'medium', 'hard'].map(bestOf))) : 0; } /* the best score in each place, in any mode */
   for (const k in S.finds) if (!FINDS.some(f => f.id === k)) delete S.finds[k];
@@ -7894,12 +7919,12 @@ const Game = {
   /** What coins can buy, cheapest first: characters, and the next step of each bar of the one you play. */
   shop() { return [...PKEYS.filter(k => !S.pals.includes(k)).map(k => ({ t: 'pal', k, of: PALS[k].cost })), ...UPS.map((u, i) => ({ t: 'up', k: S.pal, i, of: UPCOST[S.up[S.pal][i]] })).filter(q => q.of)].sort((a, b) => a.of - b.of); },
   /** Buys one. Returns false if there are not enough coins. */
-  buy(q) { if (S.coins < q.of) return false; S.coins -= q.of; if (q.t === 'pal') { S.pals.push(q.k); S.pal = q.k; } else S.up[q.k][q.i]++; keep(); return true; },
+  buy(q) { if (S.coins < q.of) return false; S.coins -= q.of; if (q.t === 'pal') { S.pals.push(q.k); S.pal = q.k; } else if (q.t === 'lv') S.lv[q.k] = Math.min(5, (S.lv[q.k] || 0) + 1); else if (q.t === 'look') { S.lk[q.k] |= 1 << q.i; S.looks[q.k] = q.i; } else for (const k of PKEYS) S.up[k][q.i] = Math.min(5, S.up[k][q.i] + 1); keep(); return true; },
 
   /** o.lesson: the practice. o.at: go on from here, right after it. */
   start(x = V.W / 2, y = V.H * 0.6, o = {}) {
     const lesson = o.lesson || (!S.school && !o.at && !o.skip); this.had = { ...S.finds }; this.undo = null; const first = S.fresh, from = UI.dot && UI.screen === 'home' ? { ...UI.dot } : null; Uni.reset(); Pal.fx({ k: 'begin' });
-    this.g = new Drift(V.W, V.H, { mode: S.mode, pool: this.pool(), first, teach: !S.taught, pal: S.pal, up: S.up[S.pal], lesson, knows: k => (S.use[k] || 0) > 0, has: S.finds, place: this.placeOpen(S.place) ? S.place : 'field', armour: !lesson && S.armour > 0 ? 1 : 0, novice: S.runs < 3, best: bestOf(S.mode), skill: this.skill() }); if (!lesson && S.armour > 0) { S.armour--; keep(); } this.sets = []; if (o.at) { this.g.p = { ...o.at }; this.g.coins = o.coins || 0; } if (from) { this.g.p.x = clamp(from.x, 20, V.W - 20); this.g.p.y = clamp(from.y, 70, V.H - 40); }
+    this.g = new Drift(V.W, V.H, { mode: S.mode, pool: this.pool(), first, teach: !S.taught, pal: S.pal, up: S.up[S.pal], lv: S.lv, lesson, knows: k => (S.use[k] || 0) > 0, has: S.finds, place: this.placeOpen(S.place) ? S.place : 'field', armour: !lesson && S.armour > 0 ? 1 : 0, novice: S.runs < 3, best: bestOf(S.mode), skill: this.skill() }); if (!lesson && S.armour > 0) { S.armour--; keep(); } this.sets = []; if (o.at) { this.g.p = { ...o.at }; this.g.coins = o.coins || 0; } if (from) { this.g.p.x = clamp(from.x, 20, V.W - 20); this.g.p.y = clamp(from.y, 70, V.H - 40); }
     this.shown = this.ink ? UI.ground : COLS[this.base]; this.uni = null; this.wash = []; if (!from) { this.base = (this.base + 1) % COLS.length; this.flood(x, y, null, 0.55); }
     Object.assign(this, { running: true, word: null, shake: 0, slow: 0, pop: 0, born: from || o.at ? 1 : 0, punch: 0, ink: null, beat: false, best0: bestOf(S.mode), justStarted: true }); Snd.fx('start'); UI.go('play');
   },

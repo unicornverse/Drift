@@ -40,7 +40,8 @@ const PKEYS = Object.keys(PALS);
 /* Three bars for every character, five steps each. big: how far the power reaches. long: how long it works. soon: seconds until the ring is full. */
 const UPS = [{ k: 'big', name: 'Power' }, { k: 'long', name: 'Lasts' }, { k: 'soon', name: 'Ready' }], UPCOST = [60, 120, 220, 380, 600], SOON = [12, 10.5, 9, 8, 7, 6];
 /* 0 to 3: how grown a character looks, from the steps bought (15 is the Max form). */
-const formOf = u => { const n = (u || []).reduce((a, b) => a + b, 0); return n >= 15 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0; };
+const formOf = u => 0; /* since 4.9 a character has one form: you upgrade the tools, not the characters */
+const LVCOST = [80, 160, 300, 500, 800], LVK = n => 1 + 0.12 * n, LOOKCOST = [0, 500, 1200]; /* the five steps that make a boost last longer, and the three looks of a character */
 /* The two helpers you find in the middle of a run. */
 const TOOLS = { magnet: { name: 'Magnet', d: 8 }, shield: { name: 'Shield' } };
 /* Everything you could buy in older versions and that is gone, and what it cost: whoever has one gets the coins back. MAGS: the magnet levels of 2.0. */
@@ -225,7 +226,8 @@ const MODES = {
   hard: { name: 'Hard', say: 'Fast from the first second', heat: [0.75, 0.88, 0.2], gap: 6, warn: 0.05, solo: 0 },
 };
 class Drift {
-  constructor(W, H, { mode = 'medium', pool = ['rush', 'freeze', 'big'], first = null, teach = false, pal = 'dot', up = [0, 0, 0], lesson = false, demo = false, knows = () => true, has = {}, armour = 0, place = 'field', skill = 0, novice = false, best = 0 } = {}) {
+  constructor(W, H, { mode = 'medium', pool = ['rush', 'freeze', 'big'], first = null, teach = false, pal = 'dot', up = [0, 0, 0], lesson = false, demo = false, knows = () => true, has = {}, armour = 0, place = 'field', skill = 0, novice = false, best = 0, lv = {} } = {}) {
+    this.blv = lv || {};
     /* skill 0..1: how far the last runs went, so a good player does not start in the slow part. novice: the first runs, in the written order. hot, dbl: the hot streak. bestAt: the score to beat. */
     this.skill = skill; this.novice = novice || teach; this.hot = 0; this.hotT = 0; this.dbl = 0; this.dblT = 7; this.dbls = 0; this.bestAt = best; this.name = ''; this.closed = false; this.order = [];
     this.place = PLACES[place] ? place : 'field';
@@ -539,7 +541,7 @@ class Drift {
   clear(s) { return this.orbs.every(o => Math.hypot(s.x - o.x, s.y - o.y) > 95); }
   take(o) {
     const k = o.k, O = ORBS[k], { on, full, p, W, H } = this, both = Object.keys(on).length > 0; this.orbs = []; this.last = k; if (!o.own) { this.taken++; this.used[k] = (this.used[k] || 0) + 1; this.add(5); this.lv.boost++; this.mark('boost'); } { const id = { rush: 'wheel', freeze: 'crystal', big: 'cookie', scare: 'mask', bolt: 'bulb', decoy: 'mirror' }[k]; if (id) this.seek(id, 0.6, 1.1); } this.tools = [];
-    on[k] = full[k] = O.d; if (both) for (const q in on) { on[q] = Math.max(on[q], 4); full[q] = Math.max(full[q], on[q]); }
+    on[k] = full[k] = O.d * LVK(this.blv[k] || 0); if (both) for (const q in on) { on[q] = Math.max(on[q], 4); full[q] = Math.max(full[q], on[q]); }
     if (this.wave.breath) { this.wave.T = Math.min(this.wave.T, this.wave.t + 0.5); } // you chose: here comes the next wave
     this.ev.push({ k: 'orb', orb: k, x: o.x, y: o.y, both }); this.grace = Math.max(this.grace, o.kind ? 1.6 : 0.6); // kind: your very first time with it
     if (k === 'rush' || k === 'big') { this.bites = 0; this.files = 0; this.fileT = 0; }
@@ -741,4 +743,4 @@ class Drift {
     else { this.over = true; this.by = by; this.ev.push({ k: 'over', x: p.x, y: p.y }); }
   }
 }
-if (typeof module !== 'undefined') module.exports = { clamp, Drift, ORBS, BEAMC, KEYS, FAMS, HUNTS, LEVELS, TWISTS, FORMS, OF, WORLD, PLACES, PLKEYS, GOALS, FINDS, FSETS, MODES, PALS, PKEYS, UPS, UPCOST, SOON, formOf, TOOLS, POINTS, GONE, LESSONS };
+if (typeof module !== 'undefined') module.exports = { LVCOST, LVK, LOOKCOST, clamp, Drift, ORBS, BEAMC, KEYS, FAMS, HUNTS, LEVELS, TWISTS, FORMS, OF, WORLD, PLACES, PLKEYS, GOALS, FINDS, FSETS, MODES, PALS, PKEYS, UPS, UPCOST, SOON, formOf, TOOLS, POINTS, GONE, LESSONS };
