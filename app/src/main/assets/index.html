@@ -5569,31 +5569,1076 @@ const Rig = (() => {
 })();
 
 Rig.ART = ART; return Rig; })();
-/* The new characters in the game. Pal.draw keeps its options; where the new art can draw a character, it does, alive on the graphics chip.
-   Each one seen on the screen is a Being with its own springs. If the phone has no WebGL, the old drawing stays. */
+const Dots = (() => {
+/* Living characters. Every picture is worked out anew by the graphics chip, so nothing is bent, faded or stepped: it flows.
+   GLSL units: x right, y UP, the body is a circle of about 0.8 round 0,0, it floats over y = -1. The square shown is x -1.9..1.9, y -1.3..2.5.
+   A character is one function  vec4 being(vec2 p)  that gives premultiplied colour. */
+const LIB = `precision highp float; varying vec2 v; uniform float t, form, act, px, dark; uniform vec2 lean, wind, look; uniform vec4 sq; uniform vec4 eye, mou; uniform float seed, tilt, skin;
+/* lean: how the body tips, wind: how the soft tips trail (slower), sq: x,y stretch, z wobble, w hover; eye: open, tilt, size, happy; mou: smile, open, wide, tremble */
+#define S(a,b,x) smoothstep(a,b,x)
+float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
+float h2(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+float ns(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
+float fb(vec2 p){ return ns(p)*.62+ns(mat2(1.6,1.2,-1.2,1.6)*p+7.1)*.38; }
+mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
+float smin(float a,float b,float k){ float h=max(k-abs(a-b),0.)/k; return min(a,b)-h*h*k*.25; }
+float smax(float a,float b,float k){ return -smin(-a,-b,k); }
+float ell(vec2 p, vec2 r){ float k0=length(p/r), k1=length(p/(r*r)); return k0*(k0-1.)/max(k1,1e-4); }
+float seg(vec2 p, vec2 a, vec2 b){ vec2 q=p-a, d=b-a; return length(q-d*clamp(dot(q,d)/dot(d,d),0.,1.)); }
+float cov(float d){ return clamp(.5-d/px,0.,1.); } /* inside of a distance, one pixel soft */
+vec4 over(vec4 a, vec4 b){ return b+a*(1.-b.a); } /* b on top of a */
+vec4 ink(vec3 c, float a){ return vec4(c*a,a); }
+vec4 lit(vec4 c, vec3 l){ c.rgb+=l; c.a=clamp(max(c.a,max(l.r,max(l.g,l.b))*.85),0.,1.); return c; } /* light over everything */
+/* ---- the face. at: middle, s: size. k 0: dark shiny eyes (young), 1: eyes of light (awake) */
+float eyeD(vec2 q, float side){ float o=eye.x, w=.150*eye.z, h=.205*eye.z*mix(1.,.86,form/3.); q.x*=side; /* q.x grows to the outside */
+  float aw=S(1.3,2.,form); float hard=min(1.,tilt*3.4); w*=1.+aw*.32*hard; h*=1.-aw*.22*hard; float d=ell(q,vec2(w,max(h*o,.026)));
+  float lidT=q.y-(h*(1.-aw*min(.42,tilt*1.4))*o)-(q.x*(eye.y+aw*tilt)*.95)*min(1.,o*1.6); d=smax(d,lidT,.05); /* the lid cuts it: angry is low inside */
+  float arc=abs(length(q-vec2(0.,-.055))-.125*eye.z)-.034; arc=smax(arc,-q.y-.035,.03); return mix(d,arc,eye.w); }
+vec4 face(vec4 c, vec2 p, vec2 at, float s, float k, vec3 deep, vec3 hot, vec3 glow){ vec2 q=(p-at)/s-look*vec2(.075,.055); q.x+=mou.w*.012*sin(t*61.); float z=s; float sd=q.x<0.?-1.:1.; vec2 e=vec2(abs(q.x)-.285,q.y); float d=eyeD(vec2(e.x*sd,e.y),sd)*z;
+  float sm=mou.x, wd=.10+.07*mou.z, my=-.285; vec2 m=vec2(q.x,q.y-my); float bow=sm*(1.-pow(min(abs(m.x)/wd,1.),2.))*-.06+sm*.03; float md=max(abs(m.y-bow)-.021,abs(m.x)-wd)*z; md=length(vec2(max(abs(m.x)-wd,0.),m.y-bow))*z-.021*z;
+  float ov=ell(m-vec2(0.,-.03*step(0.,sm)),vec2(wd*.92,.02+.115*mou.y)); ov=smax(ov,(m.y-.035)*mix(0.,1.,S(0.,.4,sm))-.0,.02)*z; md=mix(md,ov,S(.05,.3,mou.y));
+  if(k<.5){ c=over(c,ink(deep,cov(d))); float in_=cov(d+.012*s)*(1.-eye.w)*S(.25,.7,eye.x); vec2 g=vec2(e.x*sd,e.y); vec3 iris=glow*S(.03,-.16,e.y)*.75; c.rgb+=iris*in_*c.a; vec2 hl=vec2(q.x-sd*.285+.052,q.y-.075*eye.x); c=over(c,ink(vec3(1.),cov((length(hl)-.052*eye.z)*s)*in_)); c=over(c,ink(vec3(1.),cov((length(hl-vec2(.10,-.14))-.022)*s)*in_*.8)); c=over(c,ink(deep,cov(md))); float ton=cov(ell(m-vec2(0.,-.085),vec2(.06,.035))*s)*S(.4,.8,mou.y); c=over(c,ink(vec3(1.,.42,.42),ton*cov(md))); }
+  else { c.rgb+=glow*c.a*(exp(-max(d,0.)*13./s)*.6+exp(-max(md,0.)*20./s)*.25); vec3 w=mix(hot,vec3(1.),S(0.,-.07*s,d)); c=over(c,ink(w,cov(d))); c=over(c,ink(mix(hot,vec3(1.),.35),cov(md)*.95)); }
+  return c; }
+/* the pool of light it floats over: flat rings that run outwards */
+vec4 pool(vec4 c, vec2 p, vec3 a, vec3 b, float k){ vec2 q=(p-vec2(0.,-1.05))/vec2(1.,.17); float r=length(q); float w=0.; for(int i=0;i<2;i++){ float u=fract(t*.32+float(i)*.5); w+=exp(-pow((r-.35-u*.95)*16.,2.))*(1.-u)*S(0.,.15,u); } float rim=exp(-pow((r-.86)*11.,2.))*.75; float fill=exp(-r*r*1.9); return lit(c,(a*(rim+w*.7)+b*fill*.55)*k); }
+/* a cut stone, seen from the front: the lowest of many planes. gives height and normal */
+vec4 rock(vec2 p, vec2 r, float id, float flatn){ float z=flatn; vec3 n=vec3(0.,0.,1.); p/=r; for(int i=0;i<15;i++){ float f=float(i), a, e, D; if(f<8.){ a=(f+.62*h1(id+f))*.7854; e=.10+.16*h1(id*3.1+f); D=.93+.08*h1(id+f*5.3); } else { a=(f+.7*h1(id+f))*.8976+.3; e=.75+.55*h1(id*3.1+f*1.7); D=.93+.07*h1(id+f*5.3); } vec3 m=normalize(vec3(cos(a),sin(a),e)); float zz=(D*(f<8.?length(m.xy):1.)-dot(m.xy,p))/m.z; if(zz<z){ z=zz; n=m; } } return vec4(n,z); }
+`;
+const VERT = 'attribute vec2 a; varying vec2 v; void main(){ v=a; gl_Position=vec4(a,0.,1.); }';
+const LIVE = {}; /* key: { bg, name, glsl, soft } */
+const MOODS = { calm: [1, 0, 1, 0, .55, 0, 0, 0], happy: [1, 0, 1, 1, 1, .75, .8, 0], fierce: [.82, .55, 1.04, 0, -.35, 0, .55, 0], wide: [1.2, -.05, 1.12, 0, 0, .55, -.45, 0], scared: [1.12, -.5, 1.08, 0, -.8, .16, .1, 1] };
+/* a spring: x follows to; f swings a second, z how fast it calms down */
+class Spring { constructor(x = 0, f = 3, z = .5) { this.x = x; this.v = 0; this.f = f; this.z = z; this.to = x; } step(dt) { const w = 6.283 * this.f; let n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; while (n--) { this.v += (w * w * (this.to - this.x) - 2 * this.z * w * this.v) * h; this.x += this.v * h; } return this.x; } }
+/* one living body: feed it where it is, it gives back how it leans, trails, stretches, blinks, looks */
+class Body {
+  constructor(k, seed = 1) { this.k = k; this.seed = seed; this.t = seed * 7.3; const q = LIVE[k].soft; this.lx = new Spring(0, 2.6 - q * .7, .42); this.ly = new Spring(0, 2.6 - q * .7, .42); this.wx = new Spring(0, 1.7, .45); this.wy = new Spring(0, 1.4, .55); this.st = new Spring(0, 3.1 - q, .2 + (1 - q) * .3); this.wo = new Spring(0, 4.2 - q * 1.6, .1 + (1 - q) * .3); this.m = MOODS.calm.map((v, i) => new Spring(v, 5.5, .72)); this.ac = new Spring(0, 2.6, .75); this.gx = new Spring(0, 5, .8); this.gy = new Spring(0, 5, .8); this.fo = new Spring(3, 2.2, .7); this.blink = 0; this.next = 1.4; this.gaze = .8; this.vx = this.vy = 0; this.mood = 'calm'; this.power = 0; this.hop = 0; this.h = 0; this.hv = 0; this.rest = 2.2; this.idle = true; this.rnd = Math.sin(seed * 91.7) * .5 + .5; this.skin = 0; }
+  r() { this.rnd = (this.rnd * 9301.13 + .4927) % 1; return this.rnd; }
+  poke() { if (!this.hop) { this.hop = 1; this.ht = 0; } }
+  /* a hop: gathers itself, leaps, hangs, lands with its weight, rings out */
+  jump_(dt) { const q = LIVE[this.k].soft, P = LIVE[this.k].hop || .34; if (!this.hop) { if (this.idle && (this.rest -= dt) < 0) { this.rest = 3 + this.r() * 3.5; this.hop = 1; this.ht = 0; } return; } this.ht += dt; const g = 13;
+    if (this.hop === 1) { this.st.to = -.13 - .15 * q; if (this.ht > .16 + .06 * q) { this.hop = 2; this.hv = Math.sqrt(2 * g * P); this.st.v += 1.5 + 2.6 * q; } } else { this.hv -= g * dt; this.h += this.hv * dt; this.st.to = Math.min(.16, Math.abs(this.hv) * .035) * (.3 + q * .7); if (this.h <= 0) { this.h = 0; this.hop = 0; this.st.v -= 1.6 + 3.4 * q; this.wo.v += 1 + 5 * q; this.land = 1; this.rest = 3 + this.r() * 3.5; } } }
+  /* vx, vy: speed in bodies a second */
+  step(dt, vx = 0, vy = 0) { this.t += dt; const ax = (vx - this.vx), ay = (vy - this.vy); this.vx = vx; this.vy = vy; const c = (v, m) => Math.max(-m, Math.min(m, v)), sp = Math.hypot(vx, vy);
+    this.lx.to = c(vx * .055, .34); this.ly.to = c(vy * .04, .22); this.wx.to = c(-vx * .2, 1.15); this.wy.to = c(-vy * .13, .8); this.st.v += c(-ay * .35, 2.2); this.wo.v += c(Math.abs(ax) * .3, 1.4); this.st.to = c(sp * .012, .1); this.jump_(dt); if (this.power > 0) this.power -= dt; this.ac.to = this.power > 0 ? 1 : 0;
+    for (const s of ['lx', 'ly', 'wx', 'wy', 'st', 'wo', 'ac', 'gx', 'gy', 'fo']) this[s].step(dt); const M = MOODS[this.power > 0 ? 'fierce' : this.mood]; this.m.forEach((s, i) => { s.to = M[i]; s.step(dt); });
+    if ((this.next -= dt) < 0) { this.blink = 1e-4; this.next = this.r() < .2 ? .28 : 1.8 + this.r() * 3; } if (this.blink) { this.blink += dt / .24; if (this.blink >= 1) this.blink = 0; }
+    if ((this.gaze -= dt) < 0) { this.gaze = .7 + this.r() * 2; const far = this.r() < .45 ? 0 : 1; this.gx.to = (this.r() * 2 - 1) * far; this.gy.to = (this.r() * 2 - 1) * .7 * far; } if (sp > .6) { this.gx.to = c(vx * .3, 1); this.gy.to = c(-vy * .3, 1); this.gaze = .3; } }
+  uniforms() { const b = this.blink, u = b < .35 ? b / .35 : b < .5 ? 1 : (1 - b) / .5, shut = b ? 1 - Math.pow(Math.min(1, u), 1.4) : 1, m = this.m, c = v => Math.max(-.32, Math.min(.32, v)), s = c(this.st.x), br = Math.sin(this.t * 2.1) * .016;
+    return { t: this.t, act: this.ac.x, form: this.fo.x, lean: [this.lx.x, this.ly.x], wind: [this.wx.x, this.wy.x], look: [this.gx.x, this.gy.x], sq: [1 - s * .6 - br, 1 + s + br, Math.max(-1, Math.min(1, this.wo.x)), Math.sin(this.t * 1.5) * .035 + this.h], eye: [m[0].x * Math.max(0, shut), m[1].x, m[2].x, Math.max(0, Math.min(1, m[3].x))], mou: [m[4].x, Math.max(0, m[5].x), m[6].x, m[7].x], seed: this.seed, skin: this.skin, tilt: LIVE[this.k].tilt === undefined ? .34 : LIVE[this.k].tilt }; }
+}
+/* the painter: one hidden canvas for all */
+const Paint = { gl: null, P: {}, cap: 760, start() { if (this.gl) return true; const e = this.cv = document.createElement('canvas'); e.width = e.height = 512; const gl = this.gl = e.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: false }); if (!gl) return false; const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); return true; },
+  prog(k) { if (this.P[k]) return this.P[k]; const gl = this.gl, p = gl.createProgram(), sh = (ty, s) => { const o = gl.createShader(ty); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(k + ': ' + gl.getShaderInfoLog(o)); gl.attachShader(p, o); };
+    sh(gl.VERTEX_SHADER, VERT); sh(gl.FRAGMENT_SHADER, LIB + LIVE[k].glsl + `
+void main(){ vec2 p=vec2(v.x*1.9,.6+v.y*1.9); vec4 c=being(p); vec2 e=S(vec2(1.),vec2(.86),abs(v)); c*=e.x*e.y; /* nothing is ever cut off hard */ c.rgb+=(h2(gl_FragCoord.xy)-.5)/255.*c.a; gl_FragColor=clamp(c,0.,1.); }`); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name; u[a] = gl.getUniformLocation(p, a); } return this.P[k] = { p, u }; },
+  /* draws body B on the 2D canvas c; x, y: middle of the body, r: points for one unit, dpr: pixels a point */
+  /* a slow phone gets fewer pixels, never fewer frames */ pace(ms) { this.ms = (this.ms || 16) * .94 + Math.min(60, ms) * .06; this.n = (this.n || 0) + 1; if (this.n > 40 && this.ms > 20 && this.cap > 300) { this.cap = Math.round(this.cap * .82); this.n = 0; this.ms = 16; } },
+  draw(c, B, x, y, r, dpr = 1) { if (!this.start()) return false; const gl = this.gl, n = Math.max(16, Math.min(this.cap, Math.round(r * 3.8 * dpr))); if (this.cv.width < n) this.cv.width = this.cv.height = n; const H = this.cv.height; gl.viewport(0, 0, n, n); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, n, n); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); const { p, u } = this.prog(B.k), q = B.uniforms(); gl.useProgram(p); q.px = 3.8 / n * 1.2; for (const a in q) if (u[a]) { const w = q[a]; if (w.length === 2) gl.uniform2fv(u[a], w); else if (w.length === 4) gl.uniform4fv(u[a], w); else gl.uniform1f(u[a], w); } gl.drawArrays(gl.TRIANGLES, 0, 3); const s = r * 3.8; c.drawImage(this.cv, 0, H - n, n, n, x - s / 2, y - .6 * r - s / 2, s, s); return true; } };
+
+LIVE.dot = { bg: '#f4452a', name: 'Dot', soft: .35, hop: .30, glsl: `
+/* Dot: a white porcelain shell with a night sky inside. 0: cracked, light leaks out. 1: pieces lift off. 2: the sky itself, a few shards still round it */
+void dEd(vec2 p, vec2 a, vec2 b, inout float d, inout float s){ vec2 e=b-a, w=p-a; vec2 q=w-e*clamp(dot(w,e)/dot(e,e),0.,1.); d=min(d,dot(q,q)); bvec3 k=bvec3(p.y>=a.y,p.y<b.y,e.x*w.y>e.y*w.x); if(all(k)||all(not(k))) s=-s; }
+float dP6(vec2 p, vec2 a, vec2 b, vec2 c, vec2 e, vec2 f, vec2 g){ float d=1e5, s=1.; dEd(p,a,g,d,s); dEd(p,b,a,d,s); dEd(p,c,b,d,s); dEd(p,e,c,d,s); dEd(p,f,e,d,s); dEd(p,g,f,d,s); return s*sqrt(d); }
+/* the shell pieces, in body space (round 0,0, radius .62): each is a jagged piece of the round shell */
+float dShard(vec2 p, float id){ float R=.62;
+  if(id<.5) return max(dP6(p,vec2(.64,.10),vec2(.41,.19),vec2(.31,.35),vec2(.15,.41),vec2(.05,.70),vec2(.95,.85)),length(p)-R);
+  if(id<1.5) return max(dP6(p,vec2(-.80,.02),vec2(-.50,-.05),vec2(-.43,-.19),vec2(-.48,-.31),vec2(-.36,-.45),vec2(-.50,-.85)),length(p)-R);
+  if(id<2.5) return max(dP6(p,vec2(-.80,-.20),vec2(-.47,-.27),vec2(-.42,-.40),vec2(-.29,-.46),vec2(-.27,-.80),vec2(-.85,-.80)),length(p)-R);
+  if(id<3.5) return max(dP6(p,vec2(.14,.80),vec2(.18,.47),vec2(.32,.41),vec2(.37,.27),vec2(.70,.17),vec2(.85,.75)),length(p)-R);
+  return dP6(p,vec2(-.075,-.035),vec2(-.005,-.075),vec2(.07,-.03),vec2(.055,.045),vec2(-.005,.025),vec2(-.05,.065)); }
+/* a crack: keeps the nearest line, how far along it is, and how thick */
+void dCk(vec2 p, vec2 a, vec2 b, float s0, float wk, inout vec4 r){ vec2 e=b-a, w=p-a; float h=clamp(dot(w,e)/dot(e,e),0.,1.); float l=length(w-e*h); r.w=min(r.w,l); float d=l/wk; if(d<r.x) r.xyz=vec3(d,s0+h*length(e),wk); }
+float dSpk(vec2 p, float s){ p=abs(p)/s; return clamp(max(max(0.,1.-p.y-p.x*7.),max(0.,1.-p.x-p.y*7.))*1.6,0.,1.); } /* a four point star */
+vec3 dPorc(vec3 n, float L, float T, float br){ vec3 k=mix(vec3(.79,.79,.91),vec3(.965,.965,.995),S(-.35,.75,L)); k=mix(k,vec3(.66,.66,.81),S(.1,-.9,n.y)*.55); k+=vec3(1.,.55,.4)*S(-.3,-1.,n.y)*pow(1.-n.z,1.5)*.32;
+  float u=fract(T*.13); float band=dot(n,normalize(vec3(.8,-.45,.35))); float sw=exp(-pow((band-mix(-1.4,1.4,S(0.,.55,u)))*3.2,2.))*S(0.,.08,u)*S(.6,.45,u);
+  k+=mix(vec3(1.,.86,.92),vec3(.80,.92,1.),S(-.5,.5,band))*sw*.18*(.4+.6*n.z); k+=vec3(.75,.72,1.)*pow(1.-n.z,2.)*S(.2,.9,n.y)*.10; return k; }
+/* the night inside: two spiral arms, blue and magenta, a white heart, stars. spin turns it */
+vec3 dSky(vec2 r, float z, float spin, float T){ vec2 g=rot(spin)*(r*(.72+.28*z)-vec2(.10,.20)); g.y*=1.15; float gr=length(g), ga=atan(g.y,g.x);
+  float sw=ga-log(gr+.03)*2.5; float arm=.5+.5*cos(2.*sw); float which=.5+.5*cos(sw+.4); float dust=ns(rot(-spin*.5)*g*7.+3.);
+  float band=S(.45,.8,arm)*.85+pow(arm,4.)*.4; band*=(.6+.6*dust)*exp(-gr*1.5)*S(.02,.16,gr);
+  vec3 k=mix(vec3(.04,.03,.15),vec3(.15,.08,.36),exp(-gr*1.8));
+  vec3 ac=mix(vec3(.25,.50,1.),vec3(.98,.32,.74),S(.3,.7,which)); ac=mix(ac,vec3(.62,.88,1.),S(.85,1.,arm)*(1.-which)*.7);
+  k+=ac*band*1.6; k+=vec3(.55,.40,1.)*exp(-gr*4.)*.45; k+=vec3(1.,.96,.92)*exp(-gr*gr*70.)*.9;
+  vec2 sg=rot(spin*.6)*r*9.; vec2 ci=floor(sg); float hs=h2(ci); vec2 sc=ci+.5+.28*(vec2(h2(ci+7.),h2(ci+3.))-.5); float tw=.55+.45*sin(T*(1.5+3.*hs)+hs*40.);
+  k+=vec3(.85,.92,1.)*(S(.10,.0,length(sg-sc))*step(.72,hs)+dSpk(sg-sc,.42)*step(.95,hs))*tw;
+  return k; }
+/* a shard of shell: front in porcelain, its thickness below in lilac, a dark lilac edge */
+vec4 dChip(vec4 c, vec2 p, float id, vec2 ctr, vec2 off, float ang, float sc, float T, float br){ if(length(p-ctr-off)>(id>3.5?.16*sc:.48)) return c; vec2 l=rot(-ang)*(p-ctr-off)/sc+ctr; float df=dShard(l,id); vec2 th=rot(ang)*vec2(-.006,.032)/sc; float dt=dShard(l+th,id); float du=min(df,dt)*sc;
+  if(du>.06) return c;
+  c.rgb*=1.-.28*S(.05,-.03,dShard(l+rot(ang)*vec2(-.05,.07)/sc,id)*sc)*c.a; /* its shadow on what is behind */
+  vec2 m=id>3.5?(l-ctr)*5.5:l/.62; float z=sqrt(max(.05,1.-dot(m,m))); vec3 n=normalize(vec3(rot(ang*.7)*m,z)); float L=dot(n,normalize(vec3(-.45,.65,.6)));
+  vec3 k=dPorc(n,L,T,br); k=mix(k,vec3(1.),S(.012,0.,abs(df+.012))*S(-.2,.6,n.y)*.6*sc/sc); /* bright cut edge on top */
+  vec3 tk=mix(vec3(.55,.46,.82),vec3(.80,.74,.96),S(-.04,.02,dt-df));
+  c=over(c,ink(vec3(.24,.12,.42),cov(du-.014)));
+  c=over(c,ink(tk,cov(dt*sc)));
+  c=over(c,ink(k,cov(df*sc)));
+  return c; }
+/* the thin ring of star dust (look 2): back half behind the body, front half before */
+vec4 dRing(vec4 c, vec2 r, float front, float T, float a2){ vec2 rr=rot(-.20)*(r-vec2(0.,-.13)); if((rr.y<0.)!=(front>.5)) return c; float e=(length(rr*vec2(1.,3.4))-.90)/3.4*1.6; float an=atan(rr.y*3.4,rr.x);
+  float ln=exp(-e*e*5200.)*.40+exp(-e*e*600.)*.12; vec2 gc=vec2(an*15.-T*.9,e*90.); vec2 ci=floor(gc); float hh=h2(ci+vec2(0.,floor(T*.25))); float sp=S(.32,.0,length(fract(gc)-.5))*step(.55,hh)*S(.06,.0,abs(e));
+  float a=clamp(ln+sp*.9,0.,1.)*(1.+.6*a2); return over(c,ink(mix(vec3(.80,.74,1.),vec3(1.),sp),min(a,.9))); }
+
+vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.6; float R=.62; vec2 o=vec2(0.,-.12);
+  vec2 r=q-o; float a=atan(r.y,r.x); float wob=.003*sin(a*3.+t*2.1)+.002*sin(a*5.-t*2.9)+.012*sq.z*sin(a*2.+t*6.);
+  float d=length(r)-R*(1.+wob); vec2 n2=r/R; float z=sqrt(max(0.,1.-dot(n2,n2))); vec3 n=vec3(n2,z);
+  float L=dot(n,normalize(vec3(-.45,.65,.6))); float sp=pow(max(0.,dot(reflect(vec3(0,0,-1),n),normalize(vec3(-.4,.6,.7)))),30.);
+  vec2 hp=r-vec2(-.24,.27)+wind*vec2(.04,.02); float hl=S(.03,-.01,ell(rot(.6)*hp,vec2(.13,.075)));
+  float T=t*(1.+act*.7); float spin=T*.22-wind.x*.9; float br=.5+.5*sin(t*1.3)*sin(t*.71+1.); float A=act;
+  vec3 deep=vec3(.13,.07,.24), glow=vec3(.40,.30,.72), rim=vec3(.22,.11,.36);
+  vec3 k=vec3(0.); float crw=9.;
+  if(skin<1.5){
+    k=dPorc(n,L,T,br);
+    /* the cracks: one clean branching net on the upper right; light from inside comes through */
+    vec2 pw=r+.022*(abs(fract(r.yx*vec2(7.,6.)+vec2(.3,.1))-.5)-.25); vec4 cr=vec4(9.,0.,1.,9.);
+    vec2 a0=vec2(.64,.10), a1=vec2(.41,.19), a2=vec2(.31,.35), a3=vec2(.15,.41), a4=vec2(.06,.66), b1=vec2(.45,.02), b2=vec2(.57,-.16), c1=vec2(.46,.46), d1=vec2(.22,.27);
+    float s1=length(a1-a0), s2=s1+length(a2-a1), s3=s2+length(a3-a2);
+    dCk(pw,a0,a1,0.,1.,cr); dCk(pw,a1,a2,s1,1.,cr); dCk(pw,a2,a3,s2,.9,cr); dCk(pw,a3,a4,s3,.75,cr);
+    dCk(pw,a1,b1,s1,.8,cr); dCk(pw,b1,b2,s1+.19,.55,cr); dCk(pw,a2,c1,s2,.6,cr); dCk(pw,a3,d1,s3,.45,cr);
+    float cd=cr.x*cr.z; float w=(.016+.012*A)*cr.z*(.85+.15*br);
+    float gp=fract(t*.19)*1.5-.2; float gl=exp(-pow((cr.y-gp)*11.,2.)); /* a glint travels down the crack */
+    float lite=.55+.30*br+.15*gl+.9*A;
+    k=mix(k,vec3(.50,.56,1.),exp(-cr.w*10.)*(.55+.25*br+.3*A)*S(-.2,.2,z)); k=mix(k,vec3(.80,.84,1.),exp(-cr.w*40.)*(.5+.3*br)); k+=vec3(.25,.28,.6)*exp(-cr.w*45.)*(.20+.15*br+.7*A);
+    k=mix(k,vec3(.27,.15,.55),cov(cd-w-.011));
+    vec3 ck=mix(vec3(.42,.36,1.),vec3(.93,.97,1.),S(w*.9,w*.2,cd)*min(1.,lite+.3)); ck+=vec3(.3,.35,.6)*A; ck=mix(ck,vec3(1.),gl*S(w,0.,cd));
+    k=mix(k,ck,cov(cd-w));
+    rim=vec3(.20,.10,.28); crw=cr.w;
+  }
+  if(skin<.5){
+    c=over(c,ink(rim,cov(d-.022))); c=over(c,ink(k,cov(d)));
+  } else if(skin<1.5){
+    /* two pieces have lifted off: the night shows through where they were */
+    float h1_=dShard(r,0.), h2_=dShard(r,1.); float dh=min(h1_,h2_); float dh2=min(dShard(r+vec2(.004,.03),0.),dShard(r+vec2(.004,.03),1.)); float vis=max(dh,dh2);
+    float ir=R*.975; float di=length(r)-ir; vec3 gk=dSky(r/.975,sqrt(max(0.,1.-dot(r/ir,r/ir))),spin,T); gk*=.75+.35*S(.0,-.12,dh)+.4*A; gk+=vec3(.5,.45,1.)*exp(-max(-dh,0.)*25.)*(.25+.2*br); gk+=vec3(.35,.25,.8)*pow(1.-z,2.)*.4;
+    c=over(c,ink(vec3(.10,.05,.24),cov(di-.012))); c=over(c,ink(gk,cov(di)));
+    float sm=1.-cov(vis); float band=cov(dh)*sm; vec3 tk=mix(vec3(.58,.50,.85),vec3(.82,.77,.97),S(-.03,.0,dh));
+    vec3 kk=mix(k,tk,band); kk=mix(kk,vec3(.30,.18,.52),S(.008,.0,abs(vis))*.9);
+    c=over(c,ink(rim,cov(d-.022)*sm)); c=over(c,ink(kk,cov(d)*sm));
+    /* light spills from the open places */
+    c=lit(c,vec3(.45,.40,1.)*exp(-max(dh,0.)*18.)*(.10+.08*br+.3*A)*S(-.4,.4,-dh+.1)*cov(d-.08));
+    vec2 o1=normalize(vec2(.88,.48))*(.18+.035*sin(t*1.25))+vec2(wind.x*.07,wind.y*.05+.012*sq.z); float g1=-.12+.08*sin(t*.83+1.)-wind.x*.14;
+    vec2 o2=normalize(vec2(-.9,-.25))*(.12+.03*sin(t*1.07+2.))+vec2(wind.x*.09,wind.y*.06); float g2=.20+.09*sin(t*.97+.4)-wind.x*.18;
+    c=dChip(c,r,0.,vec2(.40,.44),o1,g1,1.,T,br); c=dChip(c,r,1.,vec2(-.56,-.24),o2,g2,1.,T,br);
+  } else {
+    /* the night itself */
+    c=dRing(c,r,0.,T,A);
+    float ph=T*.45; for(int i=0;i<2;i++){ float f=ph+float(i)*3.1416+.6; vec2 e=rot(.20)*vec2(.90*cos(f),.90/3.4*sin(f))+vec2(0.,-.13); if(sin(f)>0.) c=dChip(c,r,4.,vec2(0.),e+vec2(wind.x*.08,0.),T*(.9+float(i)*.4)+float(i)*2.,1.15+.3*float(i),T,br); }
+    k=dSky(r,z,spin,T); k*=.55+.45*S(.0,.7,z)+.5*A; k+=vec3(1.,.42,.30)*S(-.2,-1.,n.y)*pow(1.-z,1.4)*.45; k+=vec3(.55,.65,1.)*pow(1.-z,2.)*S(-.1,.9,n.y)*.45;
+    rim=vec3(.08,.04,.22);
+    float lr=length(r)/R; hl=S(.035,.0,abs(lr-.80)-.045)*S(1.55,1.85,a)*S(2.95,2.55,a); hl*=S(-.1,.0,-d); k=mix(k,vec3(1.),hl*.9); hl=0.;
+    c=over(c,ink(rim,cov(d-.022))); c=over(c,ink(k,cov(d)));
+    vec2 w2=vec2(wind.x*.05,wind.y*.04);
+    c=dChip(c,r,2.,vec2(-.50,-.42),normalize(vec2(-.7,-.6))*(.035+.012*sin(t*1.1))+w2,.05*sin(t*.9)-wind.x*.10,1.,T,br);
+    c=dChip(c,r,3.,vec2(.45,.50),normalize(vec2(.6,.8))*(.045+.015*sin(t*1.3+1.))+w2*1.3,-.06+.07*sin(t*.77+2.)-wind.x*.14,1.,T,br);
+    c=dRing(c,r,1.,T,A);
+    for(int i=0;i<2;i++){ float f=ph+float(i)*3.1416+.6; vec2 e=rot(.20)*vec2(.90*cos(f),.90/3.4*sin(f))+vec2(0.,-.13); if(sin(f)<=0.) c=dChip(c,r,4.,vec2(0.),e+vec2(wind.x*.08,0.),T*(.9+float(i)*.4)+float(i)*2.,1.15+.3*float(i),T,br); }
+    deep=vec3(.05,.03,.14); glow=vec3(.16,.12,.40);
+  }
+  if(skin<1.5){ c.rgb=mix(c.rgb,vec3(1.)*c.a,hl*.9*cov(d)*(skin<.5?1.:1.-cov(dShard(r,0.)+.0))); c.rgb+=vec3(1.)*sp*.35*c.a; }
+  if(skin<1.5) c=lit(c,vec3(.45,.50,1.)*exp(-crw*14.)*(.05+.04*br+.45*A)*S(-.05,.1,-d));
+  c=face(c,q,o+vec2(0.,-.02),.76,skin>1.5?1.:0.,deep,skin>1.5?vec3(.86,.84,1.):vec3(1.),glow);
+  /* now and then a star flashes in a crack */
+  if(skin<.5){ float u=fract(t*.31); float which=floor(t*.31); vec2 at=mod(which,3.)<.5?vec2(.31,.35):mod(which,3.)<1.5?vec2(.45,.02):vec2(.15,.41); float f=sin(3.1416*S(0.,.35,u))*(1.+A); c=lit(c,vec3(.85,.9,1.)*dSpk(rot(.3)*(r-at),.13*f+.001)*f+vec3(.5,.5,1.)*exp(-length(r-at)*30.)*.3*f); }
+  return c; }` };
+LIVE.fire = { bg: '#3a1f85', name: 'Fire', soft: .9, hop: .26, glsl: `
+float flame(vec2 p, vec2 b, float w, float H, float ph, float sway){ vec2 q=p-b; float u=q.y/H, up=clamp(u,0.,1.2); if(u<=-.39) return -.2; float T=t*(1.+act*.5);
+  q.x-=wind.x*.62*H*pow(up,1.5)+sway*up*up; float am=.34*w*S(0.,.55,up)*(1.+.7*up)+.07*up; q.x-=am*(.75*sin(up*5.2-T*4.6+ph)+.34*sin(up*9.4-T*7.3+ph*2.3));
+  float pr=u<0.?sqrt(max(0.,1.-u*u*6.4)):pow(max(0.,1.-u),1.28)*(1.+1.05*u); /* full below, a long thin tip above */
+  float bite=(fb(vec2(q.x*1.5/w*.5+ph,p.y*1.7-T*2.5))-.5)*(.10+1.5*up)*(pr*.75+.10)*w;
+  return w*pr-abs(q.x)+bite-S(.93,1.1,u)*.3; }
+float lick(vec2 p, vec2 b, float w, float H, float sp, float ph, float side){ /* a piece that tore off: born wide, rises, shrinks, gone */ float u=fract(t*sp*(1.+act*.4)+ph); vec2 c=b+vec2(side*(.10+.34*u)+.10*sin(u*8.+ph*9.)-wind.x*.0+wind.x*.55*u,u*H); vec2 q=(p-c)*rot(side*.5*sin(u*5.+ph*4.)-.25*wind.x); float s=w*S(0.,.16,u)*pow(1.-u,.8); float k=clamp(q.y/(s*2.6+.001),-1.,1.); q.x+=.35*s*sin(k*2.6+u*9.); return s*(k<0.?sqrt(max(0.,1.-k*k*2.2)):pow(1.-k,1.25))*.72-abs(q.x)-step(1.,abs(k))*.2; }
+
+vec4 fire0(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.6; float R=.60; vec2 o=vec2(0.,-.14);
+  c=lit(c,vec3(1.,.32,.08)*exp(-length(q-o)*2.2)*(.40+.2*act)*(.92+.08*sin(t*11.)*sin(t*7.3)));
+  /* tongues rise off the top of the round heart; each has its own time, they bend after you */
+  vec2 b=o+vec2(0.,.05); float f1=flame(q,b,.50,1.30+.2*act,0.,.06), f2=flame(q,b+vec2(-.32,-.10),.30,.92,2.1,-.14), f3=flame(q,b+vec2(.34,-.12),.28,1.0,4.4,.16);
+  float ball=-(length(q-o)-R); float body=smax(ball,smax(f1,smax(f2,f3,.06),.06),.10);
+  float L=max(lick(q,o+vec2(-.12,.95),.11,.85,.62,0.,-1.),lick(q,o+vec2(.16,.85),.12,.95,.53,.45,1.));
+  float all_=max(body,L), hgt=S(-.75,1.4,q.y-o.y);
+  float heat=all_*1.5+(.40-hgt*.80)+.12*(fb(vec2(q.x*2.4,q.y*1.5-t*2.4))-.5); vec3 k=mix(vec3(.80,.09,.15),vec3(.97,.26,.09),S(-.10,.10,heat)); k=mix(k,vec3(1.,.52,.10),S(.22,.32,heat)); k=mix(k,vec3(1.,.80,.26),S(.50,.60,heat)); k=mix(k,vec3(1.,.96,.76),S(.78,.95,heat));
+  c=over(c,ink(vec3(.38,.03,.10),cov(-all_-.028))); c=over(c,ink(k,cov(-all_)));
+  /* a soft round light in the middle, so it reads as a dot */ vec2 r=(q-o)/R; float z=sqrt(max(0.,1.-dot(r,r))); c.rgb+=vec3(1.,.85,.5)*z*z*.22*c.a; c=over(c,ink(vec3(1.),S(.03,-.01,ell(rot(.6)*(q-o-vec2(-.24,.24)),vec2(.10,.05)))*.55*cov(-ball)));
+  c=face(c,q,o+vec2(0.,-.05),.76,0.,vec3(.32,.04,.07),vec3(1.),vec3(1.,.4,.1));
+  for(int i=0;i<6;i++){ float g=float(i), sp=.42+.3*h1(g+3.), u=fract(t*sp+h1(g)); vec2 e=o+vec2((h1(g+floor(t*sp+h1(g))*7.)-.5)*1.1+wind.x*.6*u+.12*sin(u*7.+g),.3+u*1.7); float s=(.018+.02*h1(g+9.))*(1.-u)*S(0.,.1,u); float dd=length(q-e)-s; c=lit(c,vec3(1.,.7,.3)*cov(dd)+vec3(1.,.4,.1)*exp(-max(dd,0.)*30.)*.4*(1.-u)); }
+  return c; }
+/* ---- look 1: spirit flame. the same fire gone cold and ghostly: slower, taller, curling; a small wisp circles it */
+float wflame(vec2 p, vec2 b, float w, float H, float ph, float sway, float sp){ vec2 q=p-b; float u=q.y/H, up=clamp(u,0.,1.2); if(u<=-.39) return -.2; float T=t*sp*(1.+act*.6);
+  q.x-=wind.x*.75*H*pow(up,1.4)+sway*up*up; float am=.40*w*S(0.,.5,up)*(1.+.9*up)+.09*up; q.x-=am*(.8*sin(up*4.4-T*3.1+ph)+.30*sin(up*8.1-T*5.2+ph*1.7)+.18*sin(up*13.-T*7.9+ph*3.1));
+  float pr=u<0.?sqrt(max(0.,1.-u*u*6.4)):pow(max(0.,1.-u),1.5)*(1.+1.2*u);
+  float bite=(ns(vec2(q.x*2.2/w+ph*3.,p.y*2.1-T*1.9))-.5)*(.06+1.1*up)*(pr*.7+.1)*w;
+  return w*pr-abs(q.x)+bite-S(.92,1.08,u)*.3; }
+vec4 spirit(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.6; float R=.60; vec2 o=vec2(0.,-.14);
+  float br=.92+.08*sin(t*2.3)*sin(t*1.37);
+  c=lit(c,vec3(.25,.45,1.)*exp(-length(q-o)*2.3)*(.36+.22*act)*br);
+  /* the wisp: a little flame-light that travels round the dot, behind it when far */
+  float wa=t*1.25, wz=sin(wa); vec2 wp=o+vec2(cos(wa)*.80,.06+.64*wz+.05*sin(wa*2.3))-vec2(wind.x*.35,0.); float wr=(.062+.012*sin(t*9.))*(1.-.2*wz);
+  vec2 wq=q-wp; wq.x+=wind.x*.25*S(0.,.3,wq.y); float wd=length(wq*vec2(1.,.8+.25*S(0.,.2,wq.y)))-wr; vec4 W=lit(ink(mix(vec3(.55,.85,1.),vec3(.95,1.,1.),S(.0,-.04,wd)),cov(wd)),vec3(.35,.55,1.)*exp(-max(wd,0.)*14.)*.55);
+  if(wz>0.) c=over(c,W*.55);
+  vec2 b=o+vec2(0.,.05); float f1=wflame(q,b,.46,1.45+.25*act,1.3,.10,.72), f2=wflame(q,b+vec2(-.33,-.12),.28,1.05,3.4,-.18,.86), f3=wflame(q,b+vec2(.35,-.13),.26,1.12,5.2,.20,.64);
+  float ball=-(length(q-o)-R); float body=smax(ball,smax(f1,smax(f2,f3,.07),.07),.12);
+  float L=max(lick(q,o+vec2(.10,1.05),.10,.95,.38,.2,1.),lick(q,o+vec2(-.18,.90),.09,.90,.31,.7,-1.));
+  float all_=max(body,L), hgt=S(-.75,1.5,q.y-o.y);
+  float heat=all_*1.6+(.42-hgt*.85)+.22*step(body,L)+.10*(ns(vec2(q.x*2.6,q.y*1.4-t*1.6))-.5);
+  vec3 k=mix(vec3(.52,.30,.96),vec3(.24,.30,.98),S(-.06,.12,heat)); k=mix(k,vec3(.20,.58,1.),S(.20,.34,heat)); k=mix(k,vec3(.45,.88,1.),S(.48,.60,heat)); k=mix(k,vec3(.90,.99,1.),S(.76,.95,heat));
+  float ghost=mix(1.,.72,S(.15,1.1,q.y-o.y-.35)); /* the high tongues thin out like breath */
+  c=over(c,ink(vec3(.12,.05,.38),cov(-all_-.028)*mix(1.,.85,1.-ghost))); c=over(c,ink(k,cov(-all_)*ghost));
+  vec2 r=(q-o)/R; float z=sqrt(max(0.,1.-dot(r,r))); c.rgb+=vec3(.7,.9,1.)*z*z*.20*c.a; c.rgb+=vec3(.55,.25,.9)*S(.2,-.9,r.y)*S(.5,1.,length(r))*.18*cov(-ball);
+  c=over(c,ink(vec3(1.),S(.03,-.01,ell(rot(.6)*(q-o-vec2(-.24,.24)),vec2(.10,.05)))*.6*cov(-ball)));
+  c=face(c,q,o+vec2(0.,-.05),.76,0.,vec3(.10,.07,.36),vec3(1.),vec3(.35,.8,1.));
+  for(int i=0;i<5;i++){ float g=float(i), sp=.28+.22*h1(g+5.), u=fract(t*sp+h1(g+2.)); vec2 e=o+vec2((h1(g+floor(t*sp+h1(g+2.))*5.)-.5)*1.2+wind.x*.6*u+.16*sin(u*5.+g*2.),.35+u*1.6); float s=(.016+.016*h1(g+11.))*(1.-u)*S(0.,.12,u); float dd=abs(length(q-e)-s*1.2)-s*.35; c=lit(c,vec3(.6,.85,1.)*cov(dd)*.9+vec3(.3,.5,1.)*exp(-max(dd,0.)*30.)*.35*(1.-u)); }
+  if(wz<=0.) c=over(c,W);
+  return c; }
+
+/* ---- look 2: ember. a round coal, hard: it barely squashes, it tips. heat runs up through its cracks, small flames lick out of them */
+float tuft(vec2 p, vec2 b, float w, float H, float ph){ float u0=fract(t*.23+ph), life=S(0.,.15,u0)*S(1.,.7,u0); H*=(.2+.8*life)*(1.+.35*act); vec2 q=p-b; float u=q.y/H, up=clamp(u,0.,1.2); if(u<-.5) return -.2;
+  q.x-=wind.x*.7*H*up*up+.32*w*up*(sin(up*5.-t*6.3+ph*7.)+.4*sin(up*9.-t*9.1+ph*3.)); float pr=u<0.?sqrt(max(0.,1.-u*u*4.)):pow(max(0.,1.-u),1.4)*(1.+1.1*u); return w*(.45+.55*life)*pr-abs(q.x)-S(.92,1.05,u)*.2-(1.-life)*.05; }
+vec4 ember(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/mix(1.,sq.y,.3)-.75; q.x/=mix(1.,sq.x,.3); q.x-=lean.x*(q.y+.75)*.75; float R=.60; vec2 o=vec2(0.,-.14);
+  vec2 r=(q-o)/R; float hb=.9+.1*sin(t*1.9)*sin(t*1.13)+.25*act;
+  c=lit(c,vec3(1.,.30,.06)*exp(-length(q-o)*2.4)*.30*hb);
+  /* the coal: a hard round, only a little lumpy */
+  float a=atan(r.y,r.x); float lump=.010*sin(a*4.+1.3)+.007*sin(a*7.-.7);
+  float ball=-(length(q-o)-R-lump); float z=sqrt(max(0.,1.-dot(r,r)));
+  vec2 uv=r/(.5+z*.7); float w0=ns(uv*1.6+vec2(5.,2.)); float n1=ns(uv*2.3+vec2(3.1,7.7)+w0*1.4), n2=ns(rot(.8)*uv*4.6+vec2(9.,1.)+w0);
+  float d1=abs(n1-.5)*2., d2=abs(n2-.5)*2.; float cr=min(d1,d2*1.5+.06*(1.+S(.2,.6,d1)*3.)); /* big cracks, and small ones that branch off */
+  vec3 n=normalize(vec3(r,z+.15)); float key=max(0.,dot(n,normalize(vec3(-.55,.65,.55)))), bounce=S(.1,-1.,r.y);
+  float plate=S(.04,.34,cr); /* each plate is a little cushion: dark at its edge, lit on top */
+  vec3 coal=vec3(.10,.065,.08)+vec3(.34,.27,.28)*pow(key,2.)*(.35+.65*plate)+vec3(.75,.22,.07)*bounce*.75*hb; coal*=.55+.45*plate; coal+=vec3(.9,.25,.08)*pow(1.-z,3.)*.35*hb;
+  coal+=vec3(.16,.12,.13)*pow(max(0.,dot(n,normalize(vec3(-.45,.55,.7)))),14.)*plate;
+  /* heat travels upward through the cracks in slow pulses */
+  float pulse=.5+.5*sin(t*(1.5+act*2.)-r.y*3.4+n1*4.); float W=.10*(.7+.3*pulse)*(1.+.4*act);
+  float glow=S(W,W*.2,cr), bleed=exp(-cr*6.)*(.38+.5*pulse);
+  vec3 hot=mix(vec3(.92,.20,.05),vec3(1.,.60,.14),S(.2,.9,glow*(.4+.6*pulse))); hot=mix(hot,vec3(1.,.93,.62),S(.7,1.,glow)*pulse);
+  vec3 col=coal+vec3(.85,.22,.05)*bleed*(.5+.4*z); col=mix(col,hot,glow*S(.0,.3,z+.05));
+  col+=vec3(1.,.45,.12)*exp(-length(q-o-vec2(.05,.55))*4.)*.14*hb; /* where the flames rise the coal glows */ vec2 fq=(q-o-vec2(0.,-.10))/vec2(.46,.28); col+=vec3(.95,.38,.10)*exp(-dot(fq,fq)*1.6)*.30*hb*(.75+.25*pulse); /* warm behind the face */
+  c=over(c,ink(vec3(.30,.05,.05),cov(-ball-.026))); c=over(c,ink(col,cov(-ball)));
+  c=over(c,ink(vec3(1.,.95,.9),S(.03,-.01,ell(rot(.6)*(q-o-vec2(-.25,.27)),vec2(.11,.045)))*.45*cov(-ball)));
+  /* small flames lick out of the cracks on top, born and gone on their own times */
+  float F=max(tuft(q,o+vec2(-.22,.50),.10,.46,.0),max(tuft(q,o+vec2(.10,.55),.13,.66,.37),tuft(q,o+vec2(.36,.42),.08,.38,.71)));
+  float base=S(.12,-.01,ball); float hf=S(.5,1.2,q.y-o.y); vec3 fk=mix(vec3(1.,.93,.62),vec3(1.,.56,.12),S(.0,.3,hf+.08-F*1.6)); fk=mix(fk,vec3(.93,.22,.10),S(.35,.85,hf-F*.8));
+  c=over(c,ink(vec3(.42,.06,.06),cov(-F-.022)*base)); c=over(c,ink(fk,cov(-F)*base)); c=lit(c,vec3(1.,.5,.12)*exp(-max(-F,0.)*18.)*.12*base);
+  c=face(c,q,o+vec2(0.,-.06),.75,0.,vec3(.07,.03,.04),vec3(1.),vec3(1.,.45,.1));
+  for(int i=0;i<5;i++){ float g=float(i), sp=.35+.3*h1(g+4.), u=fract(t*sp+h1(g+1.)); vec2 e=o+vec2((h1(g+floor(t*sp+h1(g+1.))*3.)-.5)*.9+wind.x*.6*u+.10*sin(u*8.+g),.5+u*1.4); float s=(.015+.016*h1(g+8.))*(1.-u)*S(0.,.1,u); float dd=length(q-e)-s; c=lit(c,vec3(1.,.65,.25)*cov(dd)+vec3(1.,.35,.08)*exp(-max(dd,0.)*30.)*.4*(1.-u)); }
+  return c; }
+
+vec4 being(vec2 p){ if(skin>1.5) return ember(p); if(skin>.5) return spirit(p); return fire0(p); }` };
+LIVE.water = { bg: '#f2608c', name: 'Water', soft: 1, hop: .34, glsl: `
+float net(vec2 p){ float r=0.; vec2 q=p; for(int i=0;i<3;i++){ q+=vec2(sin(q.y*1.7+t*.9+float(i)),cos(q.x*1.6-t*.75+float(i)*2.))*.42; r+=1./(1.+30.*abs(sin(q.x*1.35)+cos(q.y*1.45))); } return r/1.5; }
+/* skin 0: the clear drop he loves. Keep it exactly as it is. */
+vec4 clear(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.7; float R=.62; vec2 o=vec2(0.,-.12);
+  vec2 r=q-o; float a=atan(r.y,r.x); /* the skin trembles; when it moves, waves run round it */ float wob=.014*sin(a*3.+t*2.4)+.03*sq.z*sin(a*2.+t*6.)+.012*sin(a*5.-t*3.1); r.x+=wind.x*.10*S(-.6,.6,r.y);
+  float d=length(r)-R-wob*R; vec2 n2=r/R; float z=sqrt(max(0.,1.-dot(n2,n2))); vec3 n=vec3(n2,z);
+  /* a lens: dark at the top edge, the light gathers bright at the bottom */ vec3 k=mix(vec3(.02,.20,.62),vec3(.08,.46,.95),S(-.2,.9,z)); k=mix(k,vec3(.40,.85,1.),S(-.1,-.95,n.y)*pow(1.-z*.6,2.)*.9);
+  vec2 rf=q+n2*.35*z; k+=vec3(.45,.85,1.)*S(.30,.75,net(rf*3.2))*.38*z; k=mix(k,vec3(.02,.12,.45),pow(1.-z,2.5)*S(-.2,.9,n.y)*.8); k+=vec3(.6,.95,1.)*pow(1.-z,4.)*S(-.1,-.9,n.y)*.6;
+  float hl=S(.03,-.01,ell(rot(.6)*(r-vec2(-.25,.27)),vec2(.14,.07))); k=mix(k,vec3(1.),hl*.95); float h2_=S(.02,-.01,length(r-vec2(-.38,.06))-.035); k=mix(k,vec3(1.),h2_*.85);
+  /* small bubbles rise inside and shine */ for(int i=0;i<4;i++){ float g=float(i), u=fract(t*(.12+.05*g)+g*.31); vec2 e=o+vec2(.30*sin(g*2.4+t*.7),-.45+.9*u); float s=(.025+.02*h1(g))*S(0.,.1,u)*S(1.,.85,u); float l=length(r-e+o); k+=vec3(.6,.95,1.)*S(.012,0.,abs(l-s))*.6; k+=vec3(1.)*S(.01,0.,length(r-e+o+vec2(s*.4,-s*.4)))*.7; }
+  c=over(c,ink(vec3(.02,.10,.36),cov(d-.022))); c=over(c,ink(k,cov(d)));
+  c=face(c,q,o+vec2(0.,-.04),.74,0.,vec3(.02,.07,.30),vec3(1.),vec3(.1,.5,1.));
+  /* when it is shaken, drops fly off */ for(int i=0;i<4;i++){ float g=float(i), u=fract(t*.5+g*.25); float s=h1(floor(t*.5+g*.25)*3.+g)>.5?1.:-1.; float on=S(.15,.6,abs(wind.x)+abs(sq.z)*.6); vec2 e=o+vec2(s*(.55+.6*u),.25+.7*u-1.6*u*u); float dd=length(q-e)-.04*(1.-u*.5); c=over(c,ink(mix(vec3(.1,.45,.95),vec3(.8,.97,1.),.4),cov(dd)*on*S(1.,.8,u))); }
+  return c; }
+/* skin 1: deep sea. skin 2: frozen over */
+vec4 other(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.7; float R=.62; vec2 o=vec2(0.,-.12);
+  if(skin>1.5){ q=p; q.y=(q.y+.75)/(1.+(sq.y-1.)*.2)-.75; q.x/=1.+(sq.x-1.)*.2; q=rot(lean.x*.8)*(q-vec2(0.,-.74))+vec2(0.,-.74); } /* ice is hard: it barely squashes, it tips over its foot */
+  float L1=step(.5,skin)*step(skin,1.5), L2=step(1.5,skin); float hard=1.-L2*.8; /* ice barely trembles */
+  vec2 r=q-o; float a=atan(r.y,r.x); /* the skin trembles; when it moves, waves run round it */ float wob=.014*sin(a*3.+t*2.4)+.03*sq.z*sin(a*2.+t*6.)+.012*sin(a*5.-t*3.1); if(skin>1.5) wob*=.2; else r.x+=wind.x*.10*S(-.6,.6,r.y);
+  float d=length(r)-R-wob*R; vec2 n2=r/R; float z=sqrt(max(0.,1.-dot(n2,n2))); vec3 n=vec3(n2,z); vec2 rf=q+n2*.35*z;
+  vec3 k, rim, deep, glow, drop;
+  if(skin<1.5){
+  /* deep sea: ink-blue water, a slow lantern of light drifts inside, plankton circles round and blinks */
+  float T=t*(1.+act*.8); float mur=fb(rf*2.3+vec2(t*.07,-t*.11));
+  k=mix(vec3(.015,.035,.14),vec3(.05,.13,.36),S(-.2,.9,z)); k*=.70+.6*mur;
+  k=mix(k,vec3(.02,.36,.46),S(-.1,-.95,n.y)*pow(1.-z*.6,2.)*.8); /* teal bounce from below */
+  vec2 lp=vec2(.26*sin(t*.31)+.08*sin(t*.17+2.),-.10+.20*sin(t*.23+1.)); float br=(.65+.35*sin(t*.8)*sin(t*.53+.7))*(1.+act); vec2 dl=r-lp-n2*.12*z; float lg=exp(-dot(dl,dl)*9.);
+  k+=vec3(.04,.45,.60)*lg*br*.9+vec3(.3,.95,.85)*exp(-dot(dl,dl)*40.)*br*.85+vec3(.85,1.,.95)*exp(-dot(dl,dl)*260.)*br*.6; /* the slow light, refracted by the lens */
+  k+=vec3(.10,.55,.75)*S(.45,.80,net(rf*2.6+lp))*.16*z*(.4+lg*1.4); /* faint light threads near the lantern */
+  k+=vec3(.30,.85,1.)*pow(1.-z,4.)*S(-.1,-.9,n.y)*.5; k=mix(k,vec3(.0,.01,.05),pow(1.-z,2.5)*S(-.2,.9,n.y)*.7);
+  for(int i=0;i<2;i++){ float g=float(i); vec2 pg=rot(T*(.07+.05*g)*(g<.5?1.:-1.))*(r-n2*.15*z)*(9.+5.*g)+g*7.; vec2 id=floor(pg); float hh=h2(id+g*13.); vec2 pp=fract(pg)-.5-(vec2(h2(id+3.),h2(id+5.))-.5)*.5; float tw=pow(.5+.5*sin(T*(1.+2.*hh)+hh*40.),4.); k+=mix(vec3(.3,1.,.8),vec3(.5,.7,1.),hh)*S(.16,.03,length(pp))*step(.55,hh)*tw*(.9-.3*g)*(.4+lg); } /* specks drift round, two layers, two speeds */
+  for(int i=0;i<6;i++){ float g=float(i), sp=(.10+.07*h1(g))*(g<3.5?1.:-1.); float an=g*.898+T*sp; float rr=.16+.36*h1(g+4.); vec2 e=vec2(cos(an)*rr,sin(an)*rr*.55+.18*sin(T*.21+g*1.7)); float dz=sin(an); /* goes round: brighter in front */
+    float bl=(.25+.75*pow(.5+.5*sin(T*(1.1+.9*h1(g+7.))+g*2.3),2.))*(.6+.4*dz); float l=length(r-e); vec3 pc=mix(vec3(.35,1.,.75),vec3(.55,.75,1.),h1(g+11.));
+    k+=pc*(S(.034,.010,l)*1.4+exp(-l*l*420.)*1.+exp(-l*l*50.)*.35)*bl; }
+  float hl=S(.03,-.01,ell(rot(.6)*(r-vec2(-.25,.27)),vec2(.13,.06))); k=mix(k,vec3(.80,.92,1.),hl*.80); float h2_=S(.02,-.01,length(r-vec2(-.38,.06))-.03); k=mix(k,vec3(.8,.95,1.),h2_*.6);
+  rim=vec3(.01,.05,.20); deep=vec3(.0,.02,.07); glow=vec3(.2,.95,.85); drop=vec3(.35,1.,.8);
+  } else {
+  /* frozen over: a shell of white frost, clear blue ice inside with a trapped bubble, fine cracks, glints run round */
+  float fr=fb(r*7.+3.); float ck=fb(rf*2.6+9.);
+  k=mix(vec3(.36,.64,.92),vec3(.76,.92,1.),S(-.2,.9,z)); vec2 cr=r-vec2(.03-wind.x*.09,-.05-abs(wind.x)*.03); /* the water inside sloshes behind the move */ float ca=atan(cr.y,cr.x); float cl_=length(cr)+.025*fr+.018*sin(ca*3.+t*1.3)+.012*sin(ca*2.-t*.9+wind.x*3.); float core=S(.48,.44,cl_); /* the water inside still moves */
+  k=mix(k,mix(vec3(.04,.30,.78),vec3(.22,.66,1.),S(.25,-.40,cr.y)),core*.85); k+=vec3(.55,.9,1.)*S(.10,.0,abs(cl_-.40))*S(.0,-.3,cr.y)*core*.6; k=mix(k,vec3(.9,.97,1.),S(.012,.0,abs(cl_-.45))*.7); /* still water inside: a clear core, light gathers at its bottom, a bright rim where ice starts */
+  k=mix(k,vec3(.70,.66,1.),S(-.1,-.95,n.y)*pow(1.-z*.6,2.)*.55); /* lilac bounce from below */
+  float fz=pow(1.-z,1.4)*S(.30,.62,fr); k=mix(k,vec3(.96,.99,1.),fz*.9); vec2 gc=r*34.; k+=vec3(.6)*step(.82,h2(floor(gc)))*S(.22,.10,length(fract(gc)-.5))*fz; /* crunchy frost grains */ /* frost crust at the edge */
+  float cl=S(.010,.0,abs(ck-.5))*S(.15,.6,z)*S(.3,.6,fr); k=mix(k,vec3(1.),cl*.7); k-=vec3(.10,.06,.0)*S(.03,.010,abs(ck-.5))*(1.-cl)*z*.4*S(.3,.6,fr); /* cracks: bright line, soft shade beside */
+  for(int i=0;i<3;i++){ float g=float(i), u=fract(t*.06+g*.33); vec2 e=vec2(.05+.06*sin(g*2.+u*6.),-.32+.55*u); float s=.035-.008*g; float l=length(r-e); float on=S(0.,.15,u)*S(1.,.8,u); k=mix(k,vec3(.95,1.,1.),S(.012,.0,abs(l-s))*.7*on); k=mix(k,vec3(1.),S(.012,0.,length(r-e+vec2(s*.4,-s*.4)))*on); }
+  float hl=S(.006,-.006,ell(rot(.6)*(r-vec2(-.25,.27)),vec2(.16,.075))); k=mix(k,vec3(1.),hl); float h2_=S(.02,-.01,length(r-vec2(-.38,.06))-.035); k=mix(k,vec3(1.),h2_*.9);
+  k=mix(k,vec3(.12,.36,.66),pow(1.-z,3.)*S(-.2,.9,n.y)*.5);
+  rim=vec3(.10,.28,.56); deep=vec3(.04,.15,.36); glow=vec3(.35,.75,1.); drop=vec3(.88,.97,1.);
+  }
+  if(L2>.5){ /* two icicles grow from the bottom; a drop is born at the long tip and falls */ float ice=1e3; for(int i=0;i<3;i++){ float g=float(i); float ix=.26+.11*g, ih=.20-.06*g; vec2 ip=q-vec2(ix,o.y-sqrt(R*R-ix*ix)+.04); float iu=clamp(-ip.y/ih,0.,1.); float iw=(.050-.008*g)*pow(1.-iu,1.2)+.003; ice=min(ice,max(abs(ip.x)-iw,max(ip.y-.05,-ip.y-ih))); }
+    vec2 tp=vec2(.26,o.y-sqrt(R*R-.0676)+.04-.20); float u=fract(t*.32); float fall=max(0.,u-.72)/.28; vec2 dp=q-tp-vec2(0.,-.03*S(0.,.7,u)-1.1*fall*fall); float dd=length(dp/vec2(1.,1.2))-.030*S(.05,.7,u); c=over(c,ink(vec3(.62,.86,1.),cov(dd)*S(1.,.85,u))); c=over(c,ink(vec3(1.),cov(length(dp-vec2(-.009,.01))-.009)*S(.3,.7,u)*S(1.,.85,u)));
+    float ii=S(.006,-.006,ice)*step(.0,d); k=mix(mix(vec3(.50,.80,1.),vec3(.95,1.,1.),S(.012,-.012,abs(q.x-.255-.11*floor((q.x-.205)/.11+.0))-.012)*.0+S(-.2,.0,-q.y+o.y-R*.55)*.6),vec3(1.),.0)*ii+k*(1.-ii); d=min(d,ice); }
+  c=over(c,ink(rim,cov(d-.022))); c=over(c,ink(k,cov(d)));
+  if(L2>.5){ /* glints travel round the frost */ for(int i=0;i<4;i++){ float g=float(i); float an=g*1.57+t*(.22+.08*g)*(1.+act); vec2 e=vec2(cos(an),sin(an))*R*(.82+.06*h1(g)); float f=pow(max(0.,sin(t*(1.7+.6*h1(g+2.))+g*2.)),6.)*(1.+act); vec2 dv=abs(r-e); float st=S(.10,0.,dv.x+dv.y*9.)+S(.10,0.,dv.y+dv.x*9.); c=lit(c,vec3(1.)*(st*.8+S(.025,0.,length(dv))*.6)*f*c.a); } }
+  if(L1>.5){ /* the light shows through the edge; two plankton drift up outside */ for(int i=0;i<2;i++){ float g=float(i), u=fract(t*(.09+.04*g)+g*.5); vec2 e=o+vec2((g<.5?-1.:1.)*(.72+.12*sin(u*6.+g)),-.35+1.3*u); float l=length(q-e); float bl=(.6+.4*sin(t*2.3+g*3.))*S(0.,.15,u)*S(1.,.75,u); c=lit(c,vec3(.35,1.,.8)*(S(.02,.005,l)*.9+exp(-l*l*400.)*.25)*bl); } }
+  c=face(c,q,o+vec2(0.,-.04),.74,0.,deep,vec3(1.),glow);
+  /* when it is shaken, drops fly off */ for(int i=0;i<4;i++){ float g=float(i), u=fract(t*.5+g*.25); float s=h1(floor(t*.5+g*.25)*3.+g)>.5?1.:-1.; float on=S(.15,.6,abs(wind.x)+abs(sq.z)*.6); if(skin>1.5) on=0.; vec2 e=o+vec2(s*(.55+.6*u),.25+.7*u-1.6*u*u); float dd=length(q-e)-.04*(1.-u*.5); c=over(c,ink(drop,cov(dd)*on*S(1.,.8,u))); }
+  return c; }
+vec4 being(vec2 p){ if(skin<.5) return clear(p); return other(p); }` };
+LIVE.ice = { bg: '#2456d8', name: 'Ice', soft: .08, hop: .2, tilt: .36, glsl: `
+/* a four point glint */
+float glint(vec2 p, float s){ p=abs(p); float a=S(s,0.,p.x)*S(s*.09,0.,p.y)+S(s,0.,p.y)*S(s*.09,0.,p.x); return a+S(s*.22,0.,length(p)); }
+/* cold mist that sinks off the bottom and spreads; it trails behind the drag */
+float mist(vec2 q, vec2 o, float T){ float m=0.; float n=fb(vec2(q.x*4.,q.y*3.5+T*.8)); for(int i=0;i<4;i++){ float g=float(i), u=fract(T*(.20+.04*g)+g*.25); vec2 e=o+vec2((h1(g+floor(T*(.20+.04*g)+g*.25)*2.)-.5)*.5+wind.x*(.1+.5*u*u),-.42-.66*u); float rr=.12+.24*u; float dd=length((q-e)*vec2(1.,1.25))/rr;
+  m+=S(1.,.45,dd+(n-.5)*.8)*pow(1.-u,1.1)*S(0.,.12,u); } return min(m,1.); }
+vec2 ck(int i){ if(i==0) return vec2(.10,.50); if(i==1) return vec2(.19,.40); if(i==2) return vec2(.26,.31); if(i==3) return vec2(.33,.27); if(i==4) return vec2(.40,.14); return vec2(.44,.05); }
+vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 o=vec2(0.,-.14); vec2 q=p-o; q*=rot(lean.x*.95); q.y=(q.y+.6)/(1.+(sq.y-1.)*.35)-.6; q.x/=1.+(sq.x-1.)*.35; q+=o; float R=.6;
+  float T=t*(1.+act*.6); float sk1=step(.5,skin)*step(skin,1.5), sk2=step(1.5,skin);
+  vec2 r=q-o; vec2 n2=r/R; float l2=dot(n2,n2); float z=sqrt(max(0.,1.-l2)); float a=atan(r.y,r.x);
+  /* the snowball is lumpy, the ice is round */ float d=length(r)-R; d+=sk1*(.020*(ns(vec2(a*3.2,1.7))-.5)+.008*(h2(floor(vec2(a*40.,3.)))-.5));
+  /* behind: the mist that falls off it */ float M=mist(q,o,T)*(1.-sk1*.5)*(.85+act*.4); vec3 mc=mix(vec3(.82,.94,1.),vec3(.62,1.,.86),sk2*.5); c=over(c,ink(mc,M*.68));
+  /* coloured cold light round it */ c=lit(c,mix(vec3(.30,.70,1.),vec3(.25,.9,.6),sk2)*exp(-length(r)*2.6)*(.10+.12*act));
+  vec3 k, deep;
+  vec2 rf=r*(1.-.42*z); /* what you see through it: bent, upside down */
+  if(skin<.5){
+    /* clear ice: deep blue edge, bright cold heart, the bottom catches the light */
+    k=mix(vec3(.04,.20,.64),vec3(.38,.68,.98),S(.0,.75,z)); k=mix(k,vec3(.80,.95,1.),S(.15,-.85,n2.y)*S(.15,.9,z)*.75); k=mix(k,vec3(.05,.20,.60),S(.0,.9,n2.y)*S(.2,.9,z)*.45);
+    /* cut planes inside break the light into sharp pieces, like a real chunk of ice */ float fv=0.; for(int i=0;i<4;i++){ float g=float(i); float an=g*1.37+.6; fv+=step(0.,dot(rf,vec2(cos(an),sin(an)))-(h1(g+11.)-.5)*.5)*(.5+.5*h1(g+5.)); } float fs=fract(fv*.61);
+    k*=.80+.34*fs*S(.1,.6,z); 
+    /* light travels through it, bent by the round and broken by the planes */ float u=dot(rf,normalize(vec2(1.,.55)))/R+fs*.22; float P=-1.6+3.2*fract(T*.16); float band=exp(-pow((u-P)*5.,2.))+.6*exp(-pow((u-P+.34)*14.,2.)); k+=vec3(.75,.95,1.)*band*.50*S(0.,.6,z);
+    float u2=dot(rf,normalize(vec2(-.4,1.)))/R; float P2=1.5-3.*fract(T*.11+.4); k+=vec3(.6,.9,1.)*exp(-pow((u2-P2)*7.,2.))*.22*z;
+    /* a crack inside: a thin flaw with a glint running down it */ vec2 cq=r*(1.-.12*z); float cr=1e3, cu=0., acc=0.; for(int i=0;i<5;i++){ vec2 A=ck(i), B=ck(i+1); float sd=seg(cq,A,B); if(sd<cr){ cr=sd; vec2 dd=B-A; cu=acc+clamp(dot(cq-A,dd)/dot(dd,dd),0.,1.); } acc+=1.; }
+    cr=min(cr,seg(cq,ck(2),ck(2)+vec2(.11,.07))*1.3); cr=min(cr,seg(cq,ck(4),ck(4)+vec2(-.09,-.04))*1.5); float cl=S(.016,.004,cr)*S(5.2,4.,cu); float cf=exp(-cr*20.)*.28*fb(cq*14.);
+    k=mix(k,vec3(.03,.16,.52),S(.04,.008,cr)*.3); k=mix(k,vec3(.95,1.,1.),cl*.85+cf); k+=vec3(1.)*cl*exp(-pow((cu-fract(T*.22)*7.+1.)*1.6,2.))*.9;
+    /* trapped bubbles drift up slowly, are born at the bottom and fade at the top */ for(int i=0;i<5;i++){ float g=float(i), u=fract(T*(.035+.02*h1(g+2.))+h1(g)); vec2 e=vec2((h1(g+7.)-.5)*.55-.10+.05*sin(u*6.+g),-.40+.72*u); float s=.012+.022*h1(g+4.); float on=S(0.,.15,u)*S(1.,.8,u); float bl=length(rf-e); k=mix(k,vec3(.35,.62,.95),S(s,s*.5,bl)*on*.35); k+=vec3(1.)*S(.008,0.,abs(bl-s))*on*.55; k+=vec3(1.)*S(s*.45,0.,length(rf-e+vec2(s*.35,-s*.35)))*on*.8; }
+    k+=vec3(.75,.95,1.)*S(.20,.06,1.-length(n2))*S(.0,.08,1.-length(n2))*S(.0,-.6,n2.y-n2.x*.6)*.7; deep=vec3(.04,.14,.42);
+  } else if(skin<1.5){
+    /* packed snow: round lumps pressed together, a deep blue shadow, crumbs of light */ float b1=ns(r*6.+3.), b2=ns((r+vec2(.035,-.04))*6.+3.); float lump=(b1-b2)*3.2; float crease=S(.30,.12,b1);
+    vec3 nn=normalize(vec3(n2,z*1.05)); float L=dot(nn,normalize(vec3(-.55,.72,.45))); float sh=L+lump*.45-crease*.25+(h2(floor(r*90.))-.5)*.10;
+    k=mix(vec3(.32,.42,.84),vec3(.76,.85,1.),S(-.30,.35,sh)); k=mix(k,vec3(1.,1.,1.),S(.45,.90,sh)); k=mix(k,vec3(.62,.84,1.),S(.0,-.9,n2.y)*pow(1.-z,1.1)*.65);
+    float gl=step(.982,h2(floor(r*75.)))*S(.2,.8,sh); float tw=.5+.5*sin(T*4.+h2(floor(r*75.)+3.)*40.); k+=vec3(.9,.97,1.)*gl*tw*.7; k=mix(k,vec3(.75,.82,1.),crease*S(.3,-.3,sh)*.0);
+    deep=vec3(.12,.20,.52);
+  } else {
+    /* aurora ice: dark night-blue ice with curtains of green and violet light slowly moving inside */
+    k=mix(vec3(.04,.05,.24),vec3(.10,.12,.40),S(.0,.9,z)); k+=vec3(.30,.10,.45)*S(.2,.9,n2.y)*.35; float x=rf.x/R, y=rf.y/R;
+    float w1=y+.05-.13*sin(x*2.6+T*.45)-.06*sin(x*5.7-T*.8+1.); float rays=.55+.45*sin(x*17.+3.*sin(x*3.1-T*.6)+T*.3); float edge=exp(-pow(w1*9.,2.)); float cur=S(-.02,.05,w1)*exp(-w1*2.6)*rays;
+    vec3 gcol=mix(vec3(.25,1.,.55),vec3(.78,.32,1.),S(.02,.45,w1)); k+=gcol*(cur*1.05+edge*.75)*S(0.,.35,z)*(1.+act*.6);
+    float w2=y+.42-.08*sin(x*2.3-T*.4+2.); k+=vec3(.30,.85,.75)*exp(-pow(w2*7.,2.))*.25*z;
+    float st=step(.993,h2(floor(rf*60.)))*(.5+.5*sin(T*3.+h2(floor(rf*60.))*30.)); k+=vec3(.8,.9,1.)*st*.8;
+    k=mix(k,vec3(.30,.55,.95),pow(1.-z,3.)*.55);
+    deep=vec3(.02,.05,.22);
+  }
+  /* a frosted rim: white crystals grow in from the edge, most on the cold bottom */ float fr=sk1>.5?.5:fb(vec2(a*4.,length(r)*7.)+vec2(0.,3.)); float fz=1.-z+(fr-.5)*.55+S(.2,-.9,n2.y)*.18; float rim=S(.50,.72,fz)*(1.-sk1*.8)*(1.-sk2*.3); float grain=h2(floor(r*120.)); 
+  k=mix(k,mix(vec3(.88,.96,1.),vec3(.70,.88,1.),sk2),rim*(.62+.30*grain)); k+=vec3(.9,.97,1.)*S(.40,.50,fz)*S(.55,.50,fz)*.10*(1.-sk1);
+  /* key light top left: a bright window; bounce from below */ float win=S(.02,-.01,ell(rot(.62)*(r-vec2(-.25,.27)),vec2(.15,.075))); float win2=S(.02,-.01,length(r-vec2(-.40,.07))-.032); float hard_=1.-sk1*.65;
+  k+=mix(vec3(.30,.80,1.),vec3(.35,1.,.7),sk2)*pow(1.-z,2.)*S(-.1,-.9,n2.y)*.55;
+  k=mix(k,vec3(1.),win*.95*hard_); k=mix(k,vec3(1.),win2*.85*hard_);
+  /* the mist hugs its bottom */ float hug=S(.0,-.6,n2.y)*S(.4,1.,1.-z)*S(.3,.8,fb(vec2(a*5.,T*.5)))*(1.-sk1*.6); k=mix(k,vec3(.92,.98,1.),hug*.35);
+  c=over(c,ink(deep,cov(d-.024))); c=over(c,ink(k,cov(d)));
+  c=face(c,q,o+vec2(0.,-.05),.74,0.,deep*.85,vec3(1.),mix(vec3(.35,.7,1.),vec3(.3,1.,.6),sk2));
+  /* frost sparkles flash on the skin and die */ for(int i=0;i<3;i++){ float g=float(i), sp=.45+.2*h1(g+1.), u=fract(T*sp+g*.37); float id=floor(T*sp+g*.37)*5.+g; float an=h1(id)*6.283; float rr=R*(.72+.22*h1(id+1.)); vec2 e=o+vec2(cos(an),sin(an)*.95)*rr; float on=pow(sin(3.1416*u),3.)*(.7+.3*act); c=lit(c,vec3(1.)*glint(q-e,.09*(.6+.4*on))*on*.9); }
+  /* when it is flung, chips of frost break off behind it, glint and fall */ float fl=S(.15,.55,abs(wind.x)); if(fl>0.){ for(int i=0;i<3;i++){ float g=float(i), u=fract(t*.9+g*.33); float sd=sign(wind.x+1e-4); vec2 e=o+vec2(sd*(.50+.75*u)+.10*(h1(g+floor(t*.9+g*.33))-.5),.05+.25*h1(g+2.)+.4*u-1.3*u*u); vec2 w=(q-e)*rot(u*7.+g); float dd=max(abs(w.x),abs(w.y)*1.6)-.05*(1.-u*.5); float on=fl*S(0.,.08,u)*S(1.,.7,u); c=over(c,ink(deep*.9,cov(dd-.010)*on)); c=over(c,ink(mix(vec3(.80,.95,1.),vec3(1.),S(.0,-.02,w.y+w.x*.3)),cov(dd)*on)); } }
+  /* snow flakes drift round the snowball */ if(sk1>.5){ for(int i=0;i<4;i++){ float g=float(i), u=fract(T*(.18+.06*h1(g))+h1(g+3.)); vec2 e=o+vec2((h1(g+floor(T*(.18+.06*h1(g))+h1(g+3.))*3.)-.5)*1.6+.08*sin(u*9.+g)+wind.x*.4*u,.75-1.9*u); float on=S(0.,.1,u)*S(1.,.8,u); float dd=length(q-e)-.028; float bh=S(R+.05,R+.02,length(e-o)); c=over(c,ink(vec3(1.),cov(dd)*on*(1.-bh))); } }
+  return c; }` };
+LIVE.stone = { bg: '#e0672c', name: 'Stone', soft: 0, hop: .13, tilt: .42, glsl: `
+vec2 vor(vec2 u){ vec2 i=floor(u), f=fract(u); float d1=8., d2=8.; for(int k=0;k<9;k++){ vec2 g=vec2(mod(float(k),3.)-1.,floor(float(k)/3.)-1.); vec2 o=g+.15+.7*vec2(h2(i+g+41.),h2(i+g+77.))-f; float dd=dot(o,o); if(dd<d1){ d2=d1; d1=dd; } else if(dd<d2) d2=dd; } return vec2(sqrt(d1),sqrt(d2)-sqrt(d1)); }
+float tri(float x){ return abs(fract(x)-.5)*2.; }
+/* one fleck in each cell of a grid, if the cell is lucky: gives 0..1, and the hash in h */
+float fleck(vec2 u, float dens, float sz, float sd, out float h){ vec2 i=floor(u), f=fract(u)-.5; h=h2(i+sd); vec2 o=(vec2(h2(i+sd+3.1),h2(i+sd+7.7))-.5)*.45; return step(1.-dens,h)*S(sz,sz*.35,length(f-o)); }
+/* a crystal point: b its foot, a its angle, w half width, l length. gives distance (<0 inside) and the side in s */
+float shard(vec2 q, vec2 b, float a, float w, float l, out vec2 u){ u=rot(a)*(q-b); float x=abs(u.x), y=u.y; float tip=(l-y)*w/(w*1.9); return max(max(x-min(w,tip),-y-.25),0.)+min(0.,max(x-min(w,tip),-y-.25)); }
+
+vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.76)/(1.+(sq.y-1.)*.30)-.76; q.x/=1.+(sq.x-1.)*.30;
+  /* heavy: it does not bend, it tips over its foot and rocks back */ vec2 pv=vec2(0.,-.76); q=pv+(q-pv)*rot(-lean.x*1.15);
+  vec2 o=vec2(0.,-.14); float R=.62; vec2 r=(q-o)/R; float a=atan(r.y,r.x);
+  vec2 rr=r/vec2(1.05,.96); float d=(length(rr)-1.+.008*sin(a*3.+1.3)+.005*sin(a*5.-.4))*R;
+  float z=sqrt(max(0.,1.-min(1.,dot(rr,rr)))); vec3 n=normalize(vec3(rr*.96,z)); vec2 tc=rr*(1.+.45*dot(rr,rr));
+  vec3 Ld=normalize(vec3(-.5,.72,.52)); float dif=dot(n,Ld); float bnc=S(-.15,-.95,n.y)*pow(1.-z,.7);
+  vec3 col, deep, eyeD, eyeG, gritC; float ex=0.; vec4 top=vec4(0.); float fh;
+
+  if(skin<.5){
+  /* ---- river slate: cool, laminated grain, flecks, a worn bright band, a patch of moss ---- */
+    float g1=fb(rot(.42)*tc*vec2(1.6,4.2)+3.), g2=ns(tc*9.+11.); float lam=.5+.5*sin((rot(.42)*tc).y*26.+g1*7.);
+    vec3 b=mix(vec3(.35,.38,.45),vec3(.53,.56,.62),S(.2,.85,g1)); b*=.94+.08*lam; b=mix(b,b*vec3(.92,.95,1.05),S(.4,.8,g2)); b+=vec3(.04,.03,.01)*(g2-.5);
+    float dk=fleck(tc*23.,.30,.15,1.,fh); b=mix(b,vec3(.20,.22,.30),dk*.65);
+    float lt=fleck(tc*29.,.16,.14,5.,fh); b=mix(b,vec3(.88,.86,.82),lt*.7);
+    float mi=fleck(tc*37.,.12,.12,9.,fh); float tw=pow(max(0.,sin(t*1.7+fh*60.+tc.x*2.)),16.)*S(.0,.6,dif);
+    /* the band: a vein of quartz that runs round the stone, worn smooth and bright */
+    float bp=dot(n,normalize(vec3(.45,1.,.30)))+.045*(g2-.5)+.02*sin(tc.x*6.+1.); float band=S(.085,.06,abs(bp-.06)), band2=S(.020,.009,abs(bp+.21))*.75;
+    b=mix(b,mix(vec3(.82,.82,.82),vec3(.97,.95,.90),g1),max(band*(.8+.2*S(.3,.7,g1)),band2)); float lip=S(.02,0.,abs(bp-.06-.08))*.6;
+    float sh=S(-.6,1.,dif); col=b*(.30+.95*sh); col=mix(col,vec3(.15,.15,.30),S(.25,-.6,dif)*.65);
+    col*=mix(.78,1.12,S(-.9,.9,dot(rr,vec2(-.55,.75)))); col+=vec3(1.,.50,.24)*bnc*.40; col+=vec3(1.)*lip*.12*sh;
+    col+=vec3(.95,.97,1.)*pow(max(0.,dot(reflect(-Ld,n),vec3(0.,0.,1.))),9.)*.18;
+    col+=vec3(1.,.97,.9)*mi*tw;
+    /* moss: a soft cushion on the right shoulder; its threads stir and lean after you */
+    vec2 mc=vec2(.60,.60); float up=S(.35,1.05,length((rr-mc)*vec2(1.,1.2))+.55); vec2 sw=(vec2(.022*sin(t*1.3)+.014*sin(t*2.9+1.),.008*sin(t*1.7))-vec2(wind.x*.05,0.))*(.4+up);
+    vec2 mr=rr-sw; float mn=fb(mr*vec2(8.,10.)+2.); float md=length((mr-mc)*vec2(1.,1.2)); float mm=S(.42,.08,md)+(mn-.5)*.75; float moss=S(.38,.48,mm);
+    float mz=S(.38,.75,mm); /* a cushion: rounder in the middle */
+    vec3 mg=mix(vec3(.17,.32,.12),vec3(.48,.66,.22),S(.25,.8,mn)*.45+mz*.25+S(-.3,.9,dif)*.4); mg=mix(mg,vec3(.70,.80,.30),fleck(mr*34.,.22,.13,13.,fh)*S(.0,.8,dif)*.7);
+    mg*=.75+.35*S(-.2,.12,mr.y-mc.y+(mn-.5)*.1);
+    col*=1.-.38*S(.30,.40,mm)*(1.-moss)*S(.0,-.15,rr.y-mc.y+.12); /* its shadow on the stone below it */
+    col=mix(col,mg,moss);
+    ex=S(.38,.50,mm)*.035*S(.80,1.02,length(rr)); d-=ex*R; float tuft=S(.38,.50,mm)*S(.97,1.01,length(rr)); col=mix(col,mg*.95,tuft);
+    deep=vec3(.11,.12,.24); eyeD=vec3(.07,.07,.16); eyeG=vec3(.5,.6,.85); gritC=vec3(.44,.47,.55);
+  } else if(skin<1.5){
+  /* ---- geode: rough sand rind, cracked open on top; crystals glow inside and grow out ---- */
+    float g1=fb(tc*5.5+7.), g2=ns(tc*15.+2.); float pit=fleck(tc*21.,.28,.17,21.,fh);
+    vec3 b=mix(vec3(.70,.61,.53),vec3(.80,.72,.62),S(.3,.75,g1)); b=mix(b,vec3(.48,.39,.35),pit*.5); b+=(g2-.5)*.06;
+    float sh=S(-.55,1.,dif+(g1-.5)*.35); col=b*(.45+.72*sh); col=mix(col,vec3(.24,.14,.20),S(.15,-.6,dif)*.5); col+=vec3(1.,.5,.25)*bnc*.38;
+    /* the top is broken open: a hollow lined with agate, full of crystals that point in and glow */
+    vec2 oc=vec2(-.10,.64), orad=vec2(.70,.31); vec2 ev=(rr-oc)/orad; float ang=atan(ev.y,ev.x); float rho=length(ev);
+    float jag=.07*(tri(ang*2.2+.3)-.5)+.04*(tri(ang*5.1)-.5); float e=(rho-1.+jag)*orad.y; /* < 0 inside the hollow */
+    float pul=.5+.5*sin(t*2.0-rho*5.+ang*1.5)*sin(t*1.25+ang); float hot=.75+.35*pul+.5*act;
+    col+=vec3(.75,.35,1.)*exp(-max(e,0.)*24.)*.28*hot*S(.0,-.2,ev.y+.2);
+    if(e<0.){ float dd=-e; float rh=rho-jag; 
+      vec3 ag=mix(vec3(.88,.86,.94),vec3(.58,.56,.80),.5+.5*sin(dd*95.)); ag*=.7+.4*S(-.5,.5,-ev.y);
+      float N=13., sa=ang*N/6.2832; float si=floor(sa), sf=fract(sa)-.5; float hh=h1(si+3.); float tipr=.20+.42*hh; /* each crystal: a wedge from the wall to its tip */
+      float in1=S(tipr-.03,tipr+.03,rh-abs(sf)*(.9-.3*hh)); float sa2=sa+.5; float sj=floor(sa2), sg=fract(sa2)-.5; float h3=h1(sj+11.); float tip2=.05+.30*h3; float in2=S(tip2-.03,tip2+.03,rh-abs(sg)*.7)*(1.-in1);
+      float fsd=in1>.5?sf:sg; float hc=in1>.5?hh:h3; float fac=fsd<0.?1.:.58; float ridge=S(.08,0.,abs(fsd));
+      float gl=.5+.5*sin(t*2.6-rh*9.+hc*6.); vec3 cr=mix(vec3(.30,.09,.52),vec3(.80,.55,1.),fac*(.55+.45*hc)*S(.0,.8,rh)); cr+=vec3(1.,.86,1.)*ridge*.3*hot;
+      vec3 core=mix(vec3(.55,.20,.85),vec3(1.,.88,1.),S(.35,.0,rh)*gl)*(.8+.4*hot); vec3 cav=mix(core,cr,max(in1,in2*.85)); cav+=vec3(1.,.8,1.)*S(.35,0.,rh)*.25*hot;
+      cav*=.55+.45*S(0.,.10,dd*(ev.y<0.?1.:.5)+.03*step(0.,-ev.y)); /* the front lip shades the inside */
+      col=mix(ag*(.55+.55*sh),cav,S(.045,.06,dd)); col=mix(col,vec3(.22,.08,.28),S(.014,0.,dd)*S(0.,.4,ev.y)); }
+    else col+=vec3(1.)*S(.02,0.,e)*S(.0,-.3,ev.y)*.22; /* the lit lip in front */
+    /* two points of crystal grow up out of the hollow, past the top of the outline */
+    vec2 u1,u2,u3; float s1=shard(q,o+vec2(.24,.34),-.40,.058,.40,u1), s2=shard(q,o+vec2(.12,.37),-.08,.044,.27,u2), s3=shard(q,o+vec2(.36,.30),-.85,.034,.20,u3);
+    float sd=min(s1,min(s2,s3)); vec2 u=s1<=min(s2,s3)?u1:(s2<s3?u2:u3); float ln=s1<=min(s2,s3)?.40:(s2<s3?.28:.22);
+    float side=u.x<0.?1.:.6; float gs=S(.07,0.,abs(u.y/ln-fract(t*.33+ln*2.)))*.7; vec3 sc=mix(vec3(.40,.16,.68),vec3(.88,.68,1.),side*S(-.2,.7,u.y/ln)); sc+=vec3(1.,.9,1.)*(S(.012,0.,abs(u.x))*.4+gs)*hot*S(.0,.3,u.y/ln);
+    float show=max(S(.01,-.01,e),S(-.01,.01,d))*S(-.10,.04,u.y); /* seen in the hollow, or above the stone */
+    top=over(top,ink(vec3(.22,.06,.36),cov(sd-.022)*show)); top=over(top,ink(sc,cov(sd)*show));
+    deep=vec3(.28,.14,.20); eyeD=vec3(.18,.08,.12); eyeG=vec3(.75,.4,1.); gritC=vec3(.62,.54,.48);
+  } else {
+  /* ---- lava rock: dark porous basalt, warm veins where the heat crawls, a hot drop that falls ---- */
+    float g1=fb(tc*4.5+17.); float vs=fleck(tc*13.,.20,.17,31.,fh);
+    vec2 vc=vor(tc*1.9+vec2(g1-.5,.3*(g1-.5))*.45+3.); float hf=ns(tc*2.6-vec2(t*.10,t*.28)); float low=S(.5,-.9,rr.y);
+    float wide=.010+.045*S(.2,.9,hf*.7+low*.6); float vn=vc.y*.45; float v1=S(wide,wide*.35,vn); float halo=exp(-vn*(14.+20.*(1.-hf)));
+    float br=(.82+.18*sin(t*1.7+tc.y*2.5-tc.x))*(.55+.75*hf+.25*low)*(1.+.6*act);
+    vec3 b=mix(vec3(.17,.13,.15),vec3(.42,.36,.37),S(.25,.85,g1)); b=mix(b,vec3(.08,.05,.06),vs*.75);
+    float dome=S(0.,.30,vc.y); float sh=S(-.55,1.,dif+(g1-.5)*.35+(dome-.6)*.25); col=b*(.40+.80*sh)*(.70+.30*dome); col=mix(col,vec3(.12,.04,.06),S(.15,-.6,dif)*.5); col+=vec3(1.,.42,.12)*bnc*.45;
+    vec3 lv=mix(vec3(.80,.10,.04),vec3(1.,.48,.07),S(.35,.85,br)); lv=mix(lv,vec3(1.,.90,.58),S(.95,1.3,br)*S(.3,.0,vn/wide));
+    col+=vec3(.95,.28,.05)*halo*(.35+.45*low)*br; col=mix(col,lv,v1*S(.25,.55,br));
+    col+=vec3(.95,.95,1.)*pow(max(0.,dot(reflect(-Ld,n),vec3(0.,0.,1.))),12.)*.16*(1.-v1)*dome;
+    /* the hot drop: swells under the stone, hangs, lets go and cools as it falls */
+    float du=fract(t*.32+.2); vec2 dc=o+vec2(.16,-.58); float gr=S(0.,.62,du), fall=max(0.,du-.62)/.38; vec2 bc=dc+vec2(0.,-.06-.08*gr-1.4*fall*fall); float br_=.028+.026*gr-.012*fall;
+    float dr=length(q-bc)-br_; float neck=seg(q,dc+vec2(0.,.02),bc)-.016*gr*(1.-S(.0,.05,fall)); float dd=fall>0.?dr:smin(dr,neck,.04);
+    float cool=S(0.,.9,fall); vec3 dcol=mix(vec3(1.,.85,.45),vec3(.95,.30,.06),S(.0,1.,length(q-bc-vec2(-.01,.012))/br_))*mix(1.,.55,cool);
+    top=lit(top,vec3(1.,.4,.08)*exp(-max(dr,0.)*22.)*.35*(1.-cool)*S(0.,.2,du)); top=over(top,ink(vec3(.45,.06,.04),cov(dd-.014)*S(0.,.15,du))); top=over(top,ink(dcol,cov(dd)*S(0.,.15,du)));
+    deep=vec3(.20,.05,.06); eyeD=vec3(.05,.02,.03); eyeG=vec3(1.,.4,.1); gritC=vec3(.30,.24,.24);
+  }
+  /* round window light, top left, bent with the surface; a dark rim in its own deep colour */
+  vec2 hv=rot(.62)*(n.xy-vec2(-.40,.50)); float win=S(.03,-.02,length(max(abs(hv)-vec2(.11,.035),0.))-.03); float wn2=S(.02,-.01,length(n.xy-vec2(-.60,.22))-.035);
+  col=mix(col,vec3(1.),(win*.82+wn2*.6)*(skin>1.5?.45:1.)*(1.-ex*20.)); col=mix(col,deep,pow(1.-z,4.)*.55);
+  c=over(c,ink(deep,cov(d-.026))); c=over(c,ink(col,cov(d)));
+  c=over(c,top);
+  c=face(c,q,o+vec2(0.,-.05),.75,0.,eyeD,vec3(1.),eyeG);
+  /* grit: knocked loose when it lands or is jerked, a crumb now and then on its own */
+  float jolt=clamp(abs(sq.z)*4.+max(0.,1.-sq.y)*12.,0.,1.);
+  for(int i=0;i<5;i++){ float g=float(i), sp=1.3+.4*h1(g), u=fract(t*sp+g*.23), id=floor(t*sp+g*.23); float sd_=h1(id*7.+g)>.5?1.:-1.; float on=max(jolt,step(.86,h1(id*3.1+g*1.7)));
+    vec2 e=vec2(sd_*(.22+.26*h1(id+g*5.)+.28*u),-.68+.16*u-.9*u*u); float s=(.024+.018*h1(g*2.+id))*(1.-u*.35); float dd=length(rot(g+u*4.)*(p-e)*vec2(1.,1.4))-s;
+    c=over(c,ink(gritC*.45,cov(dd-.008)*on*S(1.,.7,u))); c=over(c,ink(mix(gritC,gritC*1.3,S(0.,.6,dot(normalize(p-e+1e-4),vec2(-.6,.8)))),cov(dd)*on*S(1.,.7,u))); }
+  return c; }` };
+LIVE.slime = { bg: '#6a35c4', name: 'Slime', soft: 1, hop: .44, tilt: .2, glsl: `
+/* one drip: it hangs from the belly, grows long, lets go of its drop, the neck pulls back up */
+float drip(vec2 q, float x0, float yb, float sp, float ph, float len){ float u=fract(t*sp+ph); float g=S(0.,.72,u), let_=S(.72,1.,u);
+  vec2 top=vec2(x0,yb+.08), end=vec2(x0,yb-len*g*(1.-let_*.9)); float neck=seg(q,top,end)-mix(.07,.022,g);
+  vec2 bc=vec2(x0,yb-len*g-1.6*let_*let_); float rb=(.035+.035*g)*(1.-.3*let_); float bulb=length((q-bc)*vec2(1.,.82+.3*let_))-rb;
+  return u<.72 ? smin(neck,bulb,.06) : min(neck+.02*let_,bulb+.06*S(.85,1.,u)); }
+vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.75; float R=.62; vec2 o=vec2(0.,-.13);
+  float s1=step(.5,skin)*step(skin,1.5), s2=step(1.5,skin), s0=1.-s1-s2; float T=t*(1.+act*.6);
+  vec2 r=q-o; float a=atan(r.y,r.x); float w=abs(wind.x);
+  /* the jelly never stands still: slow big waves and small quick ones, running round in opposite ways; shaking makes it ring */
+  float wob=.020*sin(a*3.+T*2.3)+.011*sin(a*5.-T*3.7+1.)+.005*sin(a*7.+T*5.1)+.075*sq.z*sin(a*2.+T*7.5)+act*.02*sin(a*6.-T*9.);
+  r.y*=1.+.06*S(-.1,-.7,r.y/R); r.x*=1.-.05*S(-.1,-.7,r.y/R); /* it sags a little, heavy at the bottom */
+  float body=length(r)-R*(1.+wob); float round_=body;
+  /* dragged: a thick rope of goo is pulled out behind and hangs */
+  vec2 tip=o+vec2(wind.x*.78,-.22*min(w,1.)-.08*w*w); float tail=length(q-tip)-(.26-.09*min(w,1.)); tail=smin(tail,seg(q,o+vec2(0.,-.1),tip)-.13,.12);
+  body=smin(body,mix(9.,tail,S(.03,.25,w)),.32);
+  /* gum blows one bubble out of its top-right; toxic jelly boils: one bubble swells on top and pops */
+  float bu=fract(t*.21), bR=.04+.30*pow(S(0.,.9,bu),1.6); vec2 bc=o+vec2(.32,.40)+normalize(vec2(.62,.8))*bR*.9; float pop=S(.9,.93,bu);
+  float tb=fract(t*.47+.3); vec2 tc=o+vec2(-.14+.06*sin(t),R*.94+.03); float tR=.09*S(0.,.8,tb)*(1.-S(.86,.9,tb));
+  body=mix(body,smin(body,length(q-tc)-tR,.08),s2);
+  /* drips hang from the belly; they trail behind when you drag */
+  vec2 qd=q; qd.x-=wind.x*.35*S(-.6,-1.1,q.y);
+  float dr=min(drip(qd,-.20,o.y-R*.93,.23,.0,.30),drip(qd,.27,o.y-R*.86,.17,.55,.24)); dr=min(dr,drip(qd,.03,o.y-R*1.,.13,.3,.36)+9.*s1);
+  float d=smin(body,dr,.07);
+  vec2 n2=r/R; n2/=1.+wob*.6; float z=sqrt(max(0.,1.-min(dot(n2,n2),1.))); vec3 n=normalize(vec3(n2,z+.05));
+  float L=dot(n,normalize(vec3(-.5,.62,.6)));
+  /* the colours of each look: deep edge, body, bright light, inside glow */
+  vec3 de=mix(mix(vec3(.02,.22,.10),vec3(.45,.02,.25),s1),vec3(.04,.12,.06),s2);
+  vec3 bo=mix(mix(vec3(.22,.74,.18),vec3(1.,.30,.60),s1),vec3(.12,.30,.10),s2);
+  vec3 br=mix(mix(vec3(.78,1.,.30),vec3(1.,.72,.85),s1),vec3(.80,1.,.18),s2);
+  /* thick in the middle, thin and deep at the edge; the light falls through and gathers bright at the far side, low right */
+  vec3 k=mix(de,bo,S(.0,.6,z)); k*=.70+.45*S(-.6,.9,L); k=mix(k,de,pow(1.-z,1.6)*S(-.3,.9,n2.y)*.75); k=mix(k,bo*1.15,S(.2,-.9,n2.y)*z*.4);
+  vec2 sw=q*1.6+vec2(sin(q.y*2.+T*.4),cos(q.x*2.3-T*.33))*.45; float cl=fb(sw*2.2+vec2(0.,-T*.12)); /* slow clouds swirl inside */
+  k=mix(k,k*.72,S(.5,.25,cl)*z*.6*(1.-s1)); k=mix(k,mix(k,br,.45),S(.45,.8,cl)*z*s0);
+  vec2 fs=n2-vec2(.30,-.42); float cau=exp(-dot(fs,fs)*4.)*(.5+.15*sin(T*1.7)); cau+=S(.6,.97,length(n2))*S(.1,-.8,n2.y)*S(-.7,.4,n2.x)*.8;
+  k=mix(k,br,clamp(cau*(.85+.3*act),0.,1.)*(1.-s2*.5-s1*.6));
+  /* gum: stretchy pink with pale streaks of the same gum */ float st=S(.02,0.,abs(sin(cl*9.+q.y*3.)))*z; k=mix(k,vec3(1.,.62,.80)*(.8+.3*L),st*.35*s1); k=mix(k,k*vec3(.9,.75,.85),s1*S(.2,-.6,L)*.5);
+  /* toxic: dark skin, a living glow deep inside */ float core=exp(-dot(r-vec2(.05,-.05),r-vec2(.05,-.05))*3.2)*(.75+.25*sin(T*2.3)*sin(T*1.3+1.))*(1.+.5*act);
+  k=mix(k,vec3(.55,.95,.12)*(.6+.6*cl),s2*core*.85*z); k+=vec3(.5,1.,.1)*s2*cau*.35;
+  k+=mix(mix(vec3(.75,1.,.45),vec3(1.,.65,.45),s1),vec3(.4,.9,.1),s2)*S(-.3,-1.,n2.y)*pow(1.-z,1.5)*.45; /* bounce light from below */
+  /* bubbles travel slowly round inside the jelly (toxic: they rise and glow) */
+  for(int i=0;i<6;i++){ float g=float(i), sp=.06+.035*h1(g+2.), u=fract(T*sp+h1(g)); float an=u*6.283+g; float rr=.18+.24*h1(g+5.);
+    vec2 e0=o+vec2(cos(an)*rr*1.1,sin(an)*rr*.85); vec2 e2=o+vec2((h1(g+floor(t*.3+h1(g))*3.)-.5)*.7+.05*sin(u*9.+g),-.5+1.05*fract(t*(.22+.08*h1(g))+h1(g+7.)));
+    vec2 e=mix(e0,e2,s2); float bs=(.026+.055*h1(g+1.)*h1(g+1.)+.03*step(4.5,g))*(1.-s1); bs*=mix(1.,S(0.,.15,fract(t*(.22+.08*h1(g))+h1(g+7.))),s2); float l=length(q-e);
+    bs=max(bs,.001); float vis=1.-s1; float ring=S(.012,0.,abs(l-bs))*vis, inn=S(bs,bs*.3,l)*vis; k=mix(k,mix(br,vec3(1.),.5),inn*.22+ring*.6*(1.-s2)); k=mix(k,de,S(.0,-bs*.5,l-bs)*S(-bs*.9,0.,l-bs)*.0); k+=vec3(.6,1.,.15)*s2*(inn*.9+ring*.3); k=mix(k,vec3(1.),S(.012,0.,length(q-e+vec2(bs*.38,-bs*.38))-bs*.22)*(1.-s2)*vis*.9); }
+  /* the window: one big soft-edged highlight top left, a small one beside it, a wet line along the right */
+  vec2 hp=rot(.55)*(r-vec2(-.24,.28)); float hl=S(.035,-.01,ell(hp,vec2(.17,.075))); hl*=.75+.25*S(-.08,.08,hp.y);
+  float h2_=S(.02,-.01,length(r-vec2(-.42,.06))-.032); float wet=S(.025,0.,abs(length(n2)-.86))*S(.1,.7,n2.x)*S(-.4,.3,n2.y)*.45;
+  float gl=mix(1.,.8,s2); k=mix(k,vec3(1.),(hl*.92+h2_*.85+wet)*gl);
+  /* translucent: you see the world a little through the thin middle of green jelly */ float al=mix(1.,mix(.80,1.,pow(1.-z,1.5)),s0);
+  vec3 ex=mix(de,mix(bo,br,.3+.2*s2),S(.0,.045,-d)); ex=mix(ex,vec3(1.),S(.05,.02,-d)*S(.0,.05,-d)*.25*(1.-s2)); ex=mix(ex,br*.85*(.7+.3*S(.0,.04,-d)),s2*.35); vec3 dk=mix(k,ex,S(-.03,.05,round_)); /* drips are thin: the body colour */
+  c=over(c,ink(de*.8,cov(d-.024))); c=over(c,ink(dk,cov(d)*al));
+  /* the gum bubble: thin, see-through pink, a ring of shine; it pops and starts again */
+  float bd=length(q-bc)-bR; float bz=sqrt(max(0.,1.-min(dot((q-bc)/bR,(q-bc)/bR),1.)));
+  vec4 bb=ink(vec3(1.,.55,.75)*(.9+.2*(1.-bz)),cov(bd)*(.38+.45*pow(1.-bz,2.))); bb=over(bb,ink(vec3(1.),S(.03,-.01,ell(rot(.6)*(q-bc-vec2(-.4,.45)*bR),vec2(.32,.13)*bR))*.85)); bb=over(bb,ink(vec3(.55,.08,.32),cov(abs(bd)-.008)*.8));
+  c=over(c,bb*s1*(1.-pop)); for(int i=0;i<3;i++){ float g=float(i); vec2 f=bc+rot(g*2.1+.4)*vec2(bR*(1.+.8*(bu-.9)*10.),0.); c=over(c,ink(vec3(1.,.5,.72),cov(length(q-f)-.055*(1.-S(.92,.99,bu)))*s1*pop*S(1.,.96,bu))); }
+  float sn=S(.9,.92,bu)*(1.-S(.93,1.,bu)); vec2 sc=o+vec2(.34,.43); float sd_=length((q-sc)*vec2(1.,1.4))-.14*sn; c=over(c,ink(vec3(1.,.45,.70)*(.9+.2*S(.0,.08,sc.y+.04-q.y)),cov(sd_)*s1)); c=over(c,ink(vec3(.55,.05,.3),cov(abs(sd_)-.006)*s1*sn));
+  /* a soft round light in the middle so it reads as a dot */ c.rgb+=br*z*z*.08*c.a*s0;
+  vec2 fo=o+vec2(.015*sin(T*2.3+.5),-.05+.018*sin(T*2.9)+.02*sq.z);
+  c=face(c,q,fo,.76,0.,de*.75,vec3(1.),br);
+  c=lit(c,vec3(.45,1.,.1)*s2*exp(-length(q-o)*4.5)*.10*(.8+.4*act)); /* toxic breathes a faint light round it */
+  return c; }` };
+LIVE.wood = { bg: '#f2ae30', name: 'Wood', soft: .12, hop: .2, tilt: .36, glsl: `
+/* a leaf from b, pointing ang (0 up, + to the right): gives distance, how far along, how far across */
+vec3 leaf(vec2 p, vec2 b, float ang, float Lh, float W){ vec2 dr=vec2(sin(ang),cos(ang)); vec2 l=vec2(dot(p-b,dr),dot(p-b,vec2(dr.y,-dr.x))); float x=clamp(l.x/Lh,0.,1.), s=sin(3.1416*pow(x,.8)); l.y+=W*.35*s*sign(ang); float w=W*pow(s,.9)*(1.-.2*x); return vec3(max(abs(l.y)-w,max(-l.x,l.x-Lh)),x,l.y/max(w,1e-3)); }
+vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; float R=.62; vec2 o=vec2(0.,-.14), pv=vec2(0.,o.y-R*.85);
+  float sk=skin; float k1=step(.5,sk)*step(sk,1.5), k2=step(1.5,sk), k0=1.-k1-k2; float T=t*(1.+act*.8);
+  /* wood does not squash: it rocks on its round bottom, like a toy that always stands up again */
+  float A=lean.x*.85+sq.z*.13+(sq.y-1.)*-.4*sign(lean.x+1e-4)+.035*sin(t*1.25)+.018*sin(t*2.3+1.);
+  vec2 q=rot(-A)*(p-pv)+pv; q.y=(q.y-pv.y)/(1.+(sq.y-1.)*.22)+pv.y;
+  vec2 r=q-o; vec2 n2=r/R; float z=sqrt(max(0.,1.-dot(n2,n2))); vec3 n=vec3(n2,z); float L=dot(n,normalize(vec3(-.45,.7,.55)));
+  /* the grain: rings of the tree it was turned from. the pith runs through it on a slant, so the end grain shows as a target on one side */
+  vec3 ax=normalize(mix(mix(vec3(.62,.34,.70),vec3(-.62,-.40,.68),k1),vec3(.92,-.20,.34),k2)); vec3 P=n-vec3(0.,.05,-.35)*(1.-k2*.5); float al=dot(P,ax); float rad=length(P-al*ax);
+  float wn=fb(vec2(al*2.4+3.,rad*3.2)); float fr=mix(mix(8.,6.,k1),10.,k2); float rg=rad*fr+(wn-.5)*mix(1.7,2.6,k1); float f=fract(rg);
+  float fib=ns(vec2(al*4.,rad*70.+wn*3.));
+  vec3 lw=mix(mix(vec3(.93,.62,.32),vec3(.66,.58,.46),k1),vec3(.72,.33,.20),k2), mw=mix(mix(vec3(.74,.40,.17),vec3(.47,.38,.29),k1),vec3(.48,.17,.11),k2), dw=mix(mix(vec3(.45,.20,.08),vec3(.28,.20,.15),k1),vec3(.30,.05,.06),k2), deep=mix(mix(vec3(.24,.08,.03),vec3(.14,.10,.06),k1),vec3(.20,.03,.05),k2);
+  vec3 k=mix(lw,mw,S(.1,.85,f)); float late=S(.62,.97,f)*S(1.,.97,f); late*=S(.0,.45,z); k=mix(k,dw,late*mix(.85,.6,k2)); k*=.86+.26*mix(.5,fib,S(.0,.4,z));
+  /* old wood: deep cracks run out from the heart */ float crack=S(.028,.0,abs(wn-.5))*S(.15,.5,rad)*k1; k=mix(k,deep*.7,crack*.9);
+  /* light: key from above left, the shade goes warm and deep, the orange ground glows back from below */
+  k*=mix(.42,1.12,S(-.55,.95,L)); k=mix(k,deep,pow(1.-z,3.)*.55); k+=vec3(1.,.62,.18)*S(-.2,-1.,n.y)*pow(1.-z*.5,2.)*mix(.30,.18,k1);
+  /* sap: the power lights up the rings */ k+=vec3(1.,.75,.3)*late*act*(.55+.45*sin(rg*1.3-T*3.));
+  /* moss sits on top of the old one and creeps down */ float mo=0.;
+  /* moss: soft round cushions sit on top of the old one, drawn after the wood */
+  /* polish: a soft sheen, one bright window, and now and then a gleam runs across */
+  float pol=1.-k1*.85; k+=vec3(1.,.88,.7)*pow(max(L,0.),6.)*.22*pol;
+  vec2 hq=rot(.62)*(r-vec2(-.25,.29)); float hl=S(.012,-.004,ell(hq,vec2(.135,.05))); float hs=S(.06,-.03,ell(hq,vec2(.2,.10))); k+=vec3(1.,.85,.6)*hs*.15*pol; k=mix(k,vec3(1.,.97,.9),hl*.95*pol*(1.-mo)); k=mix(k,vec3(1.,.97,.9),S(.012,-.004,length(r-vec2(-.42,.06))-.026)*.8*pol*(1.-mo));
+  float g=fract(t*.16+.3); k+=vec3(1.,.9,.7)*S(.10,.0,abs(dot(n2,vec2(.75,.66))-mix(-1.5,1.5,g)))*z*.20*pol;
+  float bd=length(q-o)-R; float md=1.; vec3 mc=vec3(0.);
+  if(k1>.5){ float mw=fb(q*4.2+1.7); float m=n.y*1.1+.85*(mw-.5)-.16; mo=S(.30,.34,m);
+    vec2 mq=rot(.5)*q*30.+vec2(mw*7.,-mw*6.); vec2 m2=rot(-.9)*q*47.+vec2(-mw*5.,mw*8.); float b1=sin(mq.x)*sin(mq.y), b2=sin(m2.x)*sin(m2.y);
+    vec2 ld=rot(.5)*vec2(-.6,.8), l2=rot(-.9)*vec2(-.6,.8); float sh=dot(vec2(cos(mq.x)*sin(mq.y),sin(mq.x)*cos(mq.y)),ld)*.6+dot(vec2(cos(m2.x)*sin(m2.y),sin(m2.x)*cos(m2.y)),l2)*.4;
+    float tuft=max(b1,b2*.9); mc=mix(vec3(.12,.24,.06),vec3(.42,.62,.17),S(-.3,.9,tuft)); mc+=vec3(.30,.32,.10)*S(.1,.9,sh)*S(0.,.6,tuft); mc*=mix(.55,1.12,S(-.5,.9,L)); mc=mix(mc,mc*.6,S(.34,.30,m)*0.);
+    /* dew in the moss blinks on and off */ vec2 cl=floor(q*20.); float hh=h2(cl), tw=S(.8,1.,sin(t*(1.+hh*2.)+hh*40.)); mc+=vec3(1.,1.,.85)*step(.8,hh)*tw*S(.12,.0,length(fract(q*20.)-.5))*.9;
+    k=mix(k,deep*.75,S(.34,.30,m)*S(.24,.30,m)*.6); md=bd-mo*.022*S(-.2,.8,tuft)*S(.0,.3,n.y); }
+  c=over(c,ink(deep,cov(min(bd,md)-.026))); c=over(c,ink(k,cov(bd))); c=over(c,ink(mc,mo*cov(md)));
+  c=face(c,q,o+vec2(0.,-.05),.76,0.,deep*.9,vec3(1.),mix(vec3(.9,.5,.15),vec3(.5,.7,.2),k1));
+  /* ---- the sprout: two leaves on a thin stem, it lags behind the body and trails */
+  float fl=1.+act*1.5;
+  if(k1<.5){ vec2 b=o+vec2(.02,R-.03); float sw=.035*sin(t*1.7)+.02*sin(t*2.9+2.)+wind.x*.2; float h=.27;
+    float u=clamp((q.y-b.y)/h,0.,1.); float cx=b.x+sw*u*u+.05*u*u; float sd=max(abs(q.x-cx)-mix(.03,.017,u),max(b.y-.05-q.y,q.y-b.y-h));
+    vec2 tp=b+vec2(sw+.05,h); vec3 sc=mix(vec3(.30,.55,.15),vec3(.48,.72,.22),S(-.02,.02,q.x-cx));
+    c=over(c,ink(deep,cov(sd-.02))); c=over(c,ink(sc,cov(sd)));
+    float aL=-1.05+wind.x*.32+.13*sin(T*2.1*fl)+.06*sin(T*3.7), aR=.95+wind.x*.32+.11*sin(T*1.6*fl+1.3)+.06*sin(T*4.3+2.);
+    for(int i=0;i<2;i++){ float side=i==0?-1.:1.; vec3 lf=leaf(q,tp,i==0?aL:aR,i==0?.30:.34,.105);
+      vec3 lc=mix(vec3(.24,.52,.12),vec3(.55,.82,.28),S(-.9,.6,lf.z*side*-1.)); lc=mix(lc,vec3(.70,.90,.40),S(.05,0.,abs(lf.z))*S(.95,.6,lf.y)*.6); lc=mix(lc,lc*.75,S(.3,1.,lf.y)*.3);
+      lc=mix(lc,vec3(.78,.40,.40)*1.1,k2*.0); c=over(c,ink(deep*.9+vec3(.0,.05,.0),cov(lf.x-.02))); c=over(c,ink(lc,cov(lf.x)));
+      c=over(c,ink(vec3(1.,1.,.9),S(.02,0.,abs(lf.z+.45*side))*S(.25,.45,lf.y)*S(.7,.5,lf.y)*cov(lf.x)*.5)); }
+    if(k0>.5){ /* a drop of dew gathers at the tip of the right leaf, swells, lets go */ vec2 dr=vec2(sin(aR),cos(aR)); vec2 e=tp+dr*.31; float u2=fract(t*.14); float gr=S(0.,.6,u2); float fu=max(0.,u2-.62)/.38; e.y-=fu*fu*2.6; e.x+=fu*.15; e.y-=.02*gr;
+      float dd=length((q-e)*vec2(1.,mix(1.,.8,fu)))-.034*gr*(1.-fu*.3); float da=cov(dd)*S(1.,.85,u2); vec3 dc=mix(vec3(.55,.80,.85),vec3(1.),S(.02,-.02,length(q-e-vec2(-.012,.012))-.008));
+      c=over(c,ink(vec3(.25,.35,.30),cov(dd-.012)*da*.6)); c=over(c,ink(dc,da*.9)); }
+    if(k2>.5){ /* a cherry blossom sits between the leaves and sheds its petals */ vec2 fc=tp+vec2(.0,.04); vec2 fq=fc-q; float fa=atan(fq.y,fq.x)+T*.15; float fr_=length(fq); float pet=.115*(.58+.42*abs(cos(fa*2.5)))-.012*S(.92,1.,abs(cos(fa*2.5)));
+      float fd=fr_-pet; vec3 pc=mix(vec3(1.,.66,.76),vec3(1.,.90,.93),S(.03,.11,fr_)); pc=mix(vec3(.90,.30,.48),pc,S(.015,.045,fr_)); c=over(c,ink(vec3(.55,.12,.25),cov(fd-.016))); c=over(c,ink(pc,cov(fd))); c=over(c,ink(vec3(1.,.85,.3),cov(fr_-.02)));
+      for(int i=0;i<5;i++){ float gi=float(i), sp=.20+.07*h1(gi+1.), u3=fract(t*sp+h1(gi*3.)); float cyc=floor(t*sp+h1(gi*3.)); float sd2=h1(cyc*7.+gi)>.5?1.:-1.;
+        vec2 e=fc+vec2(sd2*(.10+.75*S(0.,.5,u3))+.12*sin(u3*9.+gi*2.)+wind.x*.8*u3,.02-u3*1.95); vec2 pq=rot(u3*7.*sd2+gi)*(q-e); pq.y*=1.+.6*sin(u3*14.+gi); float ps=.055*S(0.,.08,u3)*S(1.,.8,u3);
+        float pd=ell(pq,vec2(ps,ps*.62)); c=over(c,ink(mix(vec3(1.,.62,.74),vec3(1.,.88,.92),S(0.,ps,pq.x)),cov(pd))); } } }
+  else { /* the old one grew a tiny mushroom: it nods slowly and breathes out spores */ float ma=.62; vec2 b=o+R*vec2(sin(ma),cos(ma))*.90; float sw=.03*sin(t*1.3)+wind.x*.12; vec2 up=normalize(vec2(sin(ma*.55)+sw,1.)); float h=.21;
+    vec2 m=q-b; float sa=dot(m,up), sx=dot(m,vec2(up.y,-up.x)); float bend=.025*sa/h*sa/h; float sd=max(abs(sx-bend)-mix(.034,.024,sa/h),max(-sa-.04,sa-h));
+    c=over(c,ink(deep,cov(sd-.02))); c=over(c,ink(mix(vec3(.80,.74,.60),vec3(1.,.96,.85),S(-.02,.02,sx-bend)),cov(sd)));
+    vec2 cm=vec2(sx-bend-.0,sa-h); float cd=max(ell(cm,vec2(.16,.115)),-cm.y-.005); vec2 cn=cm/vec2(.16,.115); float cl=dot(vec2(cn.x,cn.y),vec2(-.5,.8));
+    vec3 cc=mix(vec3(.62,.10,.08),vec3(.95,.28,.18),S(-.3,.8,cl)); float spot=S(.20,.14,length(fract(cm*vec2(14.,16.)+vec2(.3,.1))-.5)); cc=mix(cc,vec3(1.,.93,.80),spot*S(.0,.02,cm.y)*.9); cc=mix(cc,vec3(1.,.9,.85),S(.03,-.01,ell(cm-vec2(-.05,.07),vec2(.045,.02)))*.8);
+    float gl=max(ell(cm,vec2(.15,.035)),cm.y); c=over(c,ink(deep,cov(cd-.02))); c=over(c,ink(cc,cov(cd))); c=over(c,ink(vec3(.85,.72,.58),cov(gl)*.9));
+    for(int i=0;i<4;i++){ float gi=float(i), u3=fract(t*(.22+.06*gi)+gi*.27); vec2 e=b+up*(h-.01)+vec2(sx*0.+(.20*h1(gi+floor(t*(.22+.06*gi)+gi*.27))-.1)+.10*sin(u3*6.+gi)+wind.x*.5*u3,u3*.8); float ss=.016*S(0.,.15,u3)*(1.-u3);
+      float dd=length(q-e)-ss; c=lit(c,vec3(1.,.95,.75)*(cov(dd)*.9+exp(-max(dd,0.)*40.)*.25)*S(1.,.7,u3)); } }
+  return c; }` };
+LIVE.gilt = { bg: '#0b7a62', name: 'Gold', soft: .08, hop: .17, tilt: .30, glsl: `
+/* what the metal mirrors: a warm bright sky with a window, a sharp horizon, dark earth, green light from the ground below */
+float gM; vec3 envG(vec3 r, vec3 n, float blur, float spin){ float e=n.y*(.75+.45*n.z)-.38*n.x*n.x, az=atan(n.x,n.z)*1.9+spin; float hz=-.66+.03*sin(az*2.+1.+t*.07);
+  float b=.010+blur; vec3 sky=mix(vec3(2.2,2.1,1.9),vec3(1.0,.90,.70),S(.0,.07+blur,e-hz)); sky=mix(sky,vec3(1.0,.90,.70),S(.10,.9,e-hz)); 
+  /* a dark roof line high up, and two dark posts on the right: the deep browns of real metal */
+  float roof=S(.58-blur,.66+blur,e+.05*sin(az*1.3+.5)); sky=mix(sky,vec3(.30,.16,.06),roof*.0);
+  float post=S(.05+blur,.0,abs(mod(az-1.15,6.2832)-3.1416+2.0)-.10)*S(-.3,.1,e); sky=mix(sky,vec3(.22,.11,.04),post*.75); sky*=1.+.10*sin(az*3.+e*4.);
+  vec3 gnd=mix(vec3(.10,.045,.012),vec3(.45,.85,.55),S(hz-.02,hz-.24,e)); gnd+=vec3(.20,.70,.45)*S(hz-.2,-1.0,e)*.5;
+  gM=S(hz+b,hz-b,e); vec3 col=mix(gnd,sky,1.-gM);
+  /* the window: a tall bright pane above left, and a thin glint pane that slides round */
+  float wa=mod(az+.75+3.1416,6.2832)-3.1416; float w=S(.06+blur,.0,abs(wa)-.27)*S(-.10,.0+blur,e)*S(.52,.45-blur,e); w*=S(.0,.025+blur,abs(wa)-.025)*S(.0,.025+blur,abs(e-.20)-.016); col+=vec3(1.9,1.8,1.6)*w;
+  float g=fract(t*(.42+.3*act)+.1), gp=S(.0,.6,g); float ga=mix(-3.,3.,gp); float gw=mod(az-ga+3.1416,6.2832)-3.1416; float gl=S(.05+blur,0.,abs(gw)-.025)*S(hz,hz+.1,e)*S(.52,.40,e)*sin(gp*3.1416)*step(g,.6); col+=vec3(2.2,2.1,1.9)*gl;
+  return col; }
+/* the little crown, grown out of the top: a band, three points, a bead on each */
+float crown(vec2 p){ p-=vec2(.13,.60); p*=rot(-.30); float w=.25, hb=.085, hs=.13; float u=p.x/w*1.25; float tri=1.-min(1.,abs(u-floor(u+.5))*2.); tri=tri*tri*(3.-2.*tri);
+  float top=hb+hs*tri*step(abs(u),1.3); float d=max(max(abs(p.x)-w,-p.y),p.y-top)*.8;
+  float bd=1e3; for(int i=0;i<3;i++){ float x=(float(i)-1.)*w/1.25; bd=min(bd,length(p-vec2(x,hb+hs+.022))-.036); } return min(d,bd); }
+vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 o=vec2(0.,-.14); vec2 q=p-o; q*=rot(lean.x*.9); q.y=(q.y+.62)/(1.+(sq.y-1.)*.35)-.62; q.x/=1.+(sq.x-1.)*.35; float R=.62;
+  float sk0=step(skin,.5), sk1=step(.5,skin)*step(skin,1.5), sk2=step(1.5,skin);
+  float d0=length(q)-R; float cr=crown(q); float d=mix(d0,smin(d0,cr,.03),sk2); vec2 n2=q/R; float z=sqrt(max(0.,1.-dot(n2,n2))); vec3 n=vec3(n2,z);
+  float spin=-lean.x*2.2-wind.x*.5+.25*sin(t*.31)+sq.w*1.5;
+  /* look 1: rose gold, satin: the mirror goes soft. look 2: deep royal gold with its crown */
+  
+  vec3 r=vec3(0.,0.,-1.)+2.*n.z*n; float blur=sk1*.24;
+  vec3 env=envG(r,n,blur,spin)*(1.-sk2*.12-sk1*.08);
+  vec3 F0=sk0*vec3(1.,.80,.34)+sk1*vec3(.95,.56,.50)+sk2*vec3(1.,.68,.24);
+  float fr=pow(1.-z,4.); vec3 tint=mix(F0,vec3(1.),fr*.6);
+  float key=dot(n,normalize(vec3(-.55,.6,.6))); float gm=gM; vec3 k=env*tint*mix(.50+.70*S(-.7,.9,key),1.,gm); k+=F0*vec3(1.,.9,.7)*pow(max(0.,dot(n,normalize(vec3(-.5,.6,.65)))),3.)*.35; 
+  k+=F0*vec3(.25,.12,.03)*.0; k=k/(1.+max(0.,max(k.r,max(k.g,k.b))-1.)*.6); k=mix(k,vec3(1.,.98,.9),S(1.05,1.6,max(k.r,k.g))*.6);
+  /* toward the edge the mirror shows what is behind: a deep amber ring, then a thin hot rim */
+  float ringA=S(.70,.18,z)*S(-.9,-.3,n.y); k=mix(k,F0*vec3(.36,.19,.06),ringA*.78*(1.-blur*.6)*(1.-gm*.6));
+  k+=mix(vec3(1.,.9,.7),vec3(.3,.9,.6),S(.0,-.7,n.y))*S(.16,.02,z)*(.35+.25*act);
+  k=mix(k,F0*vec3(.30,.18,.06),pow(1.-z,8.)*.5);
+  /* rose: a soft satin sheen band that drifts */ k+=sk1*vec3(1.,.75,.70)*.30*exp(-pow((q.y+.15*q.x*q.x-.22-.05*sin(t*.6))*5.,2.))*z;
+  vec3 rim=sk0*vec3(.30,.15,.03)+sk1*vec3(.32,.12,.10)+sk2*vec3(.30,.10,.02);
+  /* the crown: its own bright metal, a flat band and lit points */
+  vec2 cp=(q-vec2(.13,.60))*rot(-.30); float cx=cp.x/.25; vec3 kc=F0*(.75+.85*S(.6,-.5,cx+.15*sin(t*.4)))+vec3(.35,.25,.1)*S(.0,.1,cp.y)*.0; kc=mix(kc,F0*vec3(.55,.36,.14),S(.6,1.,abs(cx))*.5); kc=mix(kc,F0*.6,S(.09,.2,cp.y)*S(.3,1.,cx)*.5);
+  kc=mix(kc,vec3(1.,.97,.88),S(.014,.0,abs(cp.y-.05))*S(1.,.4,abs(cx+.25))); float bl=0.; for(int i=0;i<3;i++){ bl=max(bl,S(.022,.0,length(cp-vec2((float(i)-1.)*.2-.012,.085+.13+.035)))); } kc=mix(kc,vec3(1.,.97,.9),bl*.9);
+  float inC=sk2*cov(cr)*step(d0,.02)*0.+sk2*cov(cr)*S(-.03,.0,d0+ .0)*1.; inC=sk2*cov(cr)*S(-.06,-.02,cp.y-.0)*1.; inC=sk2*cov(cr)*S(.0,.03,-d0*-1.+.0);
+  k=mix(k,kc,inC);
+  c=over(c,ink(rim,cov(d-.022))); c=over(c,ink(k,cov(d)));
+  c=over(c,ink(rim,sk2*S(.010,.0,abs(d0))*S(.0,-.02,cr)*.8));
+  /* face: half closed lids, very pleased with itself */
+  vec2 fa=o+vec2(0.,-.04)-o; float fs=.76;
+  c=face(c,q,fa,fs,0.,rim*.7,vec3(1.),F0*vec3(.45,.30,.12));
+  vec2 fq=(q-fa)/fs-look*vec2(.075,.055); float sd=fq.x<0.?-1.:1.; vec2 e=vec2(abs(fq.x)-.285,fq.y); float ew=.15*eye.z, eh=.205*eye.z;
+  float lidY=eh*(.18+.12*sd)-e.x*.04; float inE=cov(ell(e,vec2(ew*1.25,eh*1.25))*fs); float amt=(1.-eye.w)*S(1.1,1.01,eye.z)*S(.3,.8,eye.x)*(1.-.6*S(.5,2.5,form));
+  float lid=inE*S(-.005,.005,e.y-lidY)*amt; c=mix(c,vec4(k,1.)*c.a,lid); c=over(c,ink(rim*.7,inE*amt*S(.014,.0,abs(e.y-lidY))*S(.01,-.01,ell(e,vec2(ew,eh)))));
+  /* a crooked little smirk at one corner */ float mw=.10+.07*mou.z; vec2 m=fq-vec2(mw-.01,-.285+mou.x*.03-.005); float sm=seg(m,vec2(0.),vec2(.045,.04))-.019;
+  c=over(c,ink(rim*.7,cov(sm*fs)*(1.-eye.w)*S(.2,.5,mou.x)));
+  /* twinkles: born on the bright side, flash, gone; each its own time */
+  for(int i=0;i<3;i++){ float g=float(i), sp=.55+.23*g, u=fract(t*sp*(1.+act)+g*.37), id=floor(t*sp*(1.+act)+g*.37); float a=2.0+1.3*h1(id*3.+g), rr=R*(.55+.38*h1(id+g*5.)); vec2 e2=vec2(cos(a),sin(a))*rr;
+    vec2 w=q-e2; float f=sin(u*3.1416); f*=f; float s2=.17*f*(.6+.5*h1(id+9.)); float st=max(S(s2,0.,abs(w.x))*S(.014,0.,abs(w.y)),S(s2,0.,abs(w.y))*S(.014,0.,abs(w.x)))+S(.03,.0,length(w))*f;
+    c=lit(c,vec3(1.,.96,.82)*st*f*(1.-sk1*.5)*cov(d0)); }
+  return c; }` };
+LIVE.happy = { bg: '#1788cc', name: 'Happy', soft: .7, hop: .42, glsl: `
+float hrt(vec2 p){ /* a small heart, about 1 tall, point at y 0 */ p.x=abs(p.x); vec2 a=p-vec2(.25,.75); if(p.y+p.x>1.) return length(a)-.3536; vec2 b=p-vec2(0.,1.), e=p-.5*max(p.x+p.y,0.); return sqrt(min(dot(b,b),dot(e,e)))*sign(p.x-p.y); }
+float star(vec2 p, float s){ p=abs(p)+1e-4; float k=sqrt(p.x)+sqrt(p.y); return (k*k-s)*.5; }
+float beat(float T){ float f=fract(T); return exp(-pow(f*13.,2.))+exp(-pow((f-1.)*13.,2.))+.65*exp(-pow((f-.2)*13.,2.)); } /* lub-dub */
+vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.6; float R=.61; vec2 o=vec2(0.,-.14);
+  float s1=step(.5,skin), s2=step(1.5,skin); float T=t*(1.05+act*.7), B=beat(T)*(1.+act*.5);
+  vec2 r=q-o; r.x+=wind.x*.07*S(-.6,.7,r.y); float a=atan(r.y,r.x);
+  /* the skin: swells on each beat, ripples when shaken, a soft dip on top so it is a little like a heart */
+  float dip=.07*exp(-pow(r.x/.16,2.))*S(.2,.6,r.y)*(1.-s1*.5)-.012*exp(-pow((abs(r.x)-.3)/.16,2.))*S(.2,.6,r.y); float wob=.005*sin(a*3.+t*2.1)+.028*sq.z*sin(a*2.+t*6.3)+.004*sin(a*5.-t*3.3);
+  float d=length(r)-R*(1.+.022*B)-wob*R+dip; vec2 n2=r/R; float z=sqrt(max(0.,1.-dot(n2,n2)));
+  /* three candies: coral-peach, honey, pink-lilac sunset */
+  vec3 deep=mix(mix(vec3(.62,.10,.16),vec3(.55,.22,.02),s1),vec3(.36,.08,.38),s2);
+  vec3 rim =mix(mix(vec3(.93,.24,.26),vec3(.86,.45,.04),s1),vec3(.58,.30,.78),s2);
+  vec3 mid =mix(mix(vec3(1.,.50,.40),vec3(1.,.70,.15),s1),vec3(.96,.45,.72),s2);
+  vec3 core=mix(mix(vec3(1.,.86,.62),vec3(1.,.93,.55),s1),vec3(1.,.82,.58),s2);
+  vec3 L=normalize(vec3(-.5,.65,.6)); float dif=dot(vec3(n2,z),L); vec3 k=mix(rim,mid,S(.0,.8,z)); k=mix(k,deep,S(.1,-.5,dif)*.35); k=mix(k,mix(mid,core,.4),S(.5,.95,dif)*.35);
+  /* sunset glass: bands of colour that slide down slowly, a low sun sinks behind them */
+  float hy=n2.y+.12*sin(n2.x*2.3+t*.4); k=mix(k,mix(vec3(.62,.38,.88),vec3(1.,.48,.55),S(.45,-.35,hy+.08*sin(t*.3))),s2*S(.0,.5,z)*.85);
+  /* swirls of sugar travel round inside (candy pulled into a twist) */
+  vec2 rf=r+n2*.25*z; float sw=fb(rf*2.2+vec2(t*.15,-t*.22)); float ang=a+length(rf)*4.2-t*.55+sw*1.6; float band=S(.55,.95,sin(ang*2.))*S(.15,.6,z);
+  k=mix(k,mix(core,vec3(1.),.35),band*.30*(1.-s2*.4)); k=mix(k,deep,S(.55,.95,sin(ang*2.+1.7))*S(.15,.6,z)*.12);
+  /* the warm light inside: lags behind the dot, beats like a heart */
+  vec2 lc=r-vec2(.05,-.12)+vec2(wind.x*.16,-wind.y*.08); float lr=.30+.06*B; float gl=exp(-dot(lc,lc)/(lr*lr));
+  k=mix(k,core,gl*(.50+.30*B)*(1.-s2*.5)); k+=core*gl*.30*B;
+  vec2 sp_=r-vec2(-.24,-.40+.03*sin(t*.25)); float sun=length(sp_)-.15-.015*B; float hy2=r.y+.44+.02*sin(r.x*7.+t*.8); float hz=S(-.03,.03,hy2); k=mix(k,vec3(1.,.88,.66),s2*S(.05,-.09,sun)*mix(.2,.75,hz)); k+=vec3(1.,.55,.5)*exp(-max(sun,0.)*8.)*(.22+.25*B)*s2; k+=vec3(1.,.85,.7)*s2*S(.012,0.,abs(hy2))*S(.45,.0,abs(r.x+.15))*.3;
+  /* honey: little air bells climb slowly through it */
+  for(int i=0;i<3;i++){ float g=float(i), u=fract(t*(.07+.03*g)+g*.37); vec2 e=vec2(.32*sin(g*2.1+u*3.+t*.3),-.48+.95*u); float s=(.022+.016*h1(g+4.))*S(0.,.12,u)*S(1.,.8,u); float l=length(r-e); k+=vec3(1.,.95,.7)*(S(.012,0.,abs(l-s))*.55+S(.008,0.,length(r-e+vec2(s*.35,-s*.35)))*.7)*mix(.35,1.,s1); }
+  /* glass: the light gathers at the bottom, dark and rich at the top edge */
+  k=mix(k,deep,pow(1.-z,2.2)*S(-.3,.9,n2.y)*.75); k+=mix(core,vec3(1.,.7,.6),.3)*pow(1.-z,3.)*S(-.05,-.9,n2.y)*.75;
+  /* a window of light: two panes, top left; a thin rim on the right */
+  vec2 w=rot(.55)*(r-vec2(-.25,.26)); w.y+=.9*w.x*w.x; float win=max(ell(w,vec2(.17,.06)),.012-abs(w.x-.075)); k=mix(k,vec3(1.),S(.012,-.006,win)*.92);
+  k=mix(k,vec3(1.),S(.012,-.006,length(r-vec2(-.42,.02))-.028)*.8);
+  float rl=S(.05,0.,abs(length(r-vec2(-.04,.04))-R*.9))*S(.1,.5,-n2.y+n2.x*.6)*(1.-S(.0,-.6,n2.y))*.0; k+=vec3(1.,.9,.85)*S(.035,.0,abs(d+.035))*S(.0,.6,n2.x-n2.y*.4)*.45+rl;
+  c=over(c,ink(deep*.85,cov(d-.024))); c=over(c,ink(k,cov(d)));
+  /* honey only: one drop hangs from the bottom, grows, lets go */
+  float hu=fract(t*.22), fall=step(.78,hu); float hl=mix(.04+.15*S(0.,.78,hu),.03,fall); vec2 hp=r-vec2(.20,-R*.93); hp.x+=wind.x*.06*clamp(-hp.y*4.,0.,1.);
+  float dr=min(seg(hp,vec2(0.),vec2(0.,-hl))-.03,length(hp-vec2(0.,-hl))-mix(.045+.025*S(0.,.78,hu),.03,fall)); vec2 fp=hp-vec2(0.,-.24-(hu-.78)*(hu-.78)*30.); float dd=min(smin(dr,d,.07),fall>.5?length(fp)-.06*S(1.,.88,hu):9.);
+  vec3 hk=mix(vec3(.95,.55,.06),vec3(1.,.86,.40),S(.03,-.03,abs(hp.x+.01)))+vec3(1.)*S(.012,0.,length(hp-vec2(-.014,-hl)))*.8;
+  float hon=cov(dd)*(1.-cov(d))*s1*(1.-s2); c=over(c,ink(deep,cov(dd-.02)*s1*(1.-s2)*(1.-cov(d)))); c=over(c,ink(hk,hon));
+  c=face(c,q,o+vec2(0.,-.05),.75,0.,deep*.8,vec3(1.),mix(vec3(1.,.4,.3),vec3(1.,.6,.1),s1));
+  /* cheeks of warm light glow on the beat */
+  vec2 ck=vec2(abs(r.x)-.30,r.y+.22); c.rgb+=vec3(1.,.45,.45)*exp(-dot(ck,ck)*90.)*(.18+.12*B)*c.a*(1.-s1*.4);
+  /* little lights rise off it: hearts, honey sparks, evening stars */
+  for(int i=0;i<4;i++){ float g=float(i), sp=.26+.05*g+.04*h1(g+2.), ph=fract(g*.29+.11*h1(g*3.+1.)), u=fract(t*sp*(1.+act*.8)+ph), n=floor(t*sp*(1.+act*.8)+ph);
+    float on=step(.3-act*.3,h1(n*5.1+g)); vec2 e=o+vec2((g-1.5)*.32+(h1(n*2.3+g*7.)-.5)*.3+.08*sin(u*6.+g*2.)+wind.x*.5*u,.42+u*1.25); float s=(.10+.06*h1(n+g))*S(0.,.15,u)*pow(1.-u,.6);
+    vec2 lq=(q-e)*rot(.35*sin(u*5.+g)); float dh=hrt(lq/s*vec2(1.,1.)+vec2(0.,.5))*s; float ds=star(lq,s*.55); float dl=mix(dh,ds,max(s1,s2)); float dg=mix(dh,length(lq)-s*.12,max(s1,s2)); float al=on*S(1.,.7,u);
+    vec3 lcol=mix(mix(vec3(1.,.66,.62),vec3(1.,.85,.40),s1),vec3(1.,.80,.95),s2); c=over(c,ink(mix(lcol,vec3(1.),.15+.5*S(-.0,-s*.35,dl)),cov(dl)*al*.95)); c=lit(c,lcol*exp(-max(dg,0.)*22.)*.30*al); }
+  return c; }` };
+LIVE.iron = { bg: '#d6344e', name: 'Iron', soft: 0, hop: .12, tilt: .40, glsl: `
+/* hammer dents: nearest of a few jittered cells. m: from here to the dent's middle, returns the gap to the next dent (small on the ridges) */
+float dents(vec2 u, float Pd, out vec2 m, out float id){ vec2 i=floor(u), f=fract(u); float d1=9., d2=9.; m=vec2(0.); id=0.;
+  for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)); vec2 c_=vec2(i.x+g.x,mod(i.y+g.y,Pd)); vec2 o=g+.5+.70*(vec2(h2(c_),h2(c_+17.3))-.5); vec2 r=o-f; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; m=r; id=h2(c_+5.1); } else if(d<d2) d2=d; }
+  return sqrt(d2)-sqrt(d1); }
+/* what the metal mirrors: pale sky above, a dark horizon, the warm ground below; the road's streaks slide past */
+vec3 env(vec3 R, float ts, vec3 sky, vec3 hor, vec3 gnd){ float y=R.y; vec3 e=mix(hor,sky,S(-.02,.75,y)); e=mix(e,gnd,S(.02,-.30,y));
+  float lane=S(.55,.95,ns(vec2(R.x*2.2,y*3.4+ts)))*S(.05,.4,y); return e+sky*lane*.22; }
+vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 o=vec2(0.,-.14); float R=.62;
+  /* very heavy: it tips over its foot and rocks back, it hardly squashes */ vec2 foot=vec2(0.,o.y-R); float tip=lean.x*1.25+sq.z*.10; vec2 q=(p-foot)*rot(tip)+foot; q.y=(q.y-foot.y)/(1.+(sq.y-1.)*.25)+foot.y; q.x/=1.+(sq.x-1.)*.25;
+  float sk0=step(skin,.5), sk1=step(.5,skin)*step(skin,1.5), sk2=step(1.5,skin); float T=t*(1.+act*.8);
+  vec2 r=q-o; float d=length(r)-R; d+=.006*(ns(vec2(atan(r.y,r.x)*5.,1.))-.5); /* a forged dot is never quite true */
+  vec2 n2=r/R; float z=sqrt(max(0.,1.-min(dot(n2,n2),1.))); vec3 n=vec3(n2,z);
+  /* it rolls: the iron turns under its face, dents and seam pass down and come round again */ float ra=t*(.45+.5*act)+.6, ang=atan(n.y,n.z)+ra, rho=length(n.yz); vec3 P=vec3(n.x,rho*sin(ang),rho*cos(ang));
+  float Pd=mix(mix(14.,17.,sk2),14.,sk1); vec2 uv=vec2(asin(clamp(n.x,-1.,1.))*Pd/6.283*1.15,fract(ang/6.283)*Pd); vec2 w3=vec2(P.x*2.2+P.z*.7,P.y*2.2-P.z*1.1); uv+=sk1*(vec2(ns(w3*1.6+9.),ns(w3*1.6+2.))-.5)*1.5; vec2 m; float did; float gap=dents(uv,Pd,m,did);
+  float det=S(.035,.014,px); float deep=det*mix(.30*.8,mix(.42,.12,sk2),sk0+sk2)*(.6+.6*did)*S(.98,.72,abs(n.x)); float rr=.40+.14*did, lm=length(m); vec2 tw=mix(m/rr*S(rr,rr*.72,lm)*.9,m,sk1); vec3 N=normalize(n+vec3(tw*deep*(.4+.6*z),0.));
+  /* the weld seam: a raised rippled bead round the upper right */ vec3 sn=normalize(vec3(.70,.55,.45)); float sd=abs(dot(P,sn))-.62, sw=.045; float fz=S(.26,.46,length((r-vec2(0.,-.06))*vec2(1.,1.25))); float bead=S(sw,0.,abs(sd))*step(.05,z)*fz; float along=dot(P,normalize(cross(sn,vec3(0.,0.,1.))))+dot(P,normalize(cross(sn,vec3(1.,0.,0.))))*.7;
+  float rip=sin(along*95.)*.5+.5; vec3 sP=normalize(sn-P*dot(sn,P))*sign(dot(P,sn)); vec3 st=vec3(sP.x,sP.y*cos(ra)-sP.z*sin(ra),sP.z*cos(ra)+sP.y*sin(ra)); N=normalize(N*(1.-bead*.8)+n*bead*.8+st*(sd/sw)*1.1*bead); N=normalize(N+vec3(n2*.25*rip*bead,0.));
+  vec3 L=normalize(vec3(-.55,.70,.55)); vec3 Rf=reflect(vec3(0.,0.,-1.),N); float df=max(dot(N,L),0.), sp=pow(max(dot(Rf,L),0.),mix(18.,60.,sk2));
+  float brush=det*ns(vec2(P.x*90.+P.y*6.,P.y*1.5+P.z*1.5))-.5*det; float wear=fb(vec2(P.x*3.5,P.y*3.5+P.z*2.)+3.);
+  float rim=pow(1.-z,2.2); float ridge=mix(S(rr*.7,rr,lm),S(.14,.0,gap),sk1); vec3 k;
+  /* ---- look 0: forged iron, cold blue grey, bright where it is worn */
+  vec3 k0; { vec3 e=env(Rf,T*.9,vec3(.78,.82,.92),vec3(.10,.10,.17),vec3(.70,.22,.30)); float lam=S(-.40,1.,dot(N,L)); vec3 base=mix(vec3(.05,.055,.10),vec3(.44,.46,.56),lam); base=mix(base,vec3(.58,.60,.70),S(.75,1.,lam)*.5);
+    k0=base*(1.+brush*.22)+e*(.10+.25*rim); k0+=vec3(1.,.97,.92)*sp*.75*(.7+.3*did);
+    k0+=vec3(.70,.74,.86)*rim*S(.45,.8,wear)*.55*S(-.5,.6,n.y); k0+=vec3(.95,.38,.42)*pow(1.-z,1.6)*S(-.1,-.9,n.y)*.55; k0=mix(k0,vec3(.55,.58,.68),ridge*S(.55,.8,wear)*.18);
+    float groove=S(sw*1.9,sw*1.05,abs(sd))*(1.-bead)*fz; k0*=1.-groove*.45*step(.05,z); k0=mix(k0,vec3(.50,.53,.64)*(.45+.8*df)+sp*.8,bead*(.55+.45*rip)); }
+  /* ---- look 1: hot iron, a black crust that splits; the light inside runs up through the cracks and breathes */
+  vec3 k1; { float pulse=.75+.25*sin(T*2.3+did*6.)*sin(T*1.3); float flow=ns(w3*1.4-vec2(0.,T*.7)); float heat=S(.10,.0,gap)*S(.25,.6,flow)*1.3*pulse+S(-.4,-1.,n.y)*.25+act*.35;
+    vec3 e=env(Rf,T*.9,vec3(.42,.30,.30),vec3(.05,.03,.05),vec3(.55,.16,.12)); k1=vec3(.15,.09,.10)*(.35+.65*df)+e*.35; k1*=1.+brush*.25; k1+=vec3(1.,.8,.6)*sp*.35*S(.08,.2,gap);
+    vec3 glow=mix(vec3(.75,.12,.05),vec3(1.,.48,.10),S(.2,.6,heat)); glow=mix(glow,vec3(1.,.88,.50),S(.65,1.,heat)); k1=mix(k1,glow,S(.08,.5,heat)); k1+=vec3(1.,.30,.06)*S(.0,.4,heat)*.25*(1.-ridge);
+    k1+=vec3(1.,.45,.15)*rim*S(-.1,-.9,n.y)*.8; k1=mix(k1,mix(vec3(.9,.30,.06),vec3(1.,.85,.45),rip*pulse),bead*.9); }
+  /* ---- look 2: blue tempered steel, polished; the rainbow of heat runs round it in bands */
+  vec3 k2; { float b=n.y*.9+n.x*.35+.25*ns(w3*.8+T*.15)-T*.06; float h=fract(b); vec3 tint=mix(vec3(.90,.78,.40),vec3(.75,.42,.22),S(.0,.25,h)); tint=mix(tint,vec3(.50,.22,.55),S(.22,.45,h)); tint=mix(tint,vec3(.15,.28,.80),S(.42,.65,h)); tint=mix(tint,vec3(.35,.70,.92),S(.65,.85,h)); tint=mix(tint,vec3(.90,.78,.40),S(.85,1.,h));
+    tint=mix(tint,vec3(dot(tint,vec3(.33))),.22); tint=mix(vec3(.14,.24,.62),tint,S(-.2,.6,n.y+.15*n.x)*.85+.15);
+    vec3 e=env(Rf,T*1.1,vec3(.95,.97,1.),vec3(.06,.08,.22),vec3(.80,.30,.38)); k2=tint*(.25+.45*df)+tint*e*.95; k2*=1.+brush*.18; k2+=vec3(1.)*sp*1.3; k2+=vec3(.85,.92,1.)*rim*.35*S(-.5,.6,n.y); k2+=vec3(1.,.45,.5)*rim*S(-.1,-.9,n.y)*.45;
+    k2=mix(k2,vec3(.75,.80,.95)*(.4+.7*df)+sp,bead*(.5+.5*rip)); }
+  k=k0*sk0+k1*sk1+k2*sk2;
+  /* the window: one soft bright pane up left */ float win=S(.03,-.01,ell(rot(.6)*(r-vec2(-.25,.27)),vec2(.13,.065))); k=mix(k,vec3(1.,.98,.95),win*mix(.85,.45,sk1)); k=mix(k,vec3(1.),S(.012,0.,length(r-vec2(-.40,.07))-.022)*.8);
+  vec3 line=vec3(.10,.11,.20)*sk0+vec3(.20,.05,.04)*sk1+vec3(.06,.09,.28)*sk2;
+  if(sk1>.5) c=lit(c,vec3(1.,.30,.06)*exp(-max(d,0.)*7.)*(.22+.18*act)*(.85+.15*sin(T*2.3))*S(-.6,.2,-n.y*0.)); /* hot iron warms the air */
+  c=over(c,ink(line,cov(d-.024))); c=over(c,ink(k,cov(d)));
+  vec3 fd=vec3(.025,.03,.08)*sk0+vec3(.13,.03,.02)*sk1+vec3(.02,.035,.13)*sk2; c=face(c,q,o+vec2(0.,-.05),.75,0.,fd,vec3(1.),sk1>.5?vec3(1.,.45,.1):vec3(.35,.5,.95));
+  /* grinding sparks: when it is dragged or its power runs, the foot throws them away behind it */
+  float on=S(.12,.55,abs(wind.x))+act*.8+sk1*.35; float side=wind.x>.02?1.:wind.x<-.02?-1.:sign(sin(t*.7)+.001);
+  for(int i=0;i<6;i++){ float g=float(i), sp_=1.4+.7*h1(g), u=fract(t*sp_+h1(g*3.)); float k_=floor(t*sp_+h1(g*3.)); float vx=(.5+1.1*h1(k_+g*7.))*side, vy=.6+1.2*h1(k_*1.3+g);
+    vec2 b0=vec2(foot.x*0.,foot.y+.04)+vec2(side*(.05+.1*h1(g)),0.); if(sk1>.5 && i>2){ b0=o+vec2((h1(k_+g)-.5)*.9,.25); vx=(h1(k_*2.+g)-.5)*.5+wind.x*.6; vy=1.1; }
+    vec2 e=b0+vec2(vx*u,vy*u-1.6*u*u); vec2 dv=vec2(vx,vy-3.2*u); float tl=.07+.05*length(dv); vec2 dir=normalize(dv+1e-4); float dd=seg(q*1.,e,e-dir*tl)-.013*(1.-u*.6);
+    float a=on*S(.0,.05,u)*(1.-u)*step(h1(k_+g*11.),.55+.45*on); c=lit(c,(vec3(1.,.92,.65)*cov(dd)*1.2+vec3(1.,.45,.1)*exp(-max(dd,0.)*28.)*.5)*a); }
+  return c; }` };
+LIVE.angry = { bg: '#0e646e', name: 'Rage', soft: .35, hop: .3, tilt: .62, glsl: `
+/* a puff of steam: born at the edge, swells, drifts, thins out and is gone */
+vec4 puff(vec4 c, vec2 q, vec2 b, vec2 dir, float sp, float ph, float big, float on, vec3 col){ float u=fract(t*sp+ph); vec2 e=b+dir*u+vec2(wind.x*.5*u,0.)+vec2(.04*sin(u*9.+ph*7.),0.); float s=big*(.40+1.1*sqrt(u)); vec2 r=q-e; float a=atan(r.y,r.x);
+  vec2 m=vec2(s*.55,0.)*rot(ph*6.+u*2.); float d=smin(length(r-m)-s*.72,smin(length(r+m)-s*.62,length(r-vec2(0.,s*.35))-s*.6,s*.5),s*.5); float al=S(s*.30,-s*.35,d)*pow(1.-u,1.4)*S(0.,.06,u)*on; vec3 k=mix(col*.78,col,S(-s,s,r.y-r.x*.4)); return over(c,ink(k,al)); }
+vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.5; float R=.60; vec2 o=vec2(0.,-.14);
+  float s1=step(.5,skin)*step(skin,1.5), s2=step(1.5,skin), s0=1.-s1-s2;
+  /* how cross it is now: always a little, more when dragged, most in its power */ float ang=clamp(.28+act*.8+abs(wind.x)*.55+abs(sq.z)*.4,0.,1.);
+  /* it trembles: quick, small, never in step */ q+=vec2(sin(t*53.)*sin(t*7.1),sin(t*47.+1.)*sin(t*5.3+2.))*(.004+.010*ang);
+  vec3 stc=mix(mix(vec3(1.,.93,.92),vec3(.62,.56,.60),s1),vec3(1.,.90,.96),s2);
+  /* steam: huffs from both sides (pink one: it boils over the top) */ float on=.55+.45*ang;
+  for(int i=0;i<6;i++){ float g=float(i), sd=mod(g,2.)<.5?-1.:1.; float sp=.50+.10*h1(g+2.)+.45*ang; vec2 b=mix(o+vec2(sd*.55,.02+.06*h1(g)),o+vec2(sd*.10+.12*sin(g*2.),.55),s2); vec2 dir=mix(vec2(sd*.42,.62+.2*h1(g+5.)),vec2(sd*.18,1.0),s2); c=puff(c,q,b,dir,sp*.8,floor(g*.5)*.333+.1*h1(g+7.)+sd*.08,.12,on,stc); }
+  /* the body: a round dot, short spikes all round that bristle out */
+  vec2 r=q-o; r.x+=wind.x*.05*S(-.6,.6,r.y); float a=atan(r.y,r.x); float N=mix(11.,9.,s2), fa=a/6.2832*N+.25+wind.x*.06*sin(a); float id=floor(fa), f=fract(fa); float tri=1.-abs(f-.5)*2.;
+  float jit=.75+.25*sin(t*(19.+7.*h1(id))+id*2.3)+.20*sin(t*3.1+id*1.7); float L=R*(.13+.20*ang)*jit*(.40+.60*S(-.95,-.1,r.y/R)); float wob=.010*sin(a*3.+t*2.2)+.02*sq.z*sin(a*2.+t*6.);
+  float ac=(id+.5-.25)/N*6.2832-wind.x*.06*sin(a); vec2 dr=vec2(cos(ac),sin(ac)); float u_=dot(r,dr), w_=abs(dot(r,vec2(-dr.y,dr.x))); float b0=R*.86, Hs=R*1.0-b0+L, bw=mix(mix(.11,.09,s1),.15,s2); float tp=clamp((u_-b0)/Hs,0.,1.);
+  float spk=max(w_-bw*(1.-tp)-.004,u_-b0-Hs); spk=mix(spk,ell(vec2(w_,u_-b0+.02),vec2(bw,Hs+.02)),s2); float pk=S(R*.98,R+L,length(r));
+  float ball=length(r)-R*(1.+wob); float d=smin(ball,spk,.018); vec2 n2=r/R; float z=sqrt(max(0.,1.-dot(n2,n2))); vec3 n=normalize(vec3(n2,z*1.1)); float Ld=dot(n,normalize(vec3(-.5,.7,.55)));
+  /* inside: molten glass that churns upward, a hot heart that beats like an angry pulse */ float beat=pow(max(0.,sin(t*(5.2+3.*ang))),6.)+.6*pow(max(0.,sin(t*(5.2+3.*ang)-.9)),8.); vec2 rf=r+n2*.30*z;
+  float ch=fb(rf*2.4+vec2(.4*sin(t*.5),-t*(.45+.5*ang))); float core=exp(-length(r-vec2(0.,-.10))*2.6)*(.55+.45*beat)*(.8+.6*act);
+  vec3 k0=mix(vec3(.22,.0,.05),vec3(.72,.02,.10),S(-.15,.9,z)); k0=mix(k0,vec3(.30,.0,.06),S(.0,.9,n.y)*(1.-z)*.6);
+  float sw=S(.06,.0,abs(ch-.5)); k0=mix(k0,vec3(1.,.26,.22),sw*z*.45); k0=mix(k0,vec3(.20,.0,.05),S(.40,.20,ch)*z*.30); k0+=vec3(1.,.30,.10)*core*.60;
+  k0+=vec3(1.,.48,.30)*S(-.05,-.95,n.y)*pow(1.-z*.5,2.2)*.70; k0+=vec3(1.,.75,.6)*pow(S(.75,.98,length(n2)),2.)*S(-.1,-.8,n.y)*.3; k0=mix(k0,vec3(.16,.0,.04),pow(1.-z,2.6)*S(-.2,.9,n.y)*.75);
+  /* obsidian: near black glass, cracks of fire that glow and run */ float cr=fb(n2*2.1+vec2(3.1,1.7)+ch*.25*s1); float cl=abs(cr-.5); float run=.55+.45*sin(cr*40.-t*3.5+a*2.); float crack=S(.022,.004,cl)*S(.15,.6,z+.25), bloom=exp(-cl*28.)*.5;
+  vec3 k1=mix(vec3(.09,.035,.07),vec3(.30,.13,.22),S(-.3,.9,Ld)); k1+=vec3(.55,.45,.6)*pow(max(0.,Ld),12.)*.6; k1+=vec3(.9,.15,.05)*bloom*(run*.7+.3)*(.6+.4*beat+.4*act); k1=mix(k1,mix(vec3(1.,.30,.06),vec3(1.,.85,.40),run*S(.010,.0,cl)),crack*(.75+.25*beat)); k1+=vec3(.8,.2,.1)*S(-.2,-.95,n.y)*pow(1.-z,2.)*.35;
+  /* hot pink: candy gloss, it simmers, little bubbles of heat run up */ vec3 k2=mix(vec3(.62,.02,.32),vec3(1.,.22,.55),S(-.2,.9,z)); k2=mix(k2,vec3(1.,.55,.72),S(.2,.95,Ld)*.45); k2+=vec3(1.,.55,.3)*S(-.1,-.95,n.y)*pow(1.-z*.5,2.)*.55; k2=mix(k2,vec3(.42,.0,.22),pow(1.-z,2.4)*S(-.2,.9,n.y)*.65); k2+=vec3(1.,.4,.5)*core*.25;
+  for(int i=0;i<4;i++){ float g=float(i), u=fract(t*(.35+.12*g+.4*ang)+g*.29); vec2 e=vec2(.32*sin(g*2.7+u*2.),-.5+1.0*u); float bs=(.03+.02*h1(g+1.))*S(0.,.12,u)*S(1.,.8,u); float bl=length(r-e); k2=mix(k2,vec3(1.,.75,.85),S(.012,0.,abs(bl-bs))*.7*s2); }
+  vec3 k=k0*s0+k1*s1+k2*s2;
+  /* the spikes: clearer glass at the tips */ float sk=S(-.01,.04,ball); k=mix(k,mix(mix(vec3(.62,.03,.10),vec3(.12,.05,.09),s1),vec3(.92,.20,.52),s2),sk*.85); k+=mix(mix(vec3(1.,.40,.30),vec3(1.,.35,.08),s1),vec3(1.,.6,.8),s2)*sk*pk*pk*(.55+.45*ang);
+  /* window light on the glass, a small second spark, a warm rim below right */ vec2 hw=rot(.55)*(r-vec2(-.24,.26)); float win=S(.025,-.01,ell(hw,vec2(.15,.075))); win*=1.-S(.012,.004,abs(hw.x+.01))*.85; k=mix(k,vec3(1.,.97,.97),win*mix(.95,.9,s1)); k=mix(k,vec3(1.),S(.02,-.01,length(r-vec2(-.40,.03))-.032)*.85);
+  float rim=S(.10,.02,abs(length(r-vec2(-.05,.06))-R*.9))*S(.0,.6,-r.y+r.x*.6)*S(-.02,-.10,ball); k+=mix(vec3(1.,.5,.35),vec3(1.,.35,.15),s1)*rim*.4;
+  vec3 ln=mix(mix(vec3(.24,.0,.06),vec3(.02,.0,.03),s1),vec3(.40,.0,.20),s2);
+  c=lit(c,mix(vec3(.6,.05,.05),vec3(.7,.12,.02),s1)*exp(-max(ball,0.)*7.)*(.10+.12*beat*ang+.15*act)*(1.-s2*.5)); c=over(c,ink(ln,cov(d-.026))); c=over(c,ink(k,cov(d)));
+  /* the face, and lids that cut down at the inside: fierce */ vec2 at=o+vec2(0.,-.06); float fs=.75; vec3 dp=mix(mix(vec3(.18,.0,.04),vec3(.02,.0,.02),s1),vec3(.32,.0,.16),s2); c=face(c,q,at,fs,0.,dp,vec3(1.),mix(vec3(1.,.30,.15),vec3(1.,.45,.1),s1));
+  vec2 fq=(q-at)/fs-look*vec2(.075,.055); vec2 e=vec2(abs(fq.x)-.285,fq.y); float ln_=e.y-(.035+.55*e.x)-.06*act; float lid=S(-.006,.006,ln_)*S(.02,0.,ell(e,vec2(.20,.27))); c=over(c,ink(k,lid*cov(d)));
+  float brow=max(abs(ln_-.055)-.022,abs(e.x+.005)-.15); c=over(c,ink(dp,cov(brow*fs)*S(.2,.6,eye.x)));
+  /* when calm it still sulks: a small frown in place of the smile */ float cm=S(.3,.45,mou.x)*S(.85,.7,mou.x)*(1.-S(.1,.3,mou.y)); vec2 m=vec2(fq.x,fq.y+.285); c=over(c,ink(k,cov(ell(m-vec2(0.,.005),vec2(.15,.065))*fs)*cm*cov(d)));
+  float fw=.095, bw_=.040*(1.-pow(min(abs(m.x)/fw,1.),2.))-.012; float fd=length(vec2(max(abs(m.x)-fw,0.),m.y-bw_))-.021; c=over(c,ink(dp,cov(fd*fs)*cm));
+  return c; }` };
+LIVE.steam = { bg: '#4e7cee', name: 'Steam', soft: .85, hop: .40, tilt: 0, glsl: `
+/* round puffs on a grid that rolls: the top one wins, its dome gives the light, the creases between go dark */
+vec4 puffs(vec2 u){ vec2 b=floor(u), f=fract(u); float W=0., H=0., best=0.; vec2 nn=vec2(0.); for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)), id=b+g; vec2 ce=g+.5+(vec2(h2(id),h2(id+17.3))-.5)*.45+.07*vec2(sin(t*.7+h2(id)*6.),cos(t*.6+h2(id+3.)*6.)); float rr=.55+.17*h2(id+5.1); vec2 dv=f-ce; float hh=rr*rr-dot(dv,dv);
+    if(hh>0.){ float hr=sqrt(hh); hh=hr+.22*h2(id+9.7); float w=exp(hh*9.)*S(0.,.25,hr); W+=w; nn+=w*dv/rr; H+=w*hh; best=max(best,hh); } }
+  return vec4(nn/max(W,1e-4),H/max(W,1e-4),best); }
+vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.6; float R=.60; vec2 o=vec2(0.,-.14);
+  float s1=step(.5,skin)*step(skin,1.5), s2=step(1.5,skin); float T=t*(1.+act*.9);
+  /* palette: 0 cream steam, 1 storm, 2 sunset */
+  vec3 C0=mix(mix(vec3(.43,.34,.74),vec3(.11,.10,.24),s1),vec3(.56,.24,.58),s2), C1=mix(mix(vec3(.72,.67,.94),vec3(.22,.22,.42),s1),vec3(.90,.40,.62),s2),
+       C2=mix(mix(vec3(1.,.95,.86),vec3(.40,.43,.64),s1),vec3(1.,.60,.60),s2), C3=mix(mix(vec3(1.,.99,.95),vec3(.62,.67,.86),s1),vec3(1.,.86,.56),s2),
+       DK=mix(mix(vec3(.25,.16,.50),vec3(.07,.06,.17),s1),vec3(.36,.09,.31),s2);
+  /* ---- wisps: born behind the top, they rise, swell, curl and thin out; dragged, they stream behind */
+  vec2 sp_=q-o; float hy=sp_.y-R*.45; float trail=wind.x*(.15+1.3*max(hy,0.)); float cx=trail+.10*sin(hy*2.6-t*1.3)*S(0.,.6,hy);
+  vec2 sm=vec2(sp_.x-cx,hy); vec2 fl=vec2(sm.x*2.3,sm.y*1.9-t*(.9+.8*act)); fl.x+=.5*sin(fl.y*.8+t*.5);
+  float n0=ns(fl), n1=ns(fl*2.1+vec2(5.2,-t*.6)); float tu=n0*.62+n1*.38; tu=S(.15,.85,tu);
+  float env=S(.36+.40*max(hy,0.),.0,abs(sm.x))*S(-.15,.05,hy)*S(1.35,.2,hy);
+  float wa=S(.56,.70,tu+env*.32-max(hy,0.)*.16)*S(0.,.3,env); vec3 wc=mix(mix(C1,C3,S(.5,.85,tu+.2*(1.-hy))),mix(C1,vec3(1.,.80,.84),S(.4,.9,tu+.3*(1.-hy))),s2);
+  wa*=.92*(1.-.1*s1); c=over(c,ink(wc,wa));
+  /* ---- the round body: a scalloped edge of billows that rolls round it */
+  vec2 r=q-o; r.x-=wind.x*.10*S(-.3,.9,r.y/R); float a=atan(r.y,r.x), top=S(-.4,.9,sin(a));
+  float lob=pow(abs(sin(a*3.5+T*.30)),.5)*.6+pow(abs(sin(a*5.-T*.21+1.3)),.5)*.4; float wob=.03*sq.z*sin(a*2.+t*6.)+.012*sin(a*3.-t*1.7);
+  float d=length(r)-R*(1.+(lob-.62)*(.075+.045*top)+wob);
+  vec2 n2=r/R; float z=sqrt(max(0.,1.-dot(n2,n2))); vec3 n=vec3(n2,z);
+  /* puffs inside: a height field that churns and rolls; lit on the side that faces the light */
+  vec2 uv=n2*(1.75/(.45+z)); uv=rot(.25*sin(t*.17))*uv+vec2(t*.07,-t*.09)*(1.+act);
+  vec4 P=puffs(uv); float fine=ns(uv*5.+vec2(0.,t*.3)); vec3 N=normalize(n+vec3(P.xy*(1.1*z+.3),0.)); float ao=S(.05,.6,P.z);
+  float Ls=dot(N,normalize(vec3(-.5,.72,.5))); float sh=Ls*.95-.35*(1.-ao)+(fine-.5)*.18; float p0=1.-ao*.5;
+  vec3 k=mix(C0,C1,S(-.75,-.05,sh)); k=mix(k,C2,S(-.10,.42,sh)); k=mix(k,C3,S(.55,.95,sh));
+  /* bounce from below, silver lining top left, a soft sunny window */
+  k+=mix(mix(vec3(1.,.62,.78),vec3(.35,.45,.85),s1),vec3(1.,.55,.25),s2)*S(-.15,-1.,n.y)*pow(1.-z,1.2)*.42;
+  k+=C3*pow(1.-z,3.)*S(-.1,.8,dot(n2,vec2(-.6,.8)))*.55;
+  k+=vec3(1.,.62,.22)*pow(1.-z,2.)*S(.1,.9,dot(n2,vec2(.85,-.45)))*1.1*s2; /* the low sun, sunset only */
+  k=mix(k,vec3(1.),S(.15,.0,length((r-vec2(-.21,.26))*vec2(1.,1.4)*rot(.5)))*.45*(1.-s1*.6));
+  /* ---- storm: lightning walks inside, lights the puffs from within */
+  if(s1>.5){ float ft=t*.9, cy=floor(ft), f=fract(ft); float fl=S(0.,.01,f)*S(.16,.05,f)*(.6+.4*sin(f*170.))+S(.21,.22,f)*S(.30,.23,f)*.8; fl=clamp(fl*(1.+act),0.,1.6)*mix(.35,1.,step(.3,h1(cy*1.7)));
+    vec2 b=vec2((h1(cy)-.5)*.45,.40); float bd=9.; for(int i=0;i<4;i++){ float g=float(i); vec2 e=vec2(b.x*.4+(h1(cy*3.+g)-.5)*.42,.40-(g+1.)*.21); bd=min(bd,seg(r,b,e)); b=e; }
+    float gl=exp(-length(r-vec2((h1(cy+.3)-.5)*.6,.05))*3.5); float flick=.25+.2*sin(t*23.)*sin(t*7.1);
+    k+=vec3(.55,.65,1.)*(gl*fl*.9+gl*flick*.25*(.5+act)); k+=vec3(.65,.78,1.)*exp(-bd*11.)*fl*1.1; k=mix(k,vec3(1.,.97,.85),S(.02,.007,bd)*fl); }
+  c=over(c,ink(DK,cov(d-.022))); c=over(c,ink(k,cov(d)));
+  /* ---- face, then sleepy lids drawn in its own cloud (low outside) */
+  float fs=.74; vec2 at=o+vec2(0.,-.03); c=face(c,q,at,fs,0.,DK,vec3(1.),mix(mix(vec3(.45,.35,.85),vec3(.55,.70,1.),s1),vec3(1.,.45,.4),s2));
+  vec2 fq=(q-at)/fs-look*vec2(.075,.055); vec2 e=vec2(abs(fq.x)-.285,fq.y); float eh=max(.205*eye.z*mix(1.,.86,form/3.)*eye.x,.026);
+  float sleep=.42*(1.-eye.w)*S(1.12,1.,eye.z)*(1.-act*.7); float ly=eh*(1.-2.*sleep)-e.x*.55*sleep;
+  float ed=ell(e,vec2(.15*eye.z*1.25,eh*1.3)); float lid=cov(ed*fs)*cov((ly-fq.y)*fs)*S(0.,.05,sleep);
+  c=over(c,ink(mix(k,C1,.25),lid)); c=over(c,ink(DK,cov(ed*fs)*cov((abs(fq.y-ly)-.016)*fs)*S(0.,.05,sleep)));
+  /* ---- storm: a few drops fall from its belly */
+  if(s1>.5){ for(int i=0;i<3;i++){ float g=float(i), u=fract(t*(.9+.2*g)+h1(g*5.)); vec2 e2=o+vec2((g-1.)*.26+.05*sin(g*3.),-R*.78-u*.75); vec2 w=q-e2; w.x-=wind.x*.3*u; float dd=length(w*vec2(1.,.45))-.028; c=over(c,ink(vec3(.72,.82,1.),cov(dd/.6)*S(0.,.15,u)*S(1.,.7,u)*.9)); } }
+  return c; }` };
+LIVE.sad = { bg: '#ff9468', name: 'Sad', soft: .85, hop: .16, tilt: .1, glsl: `
+/* one drip: born on the side, runs down the skin, hangs, lets go and falls. gives distance, the bead in b */
+float drip(vec2 q, vec2 o, float R, float g, float spd, out vec3 b){ float u=fract(t*spd*(1.+act*.7)+g*.35+.06*h1(g*7.3)); float s=mod(g,2.)<.5?-1.:1.;
+  float a0=-.02-.3*h1(g+1.), a1=-.78-.4*h1(g+2.); float e=S(0.,.64,u); float an=mix(a0,a1,e*e*(3.-2.*e));
+  vec2 base=o+R*.96*vec2(s*cos(a1),sin(a1)); vec2 c=o+R*1.025*vec2(s*cos(an),sin(an)); float br=mix(.026,.062,e)*S(0.,.08,u);
+  float hang=S(.64,.86,u), fall=S(.86,1.,u); float on=step(.64,u); c=mix(c,base+vec2(s*.01,-.05-.20*hang*hang),on); br+=.014*hang;
+  c.y-=1.3*fall*fall; c.x+=wind.x*.25*(hang*.4+fall); br*=1.-.5*fall; br*=S(1.,.92,u);
+  float nk=.030*(1.-fall)*(1.-fall)*(1.-.35*hang); vec2 ne=base+vec2(s*.01,-(.05+.20*hang*hang)*(1.-fall*1.2));
+  float tr=on>.5?seg(q,base,ne)-nk:1e3; vec2 ce=(q-c)*vec2(1.,.85); float bd=length(ce)-br; if(on<.5) bd=smin(bd,length(q-o-R*1.0*vec2(s*cos(an+.12),sin(an+.12)))-br*.55,.05);
+  b=vec3(c,br*on); return smin(bd,tr,.03); }
+vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.6; float R=.60; vec2 o=vec2(0.,-.14);
+  float sk1=step(.5,skin)*step(skin,1.5), sk2=step(1.5,skin), sk0=1.-sk1-sk2;
+  /* it sags: heavy at the bottom, a little wider there, the top drawn down */
+  vec2 r=q-o; float lo=S(.25,-.65,r.y); r.x/=1.+.075*lo+.02*sq.z*sin(t*3.); r.y+=.035*lo; float a=atan(r.y,r.x);
+  float wob=.010*sin(a*3.-t*1.3)+.008*sin(a*5.+t*.9)+.03*sq.z*sin(a*2.+t*5.); r.x+=wind.x*.08*S(-.6,.6,r.y);
+  float d=length(r)-R-wob*R;
+  /* the drips: four of them, each on its own slow time (rain runs faster) */
+  float dd=1e3; vec3 B[3]; float sp=mix(.085,.16,sk2);
+  for(int i=0;i<3;i++){ float g=float(i); vec3 bb; float k=drip(q,o,R,g,sp*(1.+.12*h1(g+5.)),bb); B[i]=bb; dd=min(dd,k); }
+  float body=smin(d,dd,.09);
+  vec2 n2=r/R; float z=sqrt(max(0.,1.-dot(n2,n2))); vec3 n=vec3(n2,z);
+  /* colours of the three inks */
+  vec3 deep=mix(mix(vec3(.13,.05,.36),vec3(.04,.05,.20),sk1),vec3(.20,.27,.40),sk2);
+  vec3 mid=mix(mix(vec3(.30,.16,.66),vec3(.10,.13,.42),sk1),vec3(.44,.50,.70),sk2);
+  vec3 hi=mix(mix(vec3(.62,.44,.98),vec3(.30,.36,.80),sk1),vec3(.70,.80,.92),sk2);
+  vec3 rim=mix(mix(vec3(.17,.05,.36),vec3(.06,.07,.27),sk1),vec3(.17,.23,.37),sk2);
+  vec3 bounce=mix(mix(vec3(1.,.50,.78),vec3(.55,.45,1.),sk1),vec3(.85,.80,.95),sk2);
+  /* key light from above left */ float L=clamp(dot(n,normalize(vec3(-.5,.65,.6))),0.,1.);
+  vec3 k=mix(deep,mid,S(.05,.85,L)); k=mix(k,hi,S(.75,1.,L)*.6);
+  /* thick ink that turns slowly and sinks */ vec2 w=q*2.3+n2*.6*z; w+=vec2(fb(w*.8+vec2(0.,t*.12)),fb(w*.8+vec2(4.,t*.10)))*1.6; float ink_=fb(w+vec2(0.,t*.28));
+  float vein=S(.10,0.,abs(ink_-.56))*S(.2,.75,length(r-vec2(0.,-.06))); k=mix(k,hi,(S(.58,.85,ink_)*.35+vein*.16)*z*sk0); k=mix(k,deep,S(.45,.15,ink_)*.5*z*(1.-sk2*.5));
+  /* midnight: stars drift slowly round inside */
+  float mw=S(.5,0.,abs(dot(r,normalize(vec2(.8,.55)))+.06*sin(r.x*5.+t*.2)))*fb(r*4.+vec2(t*.05,0.)); k=mix(k,vec3(.30,.32,.75),mw*.45*sk1*z);
+  for(int i=0;i<7;i++){ float g=float(i); float an2=g*.898+t*(.05+.03*h1(g))*(mod(g,2.)<.5?1.:-1.); float rr=.12+.40*h1(g+3.); vec2 sp2=vec2(cos(an2),sin(an2)*.85)*rr; vec2 e=r-sp2; float tw2=.55+.45*sin(t*(1.3+h1(g)*1.7)+g*3.); float big=step(.62,h1(g+11.)); float sz=(.008+.008*h1(g+8.)+.008*big)*tw2;
+    float st=sz/(length(e)+.002); float cr=max(0.,1.-abs(e.x)*abs(e.y)*(3000.-1800.*big))*S(.05+.06*big,0.,length(e)); k+=vec3(.88,.90,1.)*(S(.6,1.6,st)+cr*.6*tw2)*sk1*S(.1,.4,z); }
+  /* rain: rings spread on the skin where drops hit, and streaks run down */
+  for(int i=0;i<3;i++){ float g=float(i); float u=fract(t*.55+g*.37); float id=floor(t*.55+g*.37)*3.+g; vec2 hp=vec2(h1(id)*.8-.4,h1(id+.5)*.55-.05); vec2 e=(r-hp)*vec2(1.,1.25); float rg=abs(length(e)-.03-.20*u); k+=vec3(.85,.92,1.)*S(.016,0.,rg)*(1.-u)*.55*sk2*z; }
+  for(int i=0;i<4;i++){ float g=float(i); float u=fract(t*(.35+.12*h1(g))+g*.29); float id=floor(t*(.35+.12*h1(g))+g*.29)*5.+g; float x0=h1(id+2.)*.9-.45; vec2 dp=vec2(x0+.03*sin(u*9.+g),.40-.75*u); vec2 e=r-dp; float tr=S(.018,0.,abs(e.x))*S(-.0,.04,e.y)*S(.30,.0,e.y)*.35; float dr=S(.0,-.012,ell(e,vec2(.026,.036))); float on2=S(0.,.1,u)*S(1.,.8,u)*S(R*.95,R*.7,length(dp)); k=mix(k,vec3(.88,.94,1.),(tr+dr*.7)*on2*sk2*z); k=mix(k,deep,S(.0,-.012,ell(e-vec2(.004,-.012),vec2(.024,.022)))*on2*sk2*.25); k+=vec3(1.)*S(.010,0.,length(e-vec2(-.008,.012)))*on2*sk2*.8; }
+  /* light thrown back from below, and a dark edge on top */
+  k=mix(k,bounce,S(-.15,-.95,n.y)*pow(1.-z,1.4)*.85); k+=bounce*S(.10,0.,abs(length(r-vec2(.03,.05))-R*.84))*S(-.2,-.7,n.y)*S(.5,-.3,n.x)*.22; k=mix(k,rim,pow(1.-z,3.)*S(-.4,.9,n.y)*.7);
+  /* the drips are the same ink, glossy */
+  float inD=step(0.,d)*S(.0,-.02,dd); vec3 dk=mix(mid,deep,.35); k=mix(k,dk,inD*.9);
+  c=over(c,ink(rim,cov(body-.024))); c=over(c,ink(k,cov(body)));
+  for(int i=0;i<3;i++){ vec3 bb=B[i]; vec2 e=q-bb.xy; float bt=cov(length(e)-bb.z); c.rgb+=bounce*S(.0,-.9,e.y/bb.z)*.35*bt*c.a; c=lit(c,vec3(.75,.8,1.)*exp(-length(e)*28.)*.35*sk1*step(.001,bb.z)); c=over(c,ink(vec3(1.),cov(length(e-bb.z*vec2(-.38,.35))-bb.z*.22)*.75*S(.02,.035,bb.z))); }
+  /* the window of light */ float hl=S(.03,-.01,ell(rot(.55)*(r-vec2(-.24,.30)),vec2(.15,.065))); float hb=S(.02,-.01,ell(rot(.55)*(r-vec2(-.33,.17)),vec2(.035,.025)));
+  c=over(c,ink(vec3(1.),(hl*.92+hb*.7)*cov(d))); float edge=S(.035,.0,abs(length(r)-R*.93))*S(.0,.5,-n.x*.7+n.y*.7)*S(.95,.6,n.y); c=over(c,ink(mix(hi,vec3(1.),.5),edge*.45*cov(d)));
+  c.rgb+=vec3(1.)*pow(max(0.,dot(n,normalize(vec3(.55,-.4,.7)))),40.)*.25*cov(d);
+  vec2 fa=o+vec2(0.,-.05); c=face(c,q,fa,.75,0.,mix(rim,deep*.5,.4),vec3(1.),mix(hi,bounce,.4));
+  /* now and then a tear of light runs down the cheek */
+  float tu=fract(t/6.1+.2); float ts=mod(floor(t/6.1+.2),2.)<.5?1.:-1.; float tv=S(0.,.6,tu); vec2 tp=fa+vec2(ts*(.205+.03*tv),-.065-.33*tv*tv); float tz=(.030+.008*tv)*S(0.,.05,tu)*S(.62,.45,tu);
+  vec2 te=(q-tp)*vec2(1.,.8); float tdd=length(te)-tz; float tail=seg(q,tp,tp+vec2(-ts*.01,.06*tv))-tz*.45*S(0.,.2,tu); float tdist=smin(tdd,tail,.02);
+  float ton=S(.004,.014,tz); c=over(c,ink(mix(hi,vec3(1.),.65),cov(tdist)*.95*ton)); c=over(c,ink(vec3(1.),cov(length(q-tp-vec2(-.008,.008))-tz*.35)*ton));
+  c=lit(c,mix(hi,vec3(1.),.3)*exp(-max(tdist,0.)*45.)*.18*step(.001,tz));
+  /* power: the ink shines up from inside */ c.rgb+=hi*act*.25*z*cov(d);
+  return c; }` };
+LIVE.scared = { bg: '#b62a78', name: 'Ghost', soft: .95, hop: .40, tilt: .12, glsl: `
+/* a tail of mist: hangs from the round body, tapers, curls, trails behind; mist runs down it */
+float tail(vec2 q, float bx, float y0, float L, float w, float ph, float sp){ float u=clamp((y0-q.y)/L,0.,1.); float T=t*sp;
+  float x=bx*(1.+.9*u)+wind.x*.6*u*u+(.04+.09*u)*u*sin(u*4.2-T*2.3+ph)+.025*u*sin(u*8.-T*3.7+ph*1.7);
+  float wd=w*pow(1.-u,1.4)*(1.+.22*sin(u*7.-T*3.+ph)); return max(abs(q.x-x)-wd,max(q.y-y0-.15,y0-L-q.y)); }
+vec4 being(vec2 p){ vec4 c=vec4(0.); float s1=step(.5,skin)*step(skin,1.5), s2=step(1.5,skin), s0=1.-s1-s2;
+  /* it floats higher than the others and never sits still: a shiver, and now and then a real tremble */
+  float fear=.006+.016*S(.55,1.,sin(t*.83)*sin(t*.31+1.)); p.y-=sq.w+.08+.03*sin(t*1.13); p.x+=fear*sin(t*47.)*(.7+.3*sin(t*13.));
+  vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.6; float R=.58; vec2 o=vec2(0.,-.10); float T=t*(1.+act*.6);
+  vec2 r=q-o; float a=atan(r.y,r.x); r.x-=wind.x*.12*S(.4,-.6,r.y);
+  float edge=fb(vec2(a*1.6+T*.4,length(r)*3.-T*.9)); /* the rim smokes a little, it travels round */
+  float head=ell(r,vec2(R*1.05,R*.97))-.011*(edge-.5)-.022*sq.z*sin(a*3.+t*7.)-.008*sin(a*5.-T*2.1);
+  /* the bottom half thins into wisps */ float y0=o.y-.36, Lw=.74+.16*s2+.06*act;
+  float t1=tail(q,-.25,y0+.03,Lw*(.80+.08*sin(t*1.3)),.15,0.,1.), t2=tail(q,.0,y0-.02,Lw*(1.02+.07*sin(t*1.7+2.)),.16,2.2,1.25), t3=tail(q,.25,y0+.03,Lw*(.74+.09*sin(t*1.1+4.)),.14,4.1,.85);
+  float tails=min(t1,min(t2,t3)); float us=clamp((o.y-q.y)/(Lw+.30),0.,1.); float skirt=max(abs(q.x-wind.x*.5*us*us-.04*sin(us*5.-T*1.9))-R*.84*(1.-.55*us),(y0-Lw*.72)-q.y+.07*sin(q.x*8.-T*2.6)+.04*sin(q.x*13.+T*3.3)); skirt=max(skirt,q.y-o.y);
+  float d=smin(head,min(tails,skirt),.13); float veil=mix(.42,1.,S(.05,-.05,tails))*mix(1.,1.,0.); float below=S(y0+.05,y0-Lw*1.05,q.y); /* 0 at the belly, 1 at the tips */
+  vec2 n2=r/R; float z=sqrt(max(0.,1.-min(1.,dot(n2,n2))));
+  /* the mist inside drifts round and down: two layers, two speeds */
+  vec2 m=rot(.25*sin(T*.4))*(r*2.6)+vec2(0.,T*.55); float mist=fb(m+vec2(wind.x*.8,0.)); float mist2=ns(r*5.+vec2(T*.3,T*.9)+mist*1.5);
+  float hole=S(.20+.45*below,.55+.3*below,mist*.6+mist2*.4+.4*(1.-below)); float A=(.66+.26*pow(1.-z,1.5)+.22*(mist-.5))*mix(1.,hole,S(.4,.9,below))*(1.-.75*S(.45,1.,below))*mix(1.,veil,S(.0,.25,below));
+  /* light: a soft key from above left, cool shade, warm bounce from below, a window */
+   vec3 n=normalize(vec3(n2,z+.25)); float Lk=dot(n,normalize(vec3(-.45,.65,.6)));
+  vec3 base=mix(vec3(.62,.52,.92),vec3(.90,.86,1.),s1*0.), lo=vec3(.48,.36,.82), hi=vec3(.96,.93,1.), deep=vec3(.30,.13,.52), bounce=vec3(1.,.62,.82), glow=vec3(.70,.55,1.);
+  if(s1>.5){ base=vec3(.30,.86,.98); lo=vec3(.06,.50,.78); hi=vec3(.86,1.,1.); deep=vec3(.02,.27,.48); bounce=vec3(.55,1.,.85); glow=vec3(.25,.85,1.); }
+  if(s2>.5){ base=vec3(.30,.16,.52); lo=vec3(.16,.07,.32); hi=vec3(.62,.45,.92); deep=vec3(.13,.04,.24); bounce=vec3(.95,.35,.65); glow=vec3(1.,.62,.25); }
+  vec3 k=mix(lo,base,S(-.5,.4,Lk)); k=mix(k,hi,S(.45,1.,Lk)*.85*(1.-below));
+  k=mix(k,hi,S(.5,.85,mist2)*.45*(1.-below*.5)); k=mix(k,lo*.8,S(.55,.3,mist)*.25*z); k=mix(k,hi,pow(1.-z,3.)*S(-.2,.8,Lk)*.6*(1.-below)); /* brighter threads of mist travel through it */ k=mix(k,mix(lo,base,.5),below*.6); k+=bounce*S(-.1,-.9,n2.y)*pow(1.-z*.7,1.3)*.32*(1.-below);
+  if(s1>.5){ float core=exp(-dot(r-vec2(0.,.02),r-vec2(0.,.02))*5.); k=mix(k,vec3(.92,1.,1.),core*.8*(.85+.15*sin(t*3.1)*sin(t*1.7))); A=max(A,core*.9*(1.-below)); }
+  if(s2>.5){ float rim=pow(1.-z,2.)*S(.0,.7,Lk); k+=vec3(.55,.40,.95)*rim*.6*(1.-below); }
+  float win=S(.025,-.015,ell(rot(.6)*(r-vec2(-.25,.28)),vec2(.14,.07))); k=mix(k,vec3(1.),win*.95*(1.-.35*s2)); A=max(A,win*.95); k=mix(k,vec3(1.),S(.025,-.01,length(r-vec2(-.40,.08))-.03)*.7);
+  /* see-through: the ground shows; the rim is a deep tint of itself, thin and soft on the wisps */
+  float in_=cov(d), band=clamp(cov(head-.026)-cov(head),0.,1.)*(1.-S(-.1,.5,below)*.85)+clamp(cov(d-.02)-in_,0.,1.)*.35*(1.-S(.2,.8,below)); band=min(band,1.);
+  vec4 b=vec4(k*in_*A+deep*band*.9,in_*A+band*.9);
+  c=lit(c,glow*exp(-max(d,0.)*(s1>.5?4.5:7.))*(.10+.18*s1+.1*act)*(1.-below*.6));
+  c=over(c,b);
+  /* bits of mist come loose at the tips, drift behind and fade */
+  for(int i=0;i<5;i++){ float g=float(i), u=fract(t*(.35+.12*h1(g))+h1(g+4.)); float id=floor(t*(.35+.12*h1(g))+h1(g+4.)); float bx=(h1(id*3.+g)-.5)*.7;
+    float sd=bx<0.?-1.:1.; vec2 e=vec2(sd*(.30+.25*u)+bx*.3+wind.x*(.4+.8*u)+.06*sin(u*6.+g),y0-Lw*.55+.55*u); float s=(.04+.03*h1(g+7.))*(.6+.8*u); float dd=ell(q-e,vec2(s*.8,s*1.5)); float al=(1.-u)*S(0.,.2,u)*.42*S(.05,-.06,dd);
+    if(s1>.5){ e=vec2(bx*1.5+.15*sin(u*5.+g*2.)+wind.x*.4*u,o.y-.2+u*1.5); dd=length(q-e)-(.022+.012*h1(g))*(1.-u); c=lit(c,(hi*cov(dd)+glow*exp(-max(dd,0.)*22.)*.5)*(1.-u)*S(0.,.1,u)); }
+    else if(s2>.5){ e=vec2(bx*.8+wind.x*.7*u+.1*sin(u*4.+g),o.y+.35+u*1.0); dd=length(q-e)-(.035+.05*u); c=over(c,ink(mix(base,hi,.15),(1.-u)*S(0.,.25,u)*.35*cov(dd*.25))); }
+    else c=over(c,ink(mix(lo,base,.5),al)); }
+  /* look 1 grows one curl of flame from the crown, look 0 and 2 none */
+  if(s1>.5){ vec2 b0=o+vec2(-.05,R*.72); float H=.55+.08*sin(T*2.3)+.1*act; float u=(q.y-b0.y)/H, up=clamp(u,0.,1.); float x=b0.x+wind.x*.55*up*up-.17*up*up+.07*up*sin(up*5.-T*5.)+.03*sin(T*3.1)*up;
+    float pr=u<0.?sqrt(max(0.,1.-u*u*8.)):pow(max(0.,1.-u),1.3)*(1.+.9*u); float fl=abs(q.x-x)-.17*pr+(1.-step(-.35,u))+step(1.,u);
+    float hot=S(.02,-.08,fl)*S(1.,.3,u); c=lit(c,glow*exp(-max(fl,0.)*14.)*.22); c=over(c,ink(mix(base,hi,.35+.65*hot),cov(fl)*.92)); }
+  float fs=.80; vec3 fd=deep*.75;
+  if(s2>.5) c=face(c,q,o+vec2(0.,-.01),fs,1.,fd,vec3(1.,.82,.40),glow); else c=face(c,q,o+vec2(0.,-.01),fs,0.,fd,vec3(1.),glow);
+  return c; }` };
+LIVE.mercury = { bg: '#7c2350', name: 'Mercury', soft: .85, hop: .32, tilt: .22, glsl: `
+vec3 B0, B1, B2, B3; float SK1, SK2;
+float cir(vec2 p, vec3 b){ return length(p-b.xy)-b.z; }
+/* the shape: a round body, beads that pinch off, and the one element of looks 1 and 2 */
+float body(vec2 r){ float a=atan(r.y,r.x); float wob=.010*sin(a*3.+t*2.1)+.022*sq.z*sin(a*2.+t*6.)+.008*sin(a*5.-t*3.3); return length(r)-.60-wob*.6; }
+float D(vec2 q){ vec2 o=vec2(0.,-.14); vec2 r=q-o; r.x+=wind.x*.05*S(-.6,.6,r.y); float d=body(r);
+  d=smin(d,cir(q,B0),.13); d=smin(d,cir(q,B1),.15); d=smin(d,cir(q,B2),.09); d=smin(d,cir(q,B3),.10);
+  return d; }
+vec3 env(vec3 R, float sk){ vec3 n=R+vec3(0.,0.,1.); n/=max(length(n),.001); float e=(n.y+.64-.30*(1.-n.z))*.8*(1.+1.6*pow(1.-n.z,2.)); float az=atan(n.x,n.z+.2); float hl_=.035+.025*sin(az*4.+1.)+.015*sin(az*9.+2.); float hz=S(-.006,.006,e); float hill=S(hl_+.006,hl_-.006,e)*hz;
+  vec3 sky=mix(vec3(.97,.99,1.),vec3(.66,.80,1.),S(.05,.30,e)); sky=mix(sky,vec3(.16,.26,.72),S(.35,1.0,e)); sky=mix(sky,vec3(.80,.86,1.),S(.95,1.3,e)*.7);
+  vec3 gr=mix(vec3(.16,.03,.10),vec3(.86,.30,.50),S(-.02,-.35,e)); gr=mix(gr,vec3(.55,.12,.30),S(-.4,-.6,e)*.5);
+  float ln_=S(.07,.03,abs(abs(az)-.55))*S(.0,-.05,e); float run=fract(log(max(-e,.001))*1.6+t*1.3); gr=mix(gr,vec3(1.,.62,.78),ln_*S(.0,.12,run)*S(.45,.3,run)*.55); /* the road's pale streaks slide past below */
+  sky=mix(sky,sky*vec3(.86,.9,1.),S(.3,.9,sin(az*3.+t*.35+e*4.))*S(.15,.5,e)*.6);
+  vec3 k=mix(gr,sky,hz); k=mix(k,vec3(.20,.16,.42),hill); k*=1.-.8*exp(-pow(e*45.,2.)); /* the sharp dark line where sky meets ground */
+  /* a window up left: the key light, with one bar across */ vec3 L=normalize(vec3(-.5,.7,.5)); float w=dot(R,L); float win=S(.90,.93,w); vec3 pr=R-L*w; vec3 ax=normalize(cross(L,vec3(0.,1.,0.))), ay=cross(ax,L); win*=1.-S(.022,.016,min(abs(dot(pr,ax)),abs(dot(pr,ay))))*.9; k=mix(k,vec3(1.),win);
+  if(sk>.5&&sk<1.5){ k=k*vec3(.22,.20,.30)+vec3(.02,.015,.04); k+=vec3(.55,.55,.62)*win; }
+  if(sk>1.5){ float l=dot(k,vec3(.3,.5,.2)); k=mix(vec3(.30,.07,.05),vec3(1.,.72,.25),S(.05,.75,l)); k=mix(k,vec3(1.,.97,.82),S(.80,1.,l)); k=mix(k,k*vec3(1.1,.75,.6),(1.-hz)*.5); }
+  return k; }
+vec3 rimk(vec2 n2, float z){ return pow(1.-z,2.2)*(vec3(.62,.30,1.)*S(-.2,.8,dot(n2,normalize(vec2(-.7,.6))))+vec3(.15,.85,1.)*S(-.2,.8,dot(n2,normalize(vec2(.8,-.5)))))*1.3; }
+vec4 moon(vec4 c, vec2 q, vec3 b){ vec2 n2=(q-b.xy)/b.z; float z=sqrt(max(0.,1.-dot(n2,n2))); vec3 k=env(reflect(vec3(0.,0.,-1.),vec3(n2,z)),skin)+rimk(n2,z); float d=length(q-b.xy)-b.z; c=over(c,ink(vec3(.16,.06,.24)*.85,cov(d-.018))); return over(c,ink(k,cov(d))); }
+vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.6; vec2 o=vec2(0.,-.14);
+  SK1=step(.5,skin)*step(skin,1.5); SK2=step(1.5,skin);
+  /* drag: beads pinch off on the trailing side and roll back in when you let go */ float m=clamp(abs(wind.x)*1.6-.05,0.,1.), s=wind.x<0.?-1.:1.;
+  B0=vec3(o+.60*(.45+m*.62)*normalize(vec2(s,-.30)),.13*(1.-.2*m)); B0.y+=.02*sin(t*5.); B1=vec3(o+.60*(.45+m*m*1.25)*normalize(vec2(s,-.50)),.08); B1.y+=.03*sin(t*4.1+1.);
+  /* idle: one bead is born low right, rolls round under the dot and melts back in on the left */ float u=fract(t*.15+.3), out_=S(.0,.18,u)*S(.62,.45,u); float ang=-.45-u*3.4; B2=vec3(o+vec2(cos(ang),sin(ang))*(.42+.30*out_),.075*(.6+.4*out_));
+  B3=vec3(o,.0); if(SK2>.5){ float v=fract(t*.17); float hang=S(.0,.6,v); float fall=max(0.,v-.62); B3=vec3(o+vec2(.05,-.52-.16*hang-fall*fall*3.5),.10*S(.0,.25,v)*(1.-S(.85,1.,v))); }
+  float d=D(q); vec2 ex=vec2(.004,0.); vec2 g=vec2(D(q+ex)-D(q-ex),D(q+ex.yx)-D(q-ex.yx)); g/=max(length(g),1e-4);
+  /* how deep we are inside, in the radius of the nearest round part */ float w0=1.,w1=exp(-30.*max(cir(q,B0),0.))*S(.6,.7,length(B0.xy-o)/.6),w2=exp(-30.*max(cir(q,B1),0.))*S(.6,.75,length(B1.xy-o)/.6),w3=exp(-30.*max(cir(q,B2),0.))*S(.85,.95,length(B2.xy-o)/.6);
+  float body0=body(q-o); w0=exp(-30.*max(body0,0.)); float w4=exp(-30.*max(cir(q,B3),0.))*SK2; float Rl=(w0*.6+w1*B0.z+w2*B1.z+w3*B2.z+w4*max(B3.z,.06))/(w0+w1+w2+w3+w4+1e-3); Rl=clamp(Rl,.06,.6);
+  float tt=clamp(1.+d/Rl,0.,1.); vec2 n2=g*tt;
+  /* ripples run over the skin: two travelling sources and waves pushed by the drag */ float T=t*(1.+act*.8); vec2 c1=o+.38*vec2(cos(T*.47),sin(T*.61)), c2=o+.40*vec2(cos(T*.33+2.5),sin(T*.29+4.));
+  vec2 a1=q-c1, a2=q-c2; float l1=length(a1)+1e-3, l2=length(a2)+1e-3; float A=.085+.06*act;
+  vec2 rp=A*cos(l1*30.-T*6.)*a1/l1*exp(-l1*3.)+A*.8*cos(l2*24.-T*4.7)*a2/l2*exp(-l2*3.); float dr=clamp(abs(wind.x)*1.5+abs(sq.z),0.,1.); rp.x+=.11*dr*cos(q.x*14.-q.y*3.-T*9.*(s))*S(.0,.3,tt+.2);
+  n2+=rp*(1.-tt*tt*.7); float ln=length(n2); if(ln>.995) n2*=.995/ln; float z=sqrt(max(0.,1.-dot(n2,n2))); vec3 n=vec3(n2,z);
+  vec3 R=reflect(vec3(0.,0.,-1.),n); vec3 k=env(R,skin); k*=1.+.9*dot(rp,normalize(vec2(-.6,.8)));
+  /* edges: black chrome gets violet and cyan light, all get a soft deep edge */ float rim=pow(1.-z,2.2);
+  k+=SK1*rimk(n2,z);
+  vec3 deep=mix(vec3(.30,.05,.17),vec3(.16,.06,.24),SK1); deep=mix(deep,vec3(.36,.12,.03),SK2);
+  k=mix(k,deep,pow(1.-z,6.)*.55*(1.-SK1*.6));
+  /* black chrome: one bead of itself circles round it, behind and in front */ float oa=t*(1.1+act)+wind.x*.6; vec3 mb=vec3(o+vec2(cos(oa)*.84-wind.x*.15,-.08-sin(oa)*.36),.075*(1.+.18*sin(oa))); bool fr=sin(oa)>0.;
+  if(SK1>.5&&!fr) c=moon(c,q,mb);
+  c=over(c,ink(deep*.85,cov(d-.022))); c=over(c,ink(k,cov(d)));
+  vec3 fd=mix(vec3(.12,.04,.12),vec3(.03,.02,.06),SK1); fd=mix(fd,vec3(.25,.07,.02),SK2); vec3 fg=mix(vec3(.35,.55,1.),vec3(.55,.35,1.),SK1); fg=mix(fg,vec3(1.,.55,.15),SK2);
+  vec2 fa=o+vec2(0.,-.04); c=face(c,q,fa,.74,0.,fd,vec3(1.),fg);
+  /* sly: the top lids hang low and slant, made of the same mirror */ vec2 fq=(q-fa)/.74-look*vec2(.075,.055); float sd=fq.x<0.?-1.:1.; vec2 ee=vec2((abs(fq.x)-.285),fq.y); float inE=cov(ell(ee,vec2(.150*eye.z+.025,.205*eye.z+.025))*.74); float ly=.045*eye.x+.10*ee.x-.03*sq.z; float lid0=cov(ell(ee,vec2(.150*eye.z,.205*eye.z))*.74); float lid=cov((ly-ee.y)*.74)*inE*(1.-eye.w)*S(1.15,.95,eye.x)*S(.3,.6,eye.x);
+  c=over(c,ink(k,lid)); c=over(c,ink(fd,cov((abs(ee.y-ly)-.016)*.74)*inE*(1.-eye.w)*S(1.15,.95,eye.x)*S(.3,.6,eye.x)*cov(ell(ee,vec2(.150*eye.z,.205*eye.z))*.74))); c=over(c,ink(vec3(1.),cov((length(ee-vec2(-.045,-.005+.02*eye.x-.02))-.042*eye.z)*.74)*lid0*S(.3,.6,eye.x)*(1.-eye.w)*.95));
+  if(SK1>.5&&fr) c=moon(c,q,mb);
+  return c; }` };
+LIVE.diamond = { bg: '#2b2f6c', name: 'Diamond', soft: .05, hop: .2, tilt: .36, glsl: `
+float tri(vec2 a, vec2 b, vec2 p){ return ((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x))/length(b-a); }
+/* a round brilliant seen from above, r in radii. x kind (0 table, 1 star, 2 kite, 3 upper girdle), y the way its face points, z id, w how near an edge */
+vec4 cut(vec2 r, float spin){ float rr=length(r), a=atan(r.y,r.x)+spin, k=floor(a/.7854), f=a-k*.7854-.3927, sg=f<0.?-1.:1., m=abs(f); vec2 P=rr*vec2(cos(m),sin(m));
+  vec2 T=vec2(.5081,.2105), A=vec2(.80,0.), G=vec2(.9239,.3827); float e1=P.x-.5081, e2=tri(T,A,P), e3=tri(A,G,P), c0=k*.7854+.3927-spin;
+  if(e1<0.) return vec4(0.,0.,0.,-e1); if(e2<0.) return vec4(1.,c0,k+1.,min(e1,-e2));
+  if(e3>0.) return vec4(2.,c0+sg*.3927,mod(k+step(0.,sg),8.)+20.,min(e2,e3)); return vec4(3.,c0+sg*.2,k*2.+step(0.,sg)+40.,min(-e3,P.y)); }
+/* the pavilion below, seen through the top, turned the other way: 16 long mains and the short pieces round the rim */
+vec3 pav(vec2 r, float spin){ float rr=length(r), a=atan(r.y,r.x)+spin, k=floor(a/.3927), f=a-k*.3927-.19635, m=abs(f)/.19635; float ring=step(.42+.38*m,rr); return vec3(k*.3927+.19635-spin+ring*sign(f)*.1, k+ring*31.+step(0.,f)*ring*7., abs(rr-.42-.38*m)); }
+vec3 spec(float h){ return clamp(abs(fract(h+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.); }
+vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 o=vec2(0.,-.14); vec2 q=p-o; q.y=(q.y+.61)/(1.+(sq.y-1.)*.22)-.61; q.x/=1.+(sq.x-1.)*.22; q*=rot(lean.x*.45); float R=.62;
+  vec2 r=q/R; float rr=length(r), d=length(q)-R; float z=sqrt(max(0.,1.-rr*rr)); float T=t*(1.+act*.8);
+  /* it turns a little when it moves and rocks back after; the light runs round it, the stone below turns the other way */
+  float spin=T*.10+lean.x*1.7+wind.x*.22, L1=2.3+T*.62+lean.x*4.5+sin(T*.41)*.7, L2=-.6-T*.47-lean.x*3.2+wind.x*.6;
+  vec2 kd=normalize(vec2(-.55,.8)); float key=dot(r,kd)*.5+.5; vec3 n=vec3(r,z); float Lt=dot(n,normalize(vec3(-.45,.65,.6)));
+  vec3 k, deep, line, glow; vec2 sat=vec2(0.); /* sat: where the sparkle may pop */
+  if(skin<.5){ deep=vec3(.04,.06,.30); line=vec3(.05,.05,.22); glow=vec3(.3,.5,1.);
+  vec4 C=cut(r,spin); float tl=C.x<.5?0.:C.x<1.5?.32:C.x<2.5?.58:.74;
+  vec2 pr=-r*1.12+vec2(lean.x*.5+wind.x*.08,lean.y*.4); vec3 Pv=pav(pr,-spin*1.6); /* the inside shifts against the top: depth */
+  float hc=h1(C.z*3.7+1.), hp=h1(Pv.y*1.3+7.);
+  float vc=.5+.5*cos(C.y*3.+tl*6.-L1)*(.75+.25*cos(C.y-L1*.5)), vp=.5+.5*cos(Pv.x*4.-L2);
+  float top=step(.5,C.x); float v=mix(.45+vp*.12+hp*.07, vc*.62+hc*.26+(vp-.5)*.24, top);
+  v+=top*S(.88,.99,vc)*.35; /* a facet that faces the light flashes white */
+  v=v*(.8+.3*key);
+  float tone=mix(pow(v,1.5),S(.38,.62,v),.75);
+  k=mix(deep,vec3(.16,.27,.78),S(.0,.35,tone)); k=mix(k,vec3(.58,.76,1.),S(.35,.62,tone)); k=mix(k,vec3(1.),S(.70,.88,tone));
+  /* fire: small spectral flashes where a top facet and a piece below meet the light, they travel as it turns */
+  float fr=S(.90,.985,cos(C.y*3.+Pv.x*5.+hp*6.-T*1.3-lean.x*7.))*top*S(.0,.05,C.w)*(.55+.45*S(.16,.0,Pv.z))*S(.15,.45,tone)*(.8+act*.5); k=mix(k,mix(spec(fract(hp+C.y*.16+T*.05+r.x*1.3+r.y*.7)),vec3(1.),.3)*(.75+.35*tone),fr); /* thin slivers along the edges inside */
+  /* facet edges catch a hair of light; the rim goes deep */
+  float ed=min(C.w,Pv.z*.6); k+=vec3(.55,.7,1.)*S(.018,.0,C.w)*(.3+.3*step(C.x,.5)*0.)*(.4+key); k+=vec3(.7,.85,1.)*S(.014,.0,abs(C.w))*(1.-top)*.55; k=mix(k,deep*.7,S(.035,0.,Pv.z)*.25*(1.-tone));
+  k=mix(k,deep*.8,S(.80,1.,rr)*.45); k+=vec3(.75,.45,1.)*S(-.2,-1.,r.y)*pow(1.-z,1.5)*.35; /* light from below, violet */
+  float hl=S(.02,-.005,ell(rot(.62)*(r-vec2(-.40,.47)),vec2(.21,.075))); k=mix(k,vec3(1.),hl*.92); k+=vec3(.6,.75,1.)*pow(z,3.)*.10*key; /* the window, and a soft dome of light so it reads round */
+  } else if(skin<1.5){ /* RUBY: a smooth star ruby: deep red dome, a six-rayed star of light glides over it as it moves */
+    deep=vec3(.26,.0,.06); line=vec3(.20,.0,.06); glow=vec3(1.,.2,.3);
+    k=mix(vec3(.30,.0,.07),vec3(.72,.02,.13),S(-.5,.85,Lt)); k=mix(k,vec3(.98,.30,.36),S(-.05,-.95,r.y)*pow(1.-z*.55,2.)*.85); k=mix(k,deep,pow(1.-z,3.)*S(-.3,.9,r.y)*.7);
+    vec2 sc=vec2(-.06,.30)+vec2(-lean.x*.85-wind.x*.10,-lean.y*.5)+.07*vec2(sin(T*.53),cos(T*.37)); vec2 e=r-sc; float st=0.;
+    for(int i=0;i<3;i++){ float an=float(i)*1.0472+.35+spin*.3; vec2 dd=vec2(cos(an),sin(an)); float al=dot(e,dd), pe=dot(e,vec2(-dd.y,dd.x)); st+=exp(-abs(pe)*(34.+abs(al)*22.))*exp(-abs(al)*1.5); }
+    float silk=ns(vec2(dot(r,vec2(.87,.5))*38.,dot(r,vec2(-.5,.87))*3.)+T*.2)+ns(vec2(dot(r,vec2(-.87,.5))*38.,dot(r,vec2(.5,.87))*3.)-T*.15);
+    k+=vec3(1.,.40,.45)*S(1.05,1.7,silk)*.10*z*(.4+st); st*=(.4+.6*z)*(.85+.15*sin(T*1.3))*(1.+act*.5); float core=exp(-length(e)*6.);
+    k+=vec3(1.,.25,.35)*core*.30; k+=vec3(1.,.30,.25)*exp(-length((r-vec2(.18,-.48))*vec2(1.,1.8))*3.2)*.35; /* light gathered inside, low */ k=mix(k,vec3(1.,.86,.90),clamp(st*1.25+core*.25,0.,1.)); k+=vec3(.6,.75,1.)*pow(z,3.)*.0;
+    float hl=S(.02,-.005,ell(rot(.62)*(r-vec2(-.42,.45)),vec2(.20,.075))); k=mix(k,vec3(1.),hl*.9); k+=vec3(1.,.55,.8)*S(-.2,-1.,r.y)*pow(1.-z,1.5)*.25;
+    sat=R*sc;
+  } else { /* EMERALD: a round step cut: rings of long steps that echo inward like a hall of mirrors, a green garden inside */
+    deep=vec3(.0,.14,.10); line=vec3(.0,.13,.10); glow=vec3(.2,1.,.6);
+    float a=atan(r.y,r.x)+spin, kk=floor(a/.7854), f=a-kk*.7854-.3927, ox=length(r)*cos(f); float rg=step(.46,ox)+step(.62,ox)+step(.76,ox)+step(.88,ox); float c0=kk*.7854+.3927-spin;
+    vec2 pr2=r*1.25+vec2(lean.x*.6+wind.x*.1,lean.y*.4); float a2=atan(pr2.y,pr2.x)-spin*.7, k2=floor(a2/.7854), o2=length(pr2)*cos(a2-k2*.7854-.3927); float rin=max(1.,floor(o2*4.));
+    float sw=fract(-T*.22+lean.x*.3); float tv=.32+.22*cos(rin*2.4+.8-L2*.7)+.25*exp(-pow((o2*.25-sw)*7.,2.)); /* the table: steps below seen through, a light runs inward */
+    float sv=.5+.5*cos(c0+rg*1.4-L1*.8); sv=sv*.72+.18*h1(rg*8.+kk); sv+=.35*exp(-pow((ox-1.+sw)*9.,2.))*step(.5,rg);
+    float v=mix(tv,sv*(.75+.25*z),step(.5,rg))*(.82+.28*key); float tone=mix(pow(v,1.4),S(.35,.65,v),.7);
+    float gd=fb(r*2.6+vec2(3.1,1.7)+vec2(lean.x,lean.y)*.25); /* the garden: soft mossy veils deep inside */
+    k=mix(deep,vec3(.0,.42,.26),S(.0,.36,tone)); k=mix(k,vec3(.12,.78,.46),S(.38,.64,tone)); k=mix(k,vec3(.85,1.,.90),S(.76,.92,tone)); k=mix(k,vec3(.05,.28,.16),S(.55,.75,gd)*.45*(1.-S(.7,.9,tone)));
+    float ed=min(abs(ox-.46),min(abs(ox-.62),min(abs(ox-.76),abs(ox-.88)))); ed=min(ed,abs(length(r)*sin(f))*step(.46,ox)*1.+step(ox,.46)); k+=vec3(.6,1.,.8)*S(.014,0.,ed)*.28*(.4+key);
+    k=mix(k,deep*.8,S(.82,1.,length(r))*.45); k+=vec3(.3,.9,.9)*S(-.2,-1.,r.y)*pow(1.-z,1.5)*.18;
+    float hl=S(.02,-.005,ell(rot(.62)*(r-vec2(-.40,.47)),vec2(.21,.075))); k=mix(k,vec3(1.),hl*.9); k+=vec3(.6,1.,.8)*pow(z,3.)*.08*key;
+    float ca=floor(h1(floor(T*.6))*8.)*.7854-spin; sat=R*.88/cos(.3927)*vec2(cos(ca),sin(ca))*.96;
+  }
+  c=over(c,ink(line,cov(d-.024))); c=over(c,ink(k,cov(d)));
+  c=face(c,q,vec2(0.,-.05),.76,0.,deep*.8,vec3(1.),glow);
+  /* a sparkle pops on a corner now and then */
+  for(int i=0;i<2;i++){ float g=float(i), sp=.55+.35*g+act*.9, u=fract(T*sp+g*.43), id=floor(T*sp+g*.43)+g*17.; float ang=floor(h1(id)*8.)*.7854+.3927-spin, rad=h1(id+3.)>.5?.80:.55; vec2 at=R*rad*vec2(cos(ang),sin(ang)); if(skin>.5&&i==0) at=sat; vec2 e=(q-at)*rot(.3); float en=S(0.,.06,u)*S(.38,.08,u)*(g<.5?1.:act*.9+.25);
+    float s=exp(-abs(e.x)*70.)*exp(-abs(e.y)*11.)+exp(-abs(e.y)*70.)*exp(-abs(e.x)*11.); e*=rot(.785); s+=(exp(-abs(e.x)*90.)*exp(-abs(e.y)*26.)+exp(-abs(e.y)*90.)*exp(-abs(e.x)*26.))*.5; s+=exp(-length(q-at)*30.)*.6; c=lit(c,vec3(.85,.92,1.)*s*en*1.1); }
+  return c; }` };
+
+return { LIVE, Body, Paint, MOODS }; })();
+/* The characters in the game (29 December): all sixteen are round dots of their material (Rig stays for a painted one: list it in PAINTED),
+   painted live by Dots. Pal.draw keeps its options; without WebGL the old drawing stays.
+   Each character seen on the screen is a being with its own springs: it trails behind the finger, squashes, blinks, looks about. */
 {
   const ART = Rig.ART, old = Pal.draw, glc = document.createElement('canvas'); glc.width = glc.height = 1024; let ok = false; try { ok = Rig.start(glc); } catch (e) { ok = false; }
-  const live = new Map(), MOOD = { happy: 'happy', win: 'happy', joy: 'happy', fierce: 'fierce', angry: 'fierce', wide: 'wide', scared: 'scared', blink: 'blink', sleep: 'blink', tired: 'blink' };
-  let frameT = -1, used = {}, last = 0;
-  const rgb = c => { const m = c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/[\d.]+/g).slice(0, 3).map(Number); return m.map(v => v / 255); };
+  let dots = false; try { dots = Dots.Paint.start(); } catch (e) { dots = false; }
+  const PAINTED = {}, live = new Map(), MOOD = { happy: 'happy', win: 'happy', joy: 'happy', fierce: 'fierce', angry: 'fierce', wide: 'wide', scared: 'scared', hit: 'wide' };
+  let frameT = -1, used = {}, last = 0; const tc = document.createElement('canvas'), tx = tc.getContext('2d');
+  const kind = k => PAINTED[k] !== undefined ? (ok && ART[k] ? 'art' : '') : dots && Dots.LIVE[k] ? 'dot' : '';
+  /* a locked one is one flat colour: painted on the side, then filled */
+  const flat = (draw, w, h, col) => { if (tc.width < w || tc.height < h) { tc.width = Math.max(tc.width, w); tc.height = Math.max(tc.height, h); } tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalCompositeOperation = 'source-over'; tx.clearRect(0, 0, w, h); draw(tx); tx.globalCompositeOperation = 'source-in'; tx.fillStyle = col; tx.fillRect(0, 0, w, h); tx.globalCompositeOperation = 'source-over'; return tc; };
   Pal.draw = function (k, x, y, r, o = {}) {
-    if (!ok || !ART[k]) return old(k, x, y, r, o); const px = r * (Pal.BALL || 0.64); if (px < 1.5) return old(k, x, y, r, o);
-    const now = V.t; if (now !== frameT) { frameT = now; used = {}; if (now - last > 1) { last = now; Rig.tidy(now); for (const [id, b] of live) if (now - b.seen > 6) live.delete(id); } }
+    const how = kind(k), px = r * (Pal.BALL || 0.64); if (!how || px < 1.5) return old(k, x, y, r, o);
+    const now = V.t; if (now !== frameT) { frameT = now; used = {}; if (now - last > 1) { last = now; if (ok) Rig.tidy(now); for (const [id, b] of live) if (now - b.seen > 6) live.delete(id); } }
     const run = !!o.run, base = (o.me || (run && o.hot !== undefined) ? 'me' : o.id || k) + (run ? 'r' : 'p') + (px < 26 ? 's' : 'b'), n = used[base] = (used[base] || 0) + 1, id = base + '#' + n;
-    const form = Math.max(0, Math.min(3, o.form | 0)); let b = live.get(id); if (!b || b.k !== k) { b = new Rig.Being(k, form); b.idle = !run; b.seen = now; b.px = x; b.py = y; live.set(id, b); }
-    if (b.form !== form) { b.form = form; b.s.v -= 3; b.wo = 1; }
-    const u = px * (run ? 1.32 : 1.04), dt = Math.max(0, Math.min(0.05, now - b.seen)); let vx = 0, vy = 0; if (dt > 0 && now - b.seen < 0.3) { vx = (x - b.px) / u / dt; vy = (y - b.py) / u / dt; } b.seen = now; b.px = x; b.py = y;
-    const hit = o.mood === 'hit'; b.mood = o.shade ? 'calm' : hit ? 'wide' : MOOD[o.mood] || (o.sleep ? 'blink' : 'calm'); if (+(o.act || 0) > 0.2) { b.power = Math.max(b.power, 0.12); } if (o.poke && o.poke.t < 0.05 && !b.hop) b.poke(); if (o.joy && o.joy.t < 0.05 && !b.hop) b.poke();
+    let b = live.get(id); if (!b || b.k !== k) { b = how === 'art' ? new Rig.Being(k, PAINTED[k]) : new Dots.Body(k, (n * 7 + k.length) % 13 + 1); if (how === "dot") b.fo.x = b.fo.to = 0; b.how = how; b.seen = now; b.px = x; b.py = y; live.set(id, b); }
+    b.idle = !run && !o.shade; const look = o.skin !== undefined ? o.skin : (S.looks && S.looks[k]) || 0; if (how === 'dot') b.skin = look;
+    const u = how === 'art' ? px * (run ? 1.32 : 0.84) : px / 0.62, dt = Math.max(0, Math.min(0.05, now - b.seen)); let vx = 0, vy = 0; if (dt > 0 && now - b.seen < 0.3) { vx = (x - b.px) / u / dt; vy = (y - b.py) / u / dt; } b.seen = now; b.px = x; b.py = y;
+    const mood = o.shade ? 'calm' : MOOD[o.mood] || 'calm'; b.mood = mood; if (+(o.act || 0) > 0.2) b.power = Math.max(b.power, 0.12); if ((o.poke && o.poke.t < 0.05 || o.joy && o.joy.t < 0.05) && !b.hop) b.poke();
     if (dt > 0) b.step(calm ? dt * 0.4 : dt, Math.max(-12, Math.min(12, vx)), Math.max(-12, Math.min(12, vy)));
-    if (o.shade) { b.tintK = 1; b.tint = rgb(o.shade); } else b.tintK = 0;
-    /* paint it on the chip at the size it is seen, then lay it into the page as it is turned and scaled there */
-    const m = X.getTransform(), sc = Math.max(0.2, Math.hypot(m.a, m.b)), R = Math.min(250, u * sc), W = Math.ceil(4.1 * R), H = Math.ceil(3.9 * R), z = Math.min(380, Math.max(12, Math.round(Math.pow(2, Math.round(Math.log2(R * 1.1) * 3) / 3))));
-    const gl = Rig.gl; gl.viewport(0, 0, 1024, 1024); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 1024 - H, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST);
-    b.draw(2.05 * R, 2.35 * R, R, 1, z); const s = u / R, cy = run ? 0.12 : 0.16, a0 = X.globalAlpha;
-    X.drawImage(glc, 0, 0, W, H, x - 2.05 * R * s, y - (2.35 + cy) * R * s + cy * u * 0, W * s, H * s);
-    if (hit) { X.globalAlpha = a0; } return true;
+    const m = X.getTransform(), sc = Math.max(0.2, Math.hypot(m.a, m.b)), a0 = X.globalAlpha;
+    if (how === 'art') { const R = Math.min(250, u * sc), W = Math.ceil(4.1 * R), H = Math.ceil(3.9 * R), z = Math.min(380, Math.max(12, Math.round(Math.pow(2, Math.round(Math.log2(R * 1.1) * 3) / 3)))), gl = Rig.gl; b.tintK = 0;
+      gl.viewport(0, 0, 1024, 1024); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 1024 - H, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST); b.draw(2.05 * R, 2.35 * R, R, 1, z); const s = u / R, cy = run ? 0.12 : 0.16;
+      const put = src => X.drawImage(src, 0, 0, W, H, x - 2.05 * R * s, y - (2.35 + cy) * R * s, W * s, H * s); if (o.shade) put(flat(c => c.drawImage(glc, 0, 0, W, H, 0, 0, W, H), W, H, o.shade)); else put(glc); }
+    else { const yy = y - 0.14 * u; if (o.shade) { const S2 = Math.ceil(u * sc * 4); const t = flat(c => Dots.Paint.draw(c, b, S2 / 2, S2 * 0.66, u * sc, 1), S2, S2, o.shade); X.drawImage(t, 0, 0, S2, S2, x - S2 / 2 / sc, yy - S2 * 0.66 / sc, S2 / sc, S2 / sc); } else Dots.Paint.draw(X, b, x, yy, u, sc); }
+    X.globalAlpha = a0; return true;
   };
-  Pal.live = () => ok;
+  Pal.live = () => ok || dots;
+  /* the pictures of the owned ones are made ahead, one a frame, while nothing else happens */
+  const pend = () => Object.keys(Dots.LIVE).filter(q => (S.pals || []).includes(q) || q === S.pal); let wi = 0; const warm = () => { const L = dots ? pend() : []; if (wi < L.length) { try { Dots.Paint.prog(L[wi++]); } catch (e) {} setTimeout(warm, 60); } }; setTimeout(warm, 400);
 }
 
 

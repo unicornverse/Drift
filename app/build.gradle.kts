@@ -15,8 +15,8 @@ android {
         applicationId = "com.jigar.drift"
         minSdk = 26
         targetSdk = 35
-        versionCode = 26
-        versionName = "4.8.0"
+        versionCode = 27
+        versionName = "4.9.0"
     }
 
     buildTypes {
