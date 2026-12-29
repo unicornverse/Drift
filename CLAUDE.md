@@ -1,6 +1,6 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 4.10.0, 29 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 4.11.0, 29 December 2026). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
@@ -73,8 +73,10 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
-## Start here (29 December 2026, version 4.10.0)
+## Start here (29 December 2026, version 4.11.0)
 The owner changed to another Claude account. You continue from this point.
+
+**What is new in 4.11** (29 Dec): new boost icons (`web/new_boosts.js`, `NB.draw`, used by `thing()` in universes.js), timer chips under the score (`chips()`, drawn under the shadows), the upgrade row with seconds now -> next, new worlds (`web/new_worlds.js`; `window.__worldStyle='A'` / `__runStyle='A'` show the old ones), and micro-interactions on boosts, the boosts page and the places page. Tapping an open world makes it react; the Play here button starts the run. Not checked on a phone: smoothness, vibration and sounds.
 
 **What is new in 4.10**: one form only (`formOf` gives 0), Power/Lasts/Ready shared by all characters (each kept the best any of them had), `S.lv[boost]` 0..5 with `LVCOST`, `LVK` (+12 % a step, in `take`), `S.lk` (bits of owned looks) and `S.looks` (worn look) with `LOOKCOST`; `looks()` on the character page, `lasts()` on the boosts page.
 

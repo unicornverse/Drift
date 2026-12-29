@@ -483,6 +483,9 @@ const Sound_ = far => {
     mine(a, t, L) { const b = spot(a); duck(0.7, 0.08, 0.15); note('blast', b, t, 0, 0.36, { rate: 1.6 }); note('splat', b, t, 0, 0.22, { rate: 0.85, low: 1 }); note('keys', B.far, t + 0.03, L(1 + side++ % 3, 50), 0.16, { low: 1 }); },
     /* The dangers of the places. strike: lightning hits the ground. rift: the ground cracks open. drown: one of them took a shadow. peril: it comes into sight. */
     strike(a, t, L) { const b = spot(a); duck(0.75, 0.06, 0.14); note('zap', b, t, 0, 0.42, { rate: 0.6 }); note('boom', b, t + 0.02, 0, 0.36, { rate: 1.15 }); },
+    /* 4.11, the places page: a world you touch answers softly in its own way, and a small glass tink (n: how high) for treasures and gems that arrive */
+    world(a, t, L) { const b = B.fx; if (a === 'sea') { note('blub', b, t, L(2, 60), 0.16, { low: 1 }); note('blub', b, t + 0.07, L(4, 60), 0.12, { low: 1 }); note('whoosh', b, t, 0, 0.07, { rate: 1.6 }); } else if (a === 'storm') { note('zap', b, t, 0, 0.12, { rate: 1.25 }); note('thud', b, t + 0.06, 0, 0.12, { rate: 0.7 }); } else if (a === 'lava') { note('hiss', b, t, 0, 0.1, { rate: 1.2, low: 1 }); note('tom', b, t, 0, 0.14); note('mal', b, t + 0.03, L(1, 57), 0.1); } else if (a === 'space') { note('bell', B.far, t, L(4, 69), 0.1); note('glass', b, t + 0.08, L(6, 69), 0.08); note('whoosh', b, t, 0, 0.06, { rate: 1.3 }); } else { note('whoosh', b, t, 0, 0.1, { rate: 0.9 }); note('mal', b, t + 0.02, L(3, 64), 0.1); } note('tom', B.dry, t, 0, 0.1, { rate: 1.3 }); },
+    tink(a, t, L) { note('glass', B.place[(num(a) || 0) % 5], t, L(4 + (num(a) || 0) % 6, 69), 0.07); },
     rift(a, t) { const b = spot(a); note('crack', b, t, 0, 0.16, { rate: 0.55 }); note('hiss', b, t + 0.3, 0, 0.14, { rate: 0.8, low: 1 }); note('thud', b, t + 0.5, 0, 0.26, { rate: 0.8 }); },
     drown(a, t, L) { const b = spot(a); note('gulp', b, t, 0, 0.2, { rate: 0.9 + 0.2 * rnd() }); note('mal', b, t + 0.02, L(3 + side++ % 3, 62), 0.12, { low: 1 }); },
     burst(a, t, L) { const b = spot(a); duck(0.7, 0.08, 0.16); note('blast', b, t, 0, 0.36, { rate: 1.25 }); note('hiss', b, t + 0.04, 0, 0.16, { rate: 1.3, low: 1 }); },
@@ -540,6 +543,10 @@ const Sound_ = far => {
     kingGone(a, t) { note('sigh', B.far, t, 0, 0.26, { rate: 0.6 }); note('boom', B.far, t + 0.3, 0, 0.2, { rate: 0.8 }); },
     both(a, t, L) { run('bell', B.far, t + 0.12, [5, 7, 9], 0.06, 0.13, n => L(n, 67)); }, // a second boost on top of the first
     orbEnd(k, t, L) { if (k === 'hole') return void note('whoosh', B.fx, t, 0, 0.07, { rate: 1.2 }); if (k === 'freeze') return [4, 2, 1].forEach((n, j) => note('blub', B.far, t + j * 0.09, L(n, 62), 0.22 - j * 0.04)); note('whoosh', B.fx, t, 0, 0.1, { rate: 1.2 }); [4, 2, 1].forEach((n, j) => note('keys', B.far, t + j * 0.08, L(n), 0.15 - j * 0.02)); },
+    /* 4.11, small and soft: a boost lands in its chip; the chip closes; a boost or tool feels you coming */
+    chipIn(k, t, L) { note('tick', B.dry, t, 86, 0.14, { low: 1 }); note('mal', B.dry, t, L(4, 67), 0.1); note('mal', B.dry, t + 0.05, L(7, 67), 0.07); },
+    chipOut(a, t, L) { note('tick', B.dry, t + 0.06, 77, 0.1, { low: 1 }); note('mal', B.dry, t + 0.06, L(2, 62), 0.07); },
+    lean(a, t, L) { note('bell', B.far, t, L(7, 74), 0.045); },
     magnet(a, t, L) { note('swell', B.far, t, 0, 0.13, { rate: 2.4 }); run('mal', B.fx, t, [0, 2, 4, 7], 0.05, 0.24, n => L(n, 62)); note('bell', B.far, t + 0.2, L(9, 67), 0.13); },
     guard(a, t, L) { note('tom', B.fx, t, 0, 0.32, { rate: 0.8 }); note('keys', B.far, t, L(0, 55), 0.24); note('bell', B.far, t + 0.07, L(4, 67), 0.15); },
     // ----- the road -----
