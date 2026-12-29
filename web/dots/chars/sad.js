@@ -1,4 +1,4 @@
-LIVE.sad = { bg: '#ff9468', name: 'Sad', soft: .85, hop: .16, tilt: .1, glsl: `
+LIVE.sad = { glow: [0, 1, 0], bg: '#ff9468', name: 'Sad', soft: .85, hop: .16, tilt: .1, glsl: `
 /* one drip: born on the side, runs down the skin, hangs, lets go and falls. gives distance, the bead in b */
 float drip(vec2 q, vec2 o, float R, float g, float spd, out vec3 b){ float u=fract(t*spd*(1.+act*.7)+g*.35+.06*h1(g*7.3)); float s=mod(g,2.)<.5?-1.:1.;
   float a0=-.02-.3*h1(g+1.), a1=-.78-.4*h1(g+2.); float e=S(0.,.64,u); float an=mix(a0,a1,e*e*(3.-2.*e));

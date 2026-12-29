@@ -5573,7 +5573,7 @@ const Dots = (() => {
 /* Living characters. Every picture is worked out anew by the graphics chip, so nothing is bent, faded or stepped: it flows.
    GLSL units: x right, y UP, the body is a circle of about 0.8 round 0,0, it floats over y = -1. The square shown is x -1.9..1.9, y -1.3..2.5.
    A character is one function  vec4 being(vec2 p)  that gives premultiplied colour. */
-const LIB = `precision highp float; varying vec2 v; uniform float t, form, act, px, dark; uniform vec2 lean, wind, look; uniform vec4 sq; uniform vec4 eye, mou; uniform float seed, tilt, skin;
+const LIB = `precision highp float; varying vec2 v; uniform float t, form, act, px, dark; uniform vec2 lean, wind, look; uniform vec4 sq; uniform vec4 eye, mou; uniform float seed, tilt, skin, glowEye;
 /* lean: how the body tips, wind: how the soft tips trail (slower), sq: x,y stretch, z wobble, w hover; eye: open, tilt, size, happy; mou: smile, open, wide, tremble */
 #define S(a,b,x) smoothstep(a,b,x)
 float h1(float n){ return fract(sin(n*127.1)*43758.5453); }
@@ -5594,10 +5594,10 @@ float eyeD(vec2 q, float side){ float o=eye.x, w=.150*eye.z, h=.205*eye.z*mix(1.
   float aw=S(1.3,2.,form); float hard=min(1.,tilt*3.4); w*=1.+aw*.32*hard; h*=1.-aw*.22*hard; float d=ell(q,vec2(w,max(h*o,.026)));
   float lidT=q.y-(h*(1.-aw*min(.42,tilt*1.4))*o)-(q.x*(eye.y+aw*tilt)*.95)*min(1.,o*1.6); d=smax(d,lidT,.05); /* the lid cuts it: angry is low inside */
   float arc=abs(length(q-vec2(0.,-.055))-.125*eye.z)-.034; arc=smax(arc,-q.y-.035,.03); return mix(d,arc,eye.w); }
-vec4 face(vec4 c, vec2 p, vec2 at, float s, float k, vec3 deep, vec3 hot, vec3 glow){ vec2 q=(p-at)/s-look*vec2(.075,.055); q.x+=mou.w*.012*sin(t*61.); float z=s; float sd=q.x<0.?-1.:1.; vec2 e=vec2(abs(q.x)-.285,q.y); float d=eyeD(vec2(e.x*sd,e.y),sd)*z;
+vec4 face(vec4 c, vec2 p, vec2 at, float s, float k, vec3 deep, vec3 hot, vec3 glow){ k=max(k,glowEye); if(glowEye>.5){ hot=mix(hot,vec3(1.),.55); } vec2 q=(p-at)/s-look*vec2(.075,.055); q.x+=mou.w*.012*sin(t*61.); float z=s; float sd=q.x<0.?-1.:1.; vec2 e=vec2(abs(q.x)-.285,q.y); float d=eyeD(vec2(e.x*sd,e.y),sd)*z;
   float sm=mou.x, wd=.10+.07*mou.z, my=-.285; vec2 m=vec2(q.x,q.y-my); float bow=sm*(1.-pow(min(abs(m.x)/wd,1.),2.))*-.06+sm*.03; float md=max(abs(m.y-bow)-.021,abs(m.x)-wd)*z; md=length(vec2(max(abs(m.x)-wd,0.),m.y-bow))*z-.021*z;
   float ov=ell(m-vec2(0.,-.03*step(0.,sm)),vec2(wd*.92,.02+.115*mou.y)); ov=smax(ov,(m.y-.035)*mix(0.,1.,S(0.,.4,sm))-.0,.02)*z; md=mix(md,ov,S(.05,.3,mou.y));
-  if(k<.5){ c=over(c,ink(deep,cov(d))); float in_=cov(d+.012*s)*(1.-eye.w)*S(.25,.7,eye.x); vec2 g=vec2(e.x*sd,e.y); vec3 iris=glow*S(.03,-.16,e.y)*.75; c.rgb+=iris*in_*c.a; vec2 hl=vec2(q.x-sd*.285+.052,q.y-.075*eye.x); c=over(c,ink(vec3(1.),cov((length(hl)-.052*eye.z)*s)*in_)); c=over(c,ink(vec3(1.),cov((length(hl-vec2(.10,-.14))-.022)*s)*in_*.8)); c=over(c,ink(deep,cov(md))); float ton=cov(ell(m-vec2(0.,-.085),vec2(.06,.035))*s)*S(.4,.8,mou.y); c=over(c,ink(vec3(1.,.42,.42),ton*cov(md))); }
+  if(k<.5){ float lu=dot(c.rgb/max(c.a,.001),vec3(.3,.55,.15)), need=S(.62,.30,lu)*c.a; vec3 pale=mix(vec3(1.),glow,.25); c=over(c,ink(pale,cov(d-.030*s)*need*.85)); c=over(c,ink(pale,cov(md-.022*s)*need*.6)); c=over(c,ink(deep,cov(d))); float in_=cov(d+.012*s)*(1.-eye.w)*S(.25,.7,eye.x); vec2 g=vec2(e.x*sd,e.y); vec3 iris=glow*S(.03,-.16,e.y)*.75; c.rgb+=iris*in_*c.a; vec2 hl=vec2(q.x-sd*.285+.052,q.y-.075*eye.x); c=over(c,ink(vec3(1.),cov((length(hl)-.052*eye.z)*s)*in_)); c=over(c,ink(vec3(1.),cov((length(hl-vec2(.10,-.14))-.022)*s)*in_*.8)); c=over(c,ink(deep,cov(md))); float ton=cov(ell(m-vec2(0.,-.085),vec2(.06,.035))*s)*S(.4,.8,mou.y); c=over(c,ink(vec3(1.,.42,.42),ton*cov(md))); }
   else { c.rgb+=glow*c.a*(exp(-max(d,0.)*13./s)*.6+exp(-max(md,0.)*20./s)*.25); vec3 w=mix(hot,vec3(1.),S(0.,-.07*s,d)); c=over(c,ink(w,cov(d))); c=over(c,ink(mix(hot,vec3(1.),.35),cov(md)*.95)); }
   return c; }
 /* the pool of light it floats over: flat rings that run outwards */
@@ -5625,7 +5625,7 @@ class Body {
     if ((this.next -= dt) < 0) { this.blink = 1e-4; this.next = this.r() < .2 ? .28 : 1.8 + this.r() * 3; } if (this.blink) { this.blink += dt / .24; if (this.blink >= 1) this.blink = 0; }
     if ((this.gaze -= dt) < 0) { this.gaze = .7 + this.r() * 2; const far = this.r() < .45 ? 0 : 1; this.gx.to = (this.r() * 2 - 1) * far; this.gy.to = (this.r() * 2 - 1) * .7 * far; } if (sp > .6) { this.gx.to = c(vx * .3, 1); this.gy.to = c(-vy * .3, 1); this.gaze = .3; } }
   uniforms() { const b = this.blink, u = b < .35 ? b / .35 : b < .5 ? 1 : (1 - b) / .5, shut = b ? 1 - Math.pow(Math.min(1, u), 1.4) : 1, m = this.m, c = v => Math.max(-.32, Math.min(.32, v)), s = c(this.st.x), br = Math.sin(this.t * 2.1) * .016;
-    return { t: this.t, act: this.ac.x, form: this.fo.x, lean: [this.lx.x, this.ly.x], wind: [this.wx.x, this.wy.x], look: [this.gx.x, this.gy.x], sq: [1 - s * .6 - br, 1 + s + br, Math.max(-1, Math.min(1, this.wo.x)), Math.sin(this.t * 1.5) * .035 + this.h], eye: [m[0].x * Math.max(0, shut), m[1].x, m[2].x, Math.max(0, Math.min(1, m[3].x))], mou: [m[4].x, Math.max(0, m[5].x), m[6].x, m[7].x], seed: this.seed, skin: this.skin, tilt: LIVE[this.k].tilt === undefined ? .34 : LIVE[this.k].tilt }; }
+    return { t: this.t, act: this.ac.x, form: this.fo.x, lean: [this.lx.x, this.ly.x], wind: [this.wx.x, this.wy.x], look: [this.gx.x, this.gy.x], sq: [1 - s * .6 - br, 1 + s + br, Math.max(-1, Math.min(1, this.wo.x)), Math.sin(this.t * 1.5) * .035 + this.h], eye: [m[0].x * Math.max(0, shut), m[1].x, m[2].x, Math.max(0, Math.min(1, m[3].x))], mou: [m[4].x, Math.max(0, m[5].x), m[6].x, m[7].x], seed: this.seed, skin: this.skin, glowEye: (LIVE[this.k].glow || [])[this.skin] || 0, tilt: LIVE[this.k].tilt === undefined ? .34 : LIVE[this.k].tilt }; }
 }
 /* the painter: one hidden canvas for all */
 const Paint = { gl: null, P: {}, cap: 760, start() { if (this.gl) return true; const e = this.cv = document.createElement('canvas'); e.width = e.height = 512; const gl = this.gl = e.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: false }); if (!gl) return false; const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); return true; },
@@ -5636,7 +5636,7 @@ void main(){ vec2 p=vec2(v.x*1.9,.6+v.y*1.9); vec4 c=being(p); vec2 e=S(vec2(1.)
   /* a slow phone gets fewer pixels, never fewer frames */ pace(ms) { this.ms = (this.ms || 16) * .94 + Math.min(60, ms) * .06; this.n = (this.n || 0) + 1; if (this.n > 40 && this.ms > 20 && this.cap > 300) { this.cap = Math.round(this.cap * .82); this.n = 0; this.ms = 16; } },
   draw(c, B, x, y, r, dpr = 1) { if (!this.start()) return false; const gl = this.gl, n = Math.max(16, Math.min(this.cap, Math.round(r * 3.8 * dpr))); if (this.cv.width < n) this.cv.width = this.cv.height = n; const H = this.cv.height; gl.viewport(0, 0, n, n); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, n, n); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); const { p, u } = this.prog(B.k), q = B.uniforms(); gl.useProgram(p); q.px = 3.8 / n * 1.2; for (const a in q) if (u[a]) { const w = q[a]; if (w.length === 2) gl.uniform2fv(u[a], w); else if (w.length === 4) gl.uniform4fv(u[a], w); else gl.uniform1f(u[a], w); } gl.drawArrays(gl.TRIANGLES, 0, 3); const s = r * 3.8; c.drawImage(this.cv, 0, H - n, n, n, x - s / 2, y - .6 * r - s / 2, s, s); return true; } };
 
-LIVE.dot = { bg: '#f4452a', name: 'Dot', soft: .55, hop: .30, glsl: `
+LIVE.dot = { glow: [0, 0, 1], bg: '#f4452a', name: 'Dot', soft: .55, hop: .30, glsl: `
 vec3 rbow(float h){ return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67))); }
 vec4 moon(vec4 c, vec2 q, vec2 e, float s){ /* the night dot's tiny moon: cream, lit from the left */ float d=length(q-e)-s; vec2 m=(q-e)/s; float l=S(.9,-.5,m.x*.8-m.y*.6); vec3 k=mix(vec3(.42,.40,.62),vec3(1.,.95,.82),l); k=mix(k,vec3(1.),S(.35,.05,length(m-vec2(-.35,.35)))*.6); c=over(c,ink(vec3(.12,.08,.30),cov(d-.012))); return over(c,ink(k,cov(d))); }
 vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.6; float R=.62; vec2 o=vec2(0.,-.12);
@@ -5684,7 +5684,7 @@ vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75
   c=face(c,q,o+vec2(0.,-.02),.78,0.,deep,vec3(1.),glow);
   if(skin>1.5&&mback<.5) c=moon(c,q,me,.065*(1.-.12*sin(mw)));
   return c; }` };
-LIVE.fire = { bg: '#3a1f85', name: 'Fire', soft: .9, hop: .26, glsl: `
+LIVE.fire = { glow: [0, 0, 1], bg: '#3a1f85', name: 'Fire', soft: .9, hop: .26, glsl: `
 float flame(vec2 p, vec2 b, float w, float H, float ph, float sway){ vec2 q=p-b; float u=q.y/H, up=clamp(u,0.,1.2); if(u<=-.39) return -.2; float T=t*(1.+act*.5);
   q.x-=wind.x*.62*H*pow(up,1.5)+sway*up*up; float am=.34*w*S(0.,.55,up)*(1.+.7*up)+.07*up; q.x-=am*(.75*sin(up*5.2-T*4.6+ph)+.34*sin(up*9.4-T*7.3+ph*2.3));
   float pr=u<0.?sqrt(max(0.,1.-u*u*6.4)):pow(max(0.,1.-u),1.28)*(1.+1.05*u); /* full below, a long thin tip above */
@@ -5765,7 +5765,7 @@ vec4 ember(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/mix(1.,s
   return c; }
 
 vec4 being(vec2 p){ if(skin>1.5) return ember(p); if(skin>.5) return spirit(p); return fire0(p); }` };
-LIVE.water = { bg: '#f2608c', name: 'Water', soft: 1, hop: .34, glsl: `
+LIVE.water = { glow: [0, 1, 0], bg: '#f2608c', name: 'Water', soft: 1, hop: .34, glsl: `
 float net(vec2 p){ float r=0.; vec2 q=p; for(int i=0;i<3;i++){ q+=vec2(sin(q.y*1.7+t*.9+float(i)),cos(q.x*1.6-t*.75+float(i)*2.))*.42; r+=1./(1.+30.*abs(sin(q.x*1.35)+cos(q.y*1.45))); } return r/1.5; }
 /* skin 0: the clear drop he loves. Keep it exactly as it is. */
 vec4 clear(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.7; float R=.62; vec2 o=vec2(0.,-.12);
@@ -5824,7 +5824,7 @@ vec4 other(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75
   /* when it is shaken, drops fly off */ for(int i=0;i<4;i++){ float g=float(i), u=fract(t*.5+g*.25); float s=h1(floor(t*.5+g*.25)*3.+g)>.5?1.:-1.; float on=S(.15,.6,abs(wind.x)+abs(sq.z)*.6); if(skin>1.5) on=0.; vec2 e=o+vec2(s*(.55+.6*u),.25+.7*u-1.6*u*u); float dd=length(q-e)-.04*(1.-u*.5); c=over(c,ink(drop,cov(dd)*on*S(1.,.8,u))); }
   return c; }
 vec4 being(vec2 p){ if(skin<.5) return clear(p); return other(p); }` };
-LIVE.ice = { bg: '#2456d8', name: 'Ice', soft: .08, hop: .2, tilt: .36, glsl: `
+LIVE.ice = { glow: [0, 0, 1], bg: '#2456d8', name: 'Ice', soft: .08, hop: .2, tilt: .36, glsl: `
 /* a four point glint */
 float glint(vec2 p, float s){ p=abs(p); float a=S(s,0.,p.x)*S(s*.09,0.,p.y)+S(s,0.,p.y)*S(s*.09,0.,p.x); return a+S(s*.22,0.,length(p)); }
 /* cold mist that sinks off the bottom and spreads; it trails behind the drag */
@@ -5879,7 +5879,7 @@ vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 o=vec2(0.,-.14); vec2 q=p-o
   /* when it is flung, chips of frost break off behind it, glint and fall */ float fl=S(.15,.55,abs(wind.x)); if(fl>0.){ for(int i=0;i<3;i++){ float g=float(i), u=fract(t*.9+g*.33); float sd=sign(wind.x+1e-4); vec2 e=o+vec2(sd*(.50+.75*u)+.10*(h1(g+floor(t*.9+g*.33))-.5),.05+.25*h1(g+2.)+.4*u-1.3*u*u); vec2 w=(q-e)*rot(u*7.+g); float dd=max(abs(w.x),abs(w.y)*1.6)-.05*(1.-u*.5); float on=fl*S(0.,.08,u)*S(1.,.7,u); c=over(c,ink(deep*.9,cov(dd-.010)*on)); c=over(c,ink(mix(vec3(.80,.95,1.),vec3(1.),S(.0,-.02,w.y+w.x*.3)),cov(dd)*on)); } }
   /* snow flakes drift round the snowball */ if(sk1>.5){ for(int i=0;i<4;i++){ float g=float(i), u=fract(T*(.18+.06*h1(g))+h1(g+3.)); vec2 e=o+vec2((h1(g+floor(T*(.18+.06*h1(g))+h1(g+3.))*3.)-.5)*1.6+.08*sin(u*9.+g)+wind.x*.4*u,.75-1.9*u); float on=S(0.,.1,u)*S(1.,.8,u); float dd=length(q-e)-.028; float bh=S(R+.05,R+.02,length(e-o)); c=over(c,ink(vec3(1.),cov(dd)*on*(1.-bh))); } }
   return c; }` };
-LIVE.stone = { bg: '#e0672c', name: 'Stone', soft: 0, hop: .13, tilt: .42, glsl: `
+LIVE.stone = { glow: [0, 0, 1], bg: '#e0672c', name: 'Stone', soft: 0, hop: .13, tilt: .42, glsl: `
 vec2 vor(vec2 u){ vec2 i=floor(u), f=fract(u); float d1=8., d2=8.; for(int k=0;k<9;k++){ vec2 g=vec2(mod(float(k),3.)-1.,floor(float(k)/3.)-1.); vec2 o=g+.15+.7*vec2(h2(i+g+41.),h2(i+g+77.))-f; float dd=dot(o,o); if(dd<d1){ d2=d1; d1=dd; } else if(dd<d2) d2=dd; } return vec2(sqrt(d1),sqrt(d2)-sqrt(d1)); }
 float tri(float x){ return abs(fract(x)-.5)*2.; }
 /* one fleck in each cell of a grid, if the cell is lucky: gives 0..1, and the hash in h */
@@ -6100,7 +6100,7 @@ vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; float R=.62; vec2 o=vec2(0.,-.14
     for(int i=0;i<4;i++){ float gi=float(i), u3=fract(t*(.22+.06*gi)+gi*.27); vec2 e=b+up*(h-.01)+vec2(sx*0.+(.20*h1(gi+floor(t*(.22+.06*gi)+gi*.27))-.1)+.10*sin(u3*6.+gi)+wind.x*.5*u3,u3*.8); float ss=.016*S(0.,.15,u3)*(1.-u3);
       float dd=length(q-e)-ss; c=lit(c,vec3(1.,.95,.75)*(cov(dd)*.9+exp(-max(dd,0.)*40.)*.25)*S(1.,.7,u3)); } }
   return c; }` };
-LIVE.gilt = { bg: '#0b7a62', name: 'Gold', soft: .08, hop: .17, tilt: .30, glsl: `
+LIVE.gilt = { bg: '#0b7a62', name: 'Gold', soft: .08, hop: .17, tilt: .06, glsl: `
 /* what the metal mirrors: a warm bright sky with a window, a sharp horizon, dark earth, green light from the ground below */
 float gM; vec3 envG(vec3 r, vec3 n, float blur, float spin){ float e=n.y*(.75+.45*n.z)-.38*n.x*n.x, az=atan(n.x,n.z)*1.9+spin; float hz=-.66+.03*sin(az*2.+1.+t*.07);
   float b=.010+blur; vec3 sky=mix(vec3(2.2,2.1,1.9),vec3(1.0,.90,.70),S(.0,.07+blur,e-hz)); sky=mix(sky,vec3(1.0,.90,.70),S(.10,.9,e-hz)); 
@@ -6146,7 +6146,7 @@ vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 o=vec2(0.,-.14); vec2 q=p-o
   vec2 fa=o+vec2(0.,-.04)-o; float fs=.76;
   c=face(c,q,fa,fs,0.,rim*.7,vec3(1.),F0*vec3(.45,.30,.12));
   vec2 fq=(q-fa)/fs-look*vec2(.075,.055); float sd=fq.x<0.?-1.:1.; vec2 e=vec2(abs(fq.x)-.285,fq.y); float ew=.15*eye.z, eh=.205*eye.z;
-  float lidY=eh*(.18+.12*sd)-e.x*.04; float inE=cov(ell(e,vec2(ew*1.25,eh*1.25))*fs); float amt=(1.-eye.w)*S(1.1,1.01,eye.z)*S(.3,.8,eye.x)*(1.-.6*S(.5,2.5,form));
+  float lidY=eh*(.18+.12*sd)-e.x*.04; float inE=cov(ell(e,vec2(ew*1.25,eh*1.25))*fs); float amt=0.;
   float lid=inE*S(-.005,.005,e.y-lidY)*amt; c=mix(c,vec4(k,1.)*c.a,lid); c=over(c,ink(rim*.7,inE*amt*S(.014,.0,abs(e.y-lidY))*S(.01,-.01,ell(e,vec2(ew,eh)))));
   /* a crooked little smirk at one corner */ float mw=.10+.07*mou.z; vec2 m=fq-vec2(mw-.01,-.285+mou.x*.03-.005); float sm=seg(m,vec2(0.),vec2(.045,.04))-.019;
   c=over(c,ink(rim*.7,cov(sm*fs)*(1.-eye.w)*S(.2,.5,mou.x)));
@@ -6203,7 +6203,7 @@ vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75
     vec2 lq=(q-e)*rot(.35*sin(u*5.+g)); float dh=hrt(lq/s*vec2(1.,1.)+vec2(0.,.5))*s; float ds=star(lq,s*.55); float dl=mix(dh,ds,max(s1,s2)); float dg=mix(dh,length(lq)-s*.12,max(s1,s2)); float al=on*S(1.,.7,u);
     vec3 lcol=mix(mix(vec3(1.,.66,.62),vec3(1.,.85,.40),s1),vec3(1.,.80,.95),s2); c=over(c,ink(mix(lcol,vec3(1.),.15+.5*S(-.0,-s*.35,dl)),cov(dl)*al*.95)); c=lit(c,lcol*exp(-max(dg,0.)*22.)*.30*al); }
   return c; }` };
-LIVE.iron = { bg: '#d6344e', name: 'Iron', soft: 0, hop: .12, tilt: .40, glsl: `
+LIVE.iron = { glow: [0, 1, 0], bg: '#d6344e', name: 'Iron', soft: 0, hop: .12, tilt: .40, glsl: `
 /* hammer dents: nearest of a few jittered cells. m: from here to the dent's middle, returns the gap to the next dent (small on the ridges) */
 float dents(vec2 u, float Pd, out vec2 m, out float id){ vec2 i=floor(u), f=fract(u); float d1=9., d2=9.; m=vec2(0.); id=0.;
   for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)); vec2 c_=vec2(i.x+g.x,mod(i.y+g.y,Pd)); vec2 o=g+.5+.70*(vec2(h2(c_),h2(c_+17.3))-.5); vec2 r=o-f; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; m=r; id=h2(c_+5.1); } else if(d<d2) d2=d; }
@@ -6252,7 +6252,7 @@ vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 o=vec2(0.,-.14); float R=.6
     vec2 e=b0+vec2(vx*u,vy*u-1.6*u*u); vec2 dv=vec2(vx,vy-3.2*u); float tl=.07+.05*length(dv); vec2 dir=normalize(dv+1e-4); float dd=seg(q*1.,e,e-dir*tl)-.013*(1.-u*.6);
     float a=on*S(.0,.05,u)*(1.-u)*step(h1(k_+g*11.),.55+.45*on); c=lit(c,(vec3(1.,.92,.65)*cov(dd)*1.2+vec3(1.,.45,.1)*exp(-max(dd,0.)*28.)*.5)*a); }
   return c; }` };
-LIVE.angry = { bg: '#0e646e', name: 'Rage', soft: .35, hop: .3, tilt: .62, glsl: `
+LIVE.angry = { glow: [0, 1, 0], bg: '#0e646e', name: 'Rage', soft: .35, hop: .3, tilt: .62, glsl: `
 /* a puff of steam: born at the edge, swells, drifts, thins out and is gone */
 vec4 puff(vec4 c, vec2 q, vec2 b, vec2 dir, float sp, float ph, float big, float on, vec3 col){ float u=fract(t*sp+ph); vec2 e=b+dir*u+vec2(wind.x*.5*u,0.)+vec2(.04*sin(u*9.+ph*7.),0.); float s=big*(.40+1.1*sqrt(u)); vec2 r=q-e; float a=atan(r.y,r.x);
   vec2 m=vec2(s*.55,0.)*rot(ph*6.+u*2.); float d=smin(length(r-m)-s*.72,smin(length(r+m)-s*.62,length(r-vec2(0.,s*.35))-s*.6,s*.5),s*.5); float al=S(s*.30,-s*.35,d)*pow(1.-u,1.4)*S(0.,.06,u)*on; vec3 k=mix(col*.78,col,S(-s,s,r.y-r.x*.4)); return over(c,ink(k,al)); }
@@ -6290,7 +6290,7 @@ vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75
   /* when calm it still sulks: a small frown in place of the smile */ float cm=S(.3,.45,mou.x)*S(.85,.7,mou.x)*(1.-S(.1,.3,mou.y)); vec2 m=vec2(fq.x,fq.y+.285); c=over(c,ink(k,cov(ell(m-vec2(0.,.005),vec2(.15,.065))*fs)*cm*cov(d)));
   float fw=.095, bw_=.040*(1.-pow(min(abs(m.x)/fw,1.),2.))-.012; float fd=length(vec2(max(abs(m.x)-fw,0.),m.y-bw_))-.021; c=over(c,ink(dp,cov(fd*fs)*cm));
   return c; }` };
-LIVE.steam = { bg: '#4e7cee', name: 'Steam', soft: .85, hop: .40, tilt: 0, glsl: `
+LIVE.steam = { glow: [0, 1, 0], bg: '#4e7cee', name: 'Steam', soft: .85, hop: .40, tilt: 0, glsl: `
 /* round puffs on a grid that rolls: the top one wins, its dome gives the light, the creases between go dark */
 vec4 puffs(vec2 u){ vec2 b=floor(u), f=fract(u); float W=0., H=0., best=0.; vec2 nn=vec2(0.); for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)), id=b+g; vec2 ce=g+.5+(vec2(h2(id),h2(id+17.3))-.5)*.45+.07*vec2(sin(t*.7+h2(id)*6.),cos(t*.6+h2(id+3.)*6.)); float rr=.55+.17*h2(id+5.1); vec2 dv=f-ce; float hh=rr*rr-dot(dv,dv);
     if(hh>0.){ float hr=sqrt(hh); hh=hr+.22*h2(id+9.7); float w=exp(hh*9.)*S(0.,.25,hr); W+=w; nn+=w*dv/rr; H+=w*hh; best=max(best,hh); } }
@@ -6338,7 +6338,7 @@ vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75
   /* ---- storm: a few drops fall from its belly */
   if(s1>.5){ for(int i=0;i<3;i++){ float g=float(i), u=fract(t*(.9+.2*g)+h1(g*5.)); vec2 e2=o+vec2((g-1.)*.26+.05*sin(g*3.),-R*.78-u*.75); vec2 w=q-e2; w.x-=wind.x*.3*u; float dd=length(w*vec2(1.,.45))-.028; c=over(c,ink(vec3(.72,.82,1.),cov(dd/.6)*S(0.,.15,u)*S(1.,.7,u)*.9)); } }
   return c; }` };
-LIVE.sad = { bg: '#ff9468', name: 'Sad', soft: .85, hop: .16, tilt: .1, glsl: `
+LIVE.sad = { glow: [0, 1, 0], bg: '#ff9468', name: 'Sad', soft: .85, hop: .16, tilt: .1, glsl: `
 /* one drip: born on the side, runs down the skin, hangs, lets go and falls. gives distance, the bead in b */
 float drip(vec2 q, vec2 o, float R, float g, float spd, out vec3 b){ float u=fract(t*spd*(1.+act*.7)+g*.35+.06*h1(g*7.3)); float s=mod(g,2.)<.5?-1.:1.;
   float a0=-.02-.3*h1(g+1.), a1=-.78-.4*h1(g+2.); float e=S(0.,.64,u); float an=mix(a0,a1,e*e*(3.-2.*e));
@@ -6393,7 +6393,7 @@ vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75
   c=lit(c,mix(hi,vec3(1.),.3)*exp(-max(tdist,0.)*45.)*.18*step(.001,tz));
   /* power: the ink shines up from inside */ c.rgb+=hi*act*.25*z*cov(d);
   return c; }` };
-LIVE.scared = { bg: '#b62a78', name: 'Ghost', soft: .95, hop: .40, tilt: .12, glsl: `
+LIVE.scared = { glow: [0, 0, 0], bg: '#b62a78', name: 'Ghost', soft: .95, hop: .40, tilt: .12, glsl: `
 /* a tail of mist: hangs from the round body, tapers, curls, trails behind; mist runs down it */
 float tail(vec2 q, float bx, float y0, float L, float w, float ph, float sp){ float u=clamp((y0-q.y)/L,0.,1.); float T=t*sp;
   float x=bx*(1.+.9*u)+wind.x*.6*u*u+(.04+.09*u)*u*sin(u*4.2-T*2.3+ph)+.025*u*sin(u*8.-T*3.7+ph*1.7);
@@ -6441,7 +6441,7 @@ vec4 being(vec2 p){ vec4 c=vec4(0.); float s1=step(.5,skin)*step(skin,1.5), s2=s
   float fs=.80; vec3 fd=deep*.75;
   if(s2>.5) c=face(c,q,o+vec2(0.,-.01),fs,1.,fd,vec3(1.,.82,.40),glow); else c=face(c,q,o+vec2(0.,-.01),fs,0.,fd,vec3(1.),glow);
   return c; }` };
-LIVE.mercury = { bg: '#7c2350', name: 'Mercury', soft: .85, hop: .32, tilt: .22, glsl: `
+LIVE.mercury = { glow: [0, 1, 0], bg: '#7c2350', name: 'Mercury', soft: .85, hop: .32, tilt: .06, glsl: `
 vec3 B0, B1, B2, B3; float SK1, SK2;
 float cir(vec2 p, vec3 b){ return length(p-b.xy)-b.z; }
 /* the shape: a round body, beads that pinch off, and the one element of looks 1 and 2 */
@@ -6485,7 +6485,7 @@ vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75
   c=over(c,ink(deep*.85,cov(d-.022))); c=over(c,ink(k,cov(d)));
   vec3 fd=mix(vec3(.12,.04,.12),vec3(.03,.02,.06),SK1); fd=mix(fd,vec3(.25,.07,.02),SK2); vec3 fg=mix(vec3(.35,.55,1.),vec3(.55,.35,1.),SK1); fg=mix(fg,vec3(1.,.55,.15),SK2);
   vec2 fa=o+vec2(0.,-.04); c=face(c,q,fa,.74,0.,fd,vec3(1.),fg);
-  /* sly: the top lids hang low and slant, made of the same mirror */ vec2 fq=(q-fa)/.74-look*vec2(.075,.055); float sd=fq.x<0.?-1.:1.; vec2 ee=vec2((abs(fq.x)-.285),fq.y); float inE=cov(ell(ee,vec2(.150*eye.z+.025,.205*eye.z+.025))*.74); float ly=.045*eye.x+.10*ee.x-.03*sq.z; float lid0=cov(ell(ee,vec2(.150*eye.z,.205*eye.z))*.74); float lid=cov((ly-ee.y)*.74)*inE*(1.-eye.w)*S(1.15,.95,eye.x)*S(.3,.6,eye.x);
+  /* sly: the top lids hang low and slant, made of the same mirror */ vec2 fq=(q-fa)/.74-look*vec2(.075,.055); float sd=fq.x<0.?-1.:1.; vec2 ee=vec2((abs(fq.x)-.285),fq.y); float inE=cov(ell(ee,vec2(.150*eye.z+.025,.205*eye.z+.025))*.74); float ly=.045*eye.x+.10*ee.x-.03*sq.z; float lid0=cov(ell(ee,vec2(.150*eye.z,.205*eye.z))*.74); float lid=cov((ly-ee.y)*.74)*inE*(1.-eye.w)*S(1.15,.95,eye.x)*S(.3,.6,eye.x)*0.;
   c=over(c,ink(k,lid)); c=over(c,ink(fd,cov((abs(ee.y-ly)-.016)*.74)*inE*(1.-eye.w)*S(1.15,.95,eye.x)*S(.3,.6,eye.x)*cov(ell(ee,vec2(.150*eye.z,.205*eye.z))*.74))); c=over(c,ink(vec3(1.),cov((length(ee-vec2(-.045,-.005+.02*eye.x-.02))-.042*eye.z)*.74)*lid0*S(.3,.6,eye.x)*(1.-eye.w)*.95));
   if(SK1>.5&&fr) c=moon(c,q,mb);
   return c; }` };

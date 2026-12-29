@@ -1,4 +1,4 @@
-LIVE.mercury = { bg: '#7c2350', name: 'Mercury', soft: .85, hop: .32, tilt: .22, glsl: `
+LIVE.mercury = { glow: [0, 1, 0], bg: '#7c2350', name: 'Mercury', soft: .85, hop: .32, tilt: .06, glsl: `
 vec3 B0, B1, B2, B3; float SK1, SK2;
 float cir(vec2 p, vec3 b){ return length(p-b.xy)-b.z; }
 /* the shape: a round body, beads that pinch off, and the one element of looks 1 and 2 */
@@ -42,7 +42,7 @@ vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75
   c=over(c,ink(deep*.85,cov(d-.022))); c=over(c,ink(k,cov(d)));
   vec3 fd=mix(vec3(.12,.04,.12),vec3(.03,.02,.06),SK1); fd=mix(fd,vec3(.25,.07,.02),SK2); vec3 fg=mix(vec3(.35,.55,1.),vec3(.55,.35,1.),SK1); fg=mix(fg,vec3(1.,.55,.15),SK2);
   vec2 fa=o+vec2(0.,-.04); c=face(c,q,fa,.74,0.,fd,vec3(1.),fg);
-  /* sly: the top lids hang low and slant, made of the same mirror */ vec2 fq=(q-fa)/.74-look*vec2(.075,.055); float sd=fq.x<0.?-1.:1.; vec2 ee=vec2((abs(fq.x)-.285),fq.y); float inE=cov(ell(ee,vec2(.150*eye.z+.025,.205*eye.z+.025))*.74); float ly=.045*eye.x+.10*ee.x-.03*sq.z; float lid0=cov(ell(ee,vec2(.150*eye.z,.205*eye.z))*.74); float lid=cov((ly-ee.y)*.74)*inE*(1.-eye.w)*S(1.15,.95,eye.x)*S(.3,.6,eye.x);
+  /* sly: the top lids hang low and slant, made of the same mirror */ vec2 fq=(q-fa)/.74-look*vec2(.075,.055); float sd=fq.x<0.?-1.:1.; vec2 ee=vec2((abs(fq.x)-.285),fq.y); float inE=cov(ell(ee,vec2(.150*eye.z+.025,.205*eye.z+.025))*.74); float ly=.045*eye.x+.10*ee.x-.03*sq.z; float lid0=cov(ell(ee,vec2(.150*eye.z,.205*eye.z))*.74); float lid=cov((ly-ee.y)*.74)*inE*(1.-eye.w)*S(1.15,.95,eye.x)*S(.3,.6,eye.x)*0.;
   c=over(c,ink(k,lid)); c=over(c,ink(fd,cov((abs(ee.y-ly)-.016)*.74)*inE*(1.-eye.w)*S(1.15,.95,eye.x)*S(.3,.6,eye.x)*cov(ell(ee,vec2(.150*eye.z,.205*eye.z))*.74))); c=over(c,ink(vec3(1.),cov((length(ee-vec2(-.045,-.005+.02*eye.x-.02))-.042*eye.z)*.74)*lid0*S(.3,.6,eye.x)*(1.-eye.w)*.95));
   if(SK1>.5&&fr) c=moon(c,q,mb);
   return c; }` };

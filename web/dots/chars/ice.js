@@ -1,4 +1,4 @@
-LIVE.ice = { bg: '#2456d8', name: 'Ice', soft: .08, hop: .2, tilt: .36, glsl: `
+LIVE.ice = { glow: [0, 0, 1], bg: '#2456d8', name: 'Ice', soft: .08, hop: .2, tilt: .36, glsl: `
 /* a four point glint */
 float glint(vec2 p, float s){ p=abs(p); float a=S(s,0.,p.x)*S(s*.09,0.,p.y)+S(s,0.,p.y)*S(s*.09,0.,p.x); return a+S(s*.22,0.,length(p)); }
 /* cold mist that sinks off the bottom and spreads; it trails behind the drag */

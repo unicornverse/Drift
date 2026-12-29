@@ -1,4 +1,4 @@
-LIVE.gilt = { bg: '#0b7a62', name: 'Gold', soft: .08, hop: .17, tilt: .30, glsl: `
+LIVE.gilt = { bg: '#0b7a62', name: 'Gold', soft: .08, hop: .17, tilt: .06, glsl: `
 /* what the metal mirrors: a warm bright sky with a window, a sharp horizon, dark earth, green light from the ground below */
 float gM; vec3 envG(vec3 r, vec3 n, float blur, float spin){ float e=n.y*(.75+.45*n.z)-.38*n.x*n.x, az=atan(n.x,n.z)*1.9+spin; float hz=-.66+.03*sin(az*2.+1.+t*.07);
   float b=.010+blur; vec3 sky=mix(vec3(2.2,2.1,1.9),vec3(1.0,.90,.70),S(.0,.07+blur,e-hz)); sky=mix(sky,vec3(1.0,.90,.70),S(.10,.9,e-hz)); 
@@ -44,7 +44,7 @@ vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 o=vec2(0.,-.14); vec2 q=p-o
   vec2 fa=o+vec2(0.,-.04)-o; float fs=.76;
   c=face(c,q,fa,fs,0.,rim*.7,vec3(1.),F0*vec3(.45,.30,.12));
   vec2 fq=(q-fa)/fs-look*vec2(.075,.055); float sd=fq.x<0.?-1.:1.; vec2 e=vec2(abs(fq.x)-.285,fq.y); float ew=.15*eye.z, eh=.205*eye.z;
-  float lidY=eh*(.18+.12*sd)-e.x*.04; float inE=cov(ell(e,vec2(ew*1.25,eh*1.25))*fs); float amt=(1.-eye.w)*S(1.1,1.01,eye.z)*S(.3,.8,eye.x)*(1.-.6*S(.5,2.5,form));
+  float lidY=eh*(.18+.12*sd)-e.x*.04; float inE=cov(ell(e,vec2(ew*1.25,eh*1.25))*fs); float amt=0.;
   float lid=inE*S(-.005,.005,e.y-lidY)*amt; c=mix(c,vec4(k,1.)*c.a,lid); c=over(c,ink(rim*.7,inE*amt*S(.014,.0,abs(e.y-lidY))*S(.01,-.01,ell(e,vec2(ew,eh)))));
   /* a crooked little smirk at one corner */ float mw=.10+.07*mou.z; vec2 m=fq-vec2(mw-.01,-.285+mou.x*.03-.005); float sm=seg(m,vec2(0.),vec2(.045,.04))-.019;
   c=over(c,ink(rim*.7,cov(sm*fs)*(1.-eye.w)*S(.2,.5,mou.x)));

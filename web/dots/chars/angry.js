@@ -1,4 +1,4 @@
-LIVE.angry = { bg: '#0e646e', name: 'Rage', soft: .35, hop: .3, tilt: .62, glsl: `
+LIVE.angry = { glow: [0, 1, 0], bg: '#0e646e', name: 'Rage', soft: .35, hop: .3, tilt: .62, glsl: `
 /* a puff of steam: born at the edge, swells, drifts, thins out and is gone */
 vec4 puff(vec4 c, vec2 q, vec2 b, vec2 dir, float sp, float ph, float big, float on, vec3 col){ float u=fract(t*sp+ph); vec2 e=b+dir*u+vec2(wind.x*.5*u,0.)+vec2(.04*sin(u*9.+ph*7.),0.); float s=big*(.40+1.1*sqrt(u)); vec2 r=q-e; float a=atan(r.y,r.x);
   vec2 m=vec2(s*.55,0.)*rot(ph*6.+u*2.); float d=smin(length(r-m)-s*.72,smin(length(r+m)-s*.62,length(r-vec2(0.,s*.35))-s*.6,s*.5),s*.5); float al=S(s*.30,-s*.35,d)*pow(1.-u,1.4)*S(0.,.06,u)*on; vec3 k=mix(col*.78,col,S(-s,s,r.y-r.x*.4)); return over(c,ink(k,al)); }

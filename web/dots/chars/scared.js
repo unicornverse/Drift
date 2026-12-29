@@ -1,4 +1,4 @@
-LIVE.scared = { bg: '#b62a78', name: 'Ghost', soft: .95, hop: .40, tilt: .12, glsl: `
+LIVE.scared = { glow: [0, 0, 0], bg: '#b62a78', name: 'Ghost', soft: .95, hop: .40, tilt: .12, glsl: `
 /* a tail of mist: hangs from the round body, tapers, curls, trails behind; mist runs down it */
 float tail(vec2 q, float bx, float y0, float L, float w, float ph, float sp){ float u=clamp((y0-q.y)/L,0.,1.); float T=t*sp;
   float x=bx*(1.+.9*u)+wind.x*.6*u*u+(.04+.09*u)*u*sin(u*4.2-T*2.3+ph)+.025*u*sin(u*8.-T*3.7+ph*1.7);

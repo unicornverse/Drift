@@ -1,4 +1,4 @@
-LIVE.dot = { bg: '#f4452a', name: 'Dot', soft: .55, hop: .30, glsl: `
+LIVE.dot = { glow: [0, 0, 1], bg: '#f4452a', name: 'Dot', soft: .55, hop: .30, glsl: `
 vec3 rbow(float h){ return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67))); }
 vec4 moon(vec4 c, vec2 q, vec2 e, float s){ /* the night dot's tiny moon: cream, lit from the left */ float d=length(q-e)-s; vec2 m=(q-e)/s; float l=S(.9,-.5,m.x*.8-m.y*.6); vec3 k=mix(vec3(.42,.40,.62),vec3(1.,.95,.82),l); k=mix(k,vec3(1.),S(.35,.05,length(m-vec2(-.35,.35)))*.6); c=over(c,ink(vec3(.12,.08,.30),cov(d-.012))); return over(c,ink(k,cov(d))); }
 vec4 being(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.6; float R=.62; vec2 o=vec2(0.,-.12);

@@ -1,4 +1,4 @@
-LIVE.water = { bg: '#f2608c', name: 'Water', soft: 1, hop: .34, glsl: `
+LIVE.water = { glow: [0, 1, 0], bg: '#f2608c', name: 'Water', soft: 1, hop: .34, glsl: `
 float net(vec2 p){ float r=0.; vec2 q=p; for(int i=0;i<3;i++){ q+=vec2(sin(q.y*1.7+t*.9+float(i)),cos(q.x*1.6-t*.75+float(i)*2.))*.42; r+=1./(1.+30.*abs(sin(q.x*1.35)+cos(q.y*1.45))); } return r/1.5; }
 /* skin 0: the clear drop he loves. Keep it exactly as it is. */
 vec4 clear(vec2 p){ vec4 c=vec4(0.); p.y-=sq.w; vec2 q=p; q.y=(q.y+.75)/sq.y-.75; q.x/=sq.x; q.x-=lean.x*(q.y+.75)*.7; float R=.62; vec2 o=vec2(0.,-.12);

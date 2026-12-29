@@ -1,4 +1,4 @@
-LIVE.fire = { bg: '#3a1f85', name: 'Fire', soft: .9, hop: .26, glsl: `
+LIVE.fire = { glow: [0, 0, 1], bg: '#3a1f85', name: 'Fire', soft: .9, hop: .26, glsl: `
 float flame(vec2 p, vec2 b, float w, float H, float ph, float sway){ vec2 q=p-b; float u=q.y/H, up=clamp(u,0.,1.2); if(u<=-.39) return -.2; float T=t*(1.+act*.5);
   q.x-=wind.x*.62*H*pow(up,1.5)+sway*up*up; float am=.34*w*S(0.,.55,up)*(1.+.7*up)+.07*up; q.x-=am*(.75*sin(up*5.2-T*4.6+ph)+.34*sin(up*9.4-T*7.3+ph*2.3));
   float pr=u<0.?sqrt(max(0.,1.-u*u*6.4)):pow(max(0.,1.-u),1.28)*(1.+1.05*u); /* full below, a long thin tip above */

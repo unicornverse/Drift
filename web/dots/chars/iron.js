@@ -1,4 +1,4 @@
-LIVE.iron = { bg: '#d6344e', name: 'Iron', soft: 0, hop: .12, tilt: .40, glsl: `
+LIVE.iron = { glow: [0, 1, 0], bg: '#d6344e', name: 'Iron', soft: 0, hop: .12, tilt: .40, glsl: `
 /* hammer dents: nearest of a few jittered cells. m: from here to the dent's middle, returns the gap to the next dent (small on the ridges) */
 float dents(vec2 u, float Pd, out vec2 m, out float id){ vec2 i=floor(u), f=fract(u); float d1=9., d2=9.; m=vec2(0.); id=0.;
   for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(float(x),float(y)); vec2 c_=vec2(i.x+g.x,mod(i.y+g.y,Pd)); vec2 o=g+.5+.70*(vec2(h2(c_),h2(c_+17.3))-.5); vec2 r=o-f; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; m=r; id=h2(c_+5.1); } else if(d<d2) d2=d; }

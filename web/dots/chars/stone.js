@@ -1,4 +1,4 @@
-LIVE.stone = { bg: '#e0672c', name: 'Stone', soft: 0, hop: .13, tilt: .42, glsl: `
+LIVE.stone = { glow: [0, 0, 1], bg: '#e0672c', name: 'Stone', soft: 0, hop: .13, tilt: .42, glsl: `
 vec2 vor(vec2 u){ vec2 i=floor(u), f=fract(u); float d1=8., d2=8.; for(int k=0;k<9;k++){ vec2 g=vec2(mod(float(k),3.)-1.,floor(float(k)/3.)-1.); vec2 o=g+.15+.7*vec2(h2(i+g+41.),h2(i+g+77.))-f; float dd=dot(o,o); if(dd<d1){ d2=d1; d1=dd; } else if(dd<d2) d2=dd; } return vec2(sqrt(d1),sqrt(d2)-sqrt(d1)); }
 float tri(float x){ return abs(fract(x)-.5)*2.; }
 /* one fleck in each cell of a grid, if the cell is lucky: gives 0..1, and the hash in h */

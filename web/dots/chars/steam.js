@@ -1,4 +1,4 @@
-LIVE.steam = { bg: '#4e7cee', name: 'Steam', soft: .85, hop: .40, tilt: 0, glsl: `
+LIVE.steam = { glow: [0, 1, 0], bg: '#4e7cee', name: 'Steam', soft: .85, hop: .40, tilt: 0, glsl: `
 /* round puffs on a grid that rolls: the top one wins, its dome gives the light, the creases between go dark */
 vec4 puffs(vec2 u){ vec2 b=floor(u), f=fract(u); float W=0., H=0., best=0.; vec2 nn=vec2(0.); for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){ vec2 g=vec2(float(i),float(j)), id=b+g; vec2 ce=g+.5+(vec2(h2(id),h2(id+17.3))-.5)*.45+.07*vec2(sin(t*.7+h2(id)*6.),cos(t*.6+h2(id+3.)*6.)); float rr=.55+.17*h2(id+5.1); vec2 dv=f-ce; float hh=rr*rr-dot(dv,dv);
     if(hh>0.){ float hr=sqrt(hh); hh=hr+.22*h2(id+9.7); float w=exp(hh*9.)*S(0.,.25,hr); W+=w; nn+=w*dv/rr; H+=w*hh; best=max(best,hh); } }
