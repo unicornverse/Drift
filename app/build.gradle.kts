@@ -20,6 +20,9 @@ android {
         manifestPlaceholders["appName"] = "Drift"
     }
 
+    /* tools/debug.keystore (never in git): the home PC's debug key, so any PC builds updates the phone accepts. */
+    signingConfigs { getByName("debug") { rootProject.file("tools/debug.keystore").takeIf { it.exists() }?.let { storeFile = it } } }
+
     buildTypes {
         debug {
             /* gradlew assembleDebug -Pdrifttest: a separate "Drift test" app, for a PC whose debug key is not the one on the phone. It installs beside Drift and never touches its scores. */

@@ -22,3 +22,5 @@ local.properties
 __pycache__
 /web/index.html
 web/lesson*.png
+
+*.keystore
