@@ -27,7 +27,6 @@ const PALS = {
   slime: { name: 'Slime', say: 'You grab and swallow them', cost: 900 },
   gilt: { name: 'Gold', say: 'They turn to gold, then coins', cost: 1400 },
   iron: { name: 'Iron', say: 'You pull them in and shoot them', cost: 2000 },
-  steam: { name: 'Air', say: 'Lightning jumps between them', cost: 2800 },
   mercury: { name: 'Mercury', say: 'Your other half hunts them', cost: 4200 },
   diamond: { name: 'Diamond', say: 'You shine a rainbow at them', cost: 5000 },
 };
@@ -67,10 +66,6 @@ const POWERS = {
     start(g) { g.holdT = 0; },
     run(g, dt) { let n = 0; for (const d of g.darts) if (d.stuck) n++; for (const d of g.darts) if (!d.gone && d.in && !d.stuck && d.kind !== 'king' && n < 12 && g.near_(d, g.reach)) { d.stuck = { a: Math.atan2(d.y - g.p.y, d.x - g.p.x), R: Math.hypot(d.x - g.p.x, d.y - g.p.y) }; n++; } g.holdT = n ? g.holdT + dt : 0; if (g.holdT > 0.95) { g.holdT = 0; g.release(); } g.sweep(g.reach * 0.7, 0.7); },
     end(g) { g.release(); } },
-  /* lightning goes to the nearest one, and from there to the next */
-  steam: { time: l => 1.9 + 0.4 * l, reach: b => 165 + 16 * b,
-    start(g) { g.stormT = 0; },
-    run(g, dt) { if ((g.stormT -= dt) > 0) return; g.stormT = 0.42; const P = [[g.p.x, g.p.y]], left = g.around(g.reach + 150); let at = g.p, R = g.reach; for (let i = 0; i < 2 + g.up[0] && left.length; i++) { let b = -1, m = R; left.forEach((o, j) => { const D = Math.hypot(o.x - at.x, o.y - at.y); if (D < m) { m = D; b = j; } }); if (b < 0) break; at = left.splice(b, 1)[0]; R = 150; P.push([at.x, at.y]); g.kill(at, 'pal', 7); } g.bars(g.reach * 0.6); if (P.length > 1) { g.bolts.push({ P, t: 0, s: g.uses * 7 + g.bolts.length }); g.ev.push({ k: 'shot', x: P[P.length - 1][0], y: P[P.length - 1][1] }); } } },
   /* your other half flies to the nearest one, and the next. What gets between you two is crushed */
   mercury: { time: l => 2.8 + 0.5 * l, reach: b => 175 + 22 * b,
     start(g) { g.half = { x: g.p.x, y: g.p.y, a: 0 }; },
@@ -88,7 +83,7 @@ const formOf = u => { const n = (u || []).reduce((a, b) => a + b, 0); return n >
 /* The two helpers you find in the middle of a run. */
 const TOOLS = { magnet: { name: 'Magnet', d: 8 }, shield: { name: 'Shield' } };
 /* Everything you could buy in older versions and that is gone, and what it cost: whoever has one gets the coins back. MAGS: the magnet levels of 2.0. */
-const GONE = { wood: 1100, happy: 1700, angry: 2400, sad: 3200, scared: 3600,  tug: 40, chip: 160, nut: 250, trey: 300, bub: 370, hoot: 700, penny: 800, dawn: 1000, zip: 100, lull: 300, kit: 700, nib: 1400, tank: 2200, puff: 3200, wisp: 4400, mix: 6000, storm: 600, tiny: 1500, beat: 2800, hole: 4500, space: 6500 }, MAGS = [0, 200, 700, 1700, 3500];
+const GONE = { wood: 1100, steam: 2800, happy: 1700, angry: 2400, sad: 3200, scared: 3600,  tug: 40, chip: 160, nut: 250, trey: 300, bub: 370, hoot: 700, penny: 800, dawn: 1000, zip: 100, lull: 300, kit: 700, nib: 1400, tank: 2200, puff: 3200, wisp: 4400, mix: 6000, storm: 600, tiny: 1500, beat: 2800, hole: 4500, space: 6500 }, MAGS = [0, 200, 700, 1700, 3500];
 /* POINTS: every score is multiplied by this. HUNTS: the kinds that come after you. */
 const POINTS = 20, HUNTS = { chase: 1, pounce: 1, pack: 1, king: 1 };
 /* The practice: what is asked, and how many times. */

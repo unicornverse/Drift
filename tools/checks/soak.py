@@ -14,7 +14,7 @@ async def one(b,k,i,sd):
   await g.goto(URL); await g.wait_for_timeout(300); r=await g.evaluate(JS,[k,i,sd]); await g.close(); return k,i,sd,r
 async def m():
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path=CHROME,args=['--no-sandbox']); KE='dot fire water ice stone slime gilt iron steam mercury diamond'.split(); J=[(k,i+q,7+31*q+i) for q in range(1) for i,k in enumerate(KE)]; n=c=0
+    b=await p.chromium.launch(executable_path=CHROME,args=['--no-sandbox']); KE='dot fire water ice stone slime gilt iron mercury diamond'.split(); J=[(k,i+q,7+31*q+i) for q in range(1) for i,k in enumerate(KE)]; n=c=0
     for z in range(0,len(J),6):
       for r in await asyncio.gather(*[one(b,*j) for j in J[z:z+6]]):
         n+=1;print(r[:3],r[3][:60],flush=True)

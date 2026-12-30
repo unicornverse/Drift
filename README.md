@@ -1,10 +1,10 @@
 # Drift
 
-A one-finger arcade game for Android. You are a dot made of fire, water, stone or gold. Race forward through levels while black shadows hunt you, trick them into crashing into each other, rest, and double tap to let your power loose. Twelve characters. Every few seconds you pick one of two boosts.
+A one-finger arcade game for Android. You are a dot made of fire, water, stone or gold. Race forward through levels while black shadows hunt you, trick them into crashing into each other, rest, and double tap to let your power loose. Ten characters. Every few seconds you pick one of two boosts.
 
 ![The game from first launch to settings](docs/journey.jpg)
 
-version 5.2.0, package `com.jigar.drift`, Android 8 and up. No libraries, no internet, no ads.
+version 5.3.1, package `com.jigar.drift`, Android 8 and up. No libraries, no internet, no ads.
 
 ## Run it
 - **On a phone:** open this folder in Android Studio and press Run. Android Studio makes `local.properties` for you.

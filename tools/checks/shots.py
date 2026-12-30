@@ -7,8 +7,8 @@ URL='file:///'+GAME.replace(os.sep,'/').lstrip('/')
 import asyncio,sys,os
 from playwright.async_api import async_playwright
 H,O=GAME,OUT
-SAVE="{school:true,taught:true,all:3,runs:9,coins:99999,gems:50,orbs:9999,pals:['fire','water','ice','stone','slime','gilt','iron','steam','mercury','diamond'],pal:'%s',up:%s,met:{slid:1},scores:{easy:[],medium:[{s:12345,d:0}],hard:[]}}"
-KE='dot fire water ice stone slime gilt iron steam mercury diamond'.split()
+SAVE="{school:true,taught:true,all:3,runs:9,coins:99999,gems:50,orbs:9999,pals:['fire','water','ice','stone','slime','gilt','iron','mercury','diamond'],pal:'%s',up:%s,met:{slid:1},scores:{easy:[],medium:[{s:12345,d:0}],hard:[]}}"
+KE='dot fire water ice stone slime gilt iron mercury diamond'.split()
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path=CHROME,args=['--no-sandbox']); err=set()

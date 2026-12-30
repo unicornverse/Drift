@@ -172,7 +172,6 @@ At the end of chapter 2 and every fourth after it (the king has 4, 8, 12). Shado
 | Slime | 900 | Tongues grab them and you swallow them | 1.9 to 3.6 | 135 to 215 |
 | Gold (key `gilt`) | 1400 | They turn to gold, then to coins | 2.4 to 4.4 | 110 to 185 |
 | Iron | 2000 | A magnet: you pull them in (12 at most) and shoot them at others | 2.4 to 4.4 | 130 to 215 |
-| Air (key `steam`) | 2800 | Lightning every 0.42 s, it jumps from one to the next | 1.9 to 3.9 | 165 to 245 a jump |
 | Mercury | 4200 | Your other half hunts them, a silver band holds you together | 2.8 to 5.3 | 175 to 285 |
 | Diamond | 5000 | A fan of rainbow light that turns to the nearest | 2.2 to 4.2 | 260 to 500 |
 

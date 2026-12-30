@@ -1,13 +1,13 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 5.2.0, 30 December 2026: the 11 new characters and their new powers). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 5.3.1, 31 December 2026: ten characters that move like the real material, no freezes). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
 ## The game in five lines
 1. You are a dot made of something. You always race forward. Drag anywhere: the dot moves one to one with your finger. Black kills you in one hit.
 2. A run is a row of chapters with names (never called levels on the screen), in a new order each time: three waves of black shadows that hunt you, then a real rest with coins. Each chapter has one danger of its own and one small goal; every fourth ends with the king. The score stands at the top, one line. Trick two into each other and they crash: coins, points, and your ring fills.
-3. A ring round you fills by itself. Full: double tap and your power breaks loose. Eleven characters (only elements), each with its own.
+3. A ring round you fills by itself. Full: double tap and your power breaks loose. Ten characters (only elements), each with its own.
 4. In the breath two boosts appear. Take one of twelve, for 4 to 9 seconds: Rush, Bubbles, Giant, Scare, Bolt, Decoy, Yo-yo, Bombs, Hole, Wind, Crowd, Beam. (The code still calls them orbs, and Giant and Yo-yo are still `big` and `swing` there, so old saves stay right.)
 5. Coins buy characters (one form each, three looks to buy and wear) and upgrade the tools: Power, Lasts, Ready count for every character, and every boost has five steps that make it last longer. Now and then a magnet or a shield. Gifts and hidden treasures are found on the way; six treasures or some gems open a place (Sea, Storm, Lava, Space), each with one danger of its own and more coins. Then "one more go".
 
@@ -62,9 +62,11 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 | `web/things.js` | How gifts, hearts and the 24 treasures look |
 | `web/universes.js` | The ground, boosts, coins, powers and the player in a run |
 | `web/pals.js` | The base of all characters: page colours, bits that break off, moments. The drawings in it are the old ones, `dot.js` and `spirits.js` lie on top |
-| `web/dot.js`, `web/spirits.js` | How the eleven characters look and move, in four forms each |
-| `web/magic.js` | How the eleven powers look |
+| `web/soft.js` | The physics of the characters: weight, stretch, waves, loose ends, by material |
+| `web/dot.js`, `web/spirits.js` | How the ten characters look and move, in four forms each |
+| `web/magic.js` | How the ten powers look |
 | `web/demo.js` | The live demos on the boost and character pages. They run the real rules with a scripted finger |
+| `web/ready.js` | Prepares the graphics chip before the start screen, so nothing freezes later |
 | `web/screens.js` | Every menu, pause, game over, scores, orbs, characters, settings, the words of the practice |
 | `web/main.js` | Joins them: game loop, finger, scores, events |
 | `web/build.py` | Joins all into `app/src/main/assets/index.html` |
@@ -83,23 +85,27 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
-## START HERE (30 December 2026, night): 5.2.0, he is testing it
+## START HERE (31 December 2026): 5.3.1, on his phone, waiting for his answer
 **You are probably on his home PC ("msi") with another Claude account and know nothing of the old chats. All of it is in this repo.** Do this:
-1. `git pull` (or `git clone https://github.com/unicornverse/Drift.git`). If the home PC has old changes of its own, do not throw them away: ask him. Check: `app/build.gradle.kts` says versionCode 35, 5.2.0.
+1. `git pull` (or `git clone https://github.com/unicornverse/Drift.git`). If the home PC has old changes of its own, do not throw them away: ask him. Check: `app/build.gradle.kts` says versionCode 37, 5.3.1.
 2. Read this file, then `docs/HISTORY.md` (what he said, word for word), then `docs/FEEDBACK.md`.
-3. Look at `docs/new-looks-5.2.png` and `docs/long-one-5.2.png`. Open `app/src/main/assets/index.html` in a browser to play.
-4. **He has 5.2.0 as a file and has not said yet how it feels.** Ask only: "How do the long one, the new forms, the sounds and the crashes feel?" Then fix what he names.
+3. Look at `docs/all-characters.png` and `docs/long-one-5.2.png`. Open `app/src/main/assets/index.html` in a browser to play.
+4. **5.3.1 is installed on his phone (Galaxy M30s, 60 Hz). Pushed? Look at `tools/push-log.txt`.** He said of 5.3.0 "good", only the lag on the character pages was wrong; it is measured and gone. Ask only: "Is it smooth now, and which character moves wrong?" Then fix what he names.
 
-**Building:** the home PC has the right key, so `tools/build-phone.bat` fits his phone. Raise versionCode (next: 36) and versionName each time. `tools/make-apk.py` makes the app without Android Studio, but needs `tools/Drift.apk` and `tools/debug.keystore`, which are not in git.
+**Building:** the home PC has the right key (31 December: `tools/debug.keystore` is not there, but its own key made both `Drift-3.1.apk` and the build of 29 December, so it should fit), so `tools/build-phone.bat` fits his phone. Raise versionCode (next: 38) and versionName each time. `tools/make-apk.py` makes the app without Android Studio, but needs `tools/Drift.apk` and `tools/debug.keystore`, which are not in git.
 **Checks before each build:** `node names.js`, `node practice.js`, `node bots.js` in `web/`; `python soak.py`, `python shots.py menu,pow1,over`, `node crash_distance.js` in `tools/checks/` (the first line of each file says what it does; Python needs `playwright` and `pillow`). Always look at the pictures yourself.
 **Saving:** he wants each finished version pushed. Commit and push, or he double-clicks `tools/push.bat` (change its message first).
 **How he works:** short simple words, never long technical talk. He sends short messages while you work: read them at once. He judges pictures hard; show one good picture, not many. When he sends a link, look at it. He is logged in to Pinterest: look only, never save, follow or post, and never copy a picture.
-**Open:** his answer on 5.2.0; Water Max is a glass drop with the sea inside, and an earlier try at that idea was refused on 30 December (see `next/README.md`), so ask him about it first; the other shadows in the soft style (picture first); a store page and then a link in the share text; earning money (end of `docs/GAME_DESIGN.md`); his music and sounds nobody listened to on a phone.
+**Open:** his answer on 5.3.0 and on the long one, the sounds and the crashes of 5.2; the other shadows in the soft style (picture first); a store page and then a link in the share text; earning money (end of `docs/GAME_DESIGN.md`); his music and sounds nobody listened to on a phone.
+
+**5.3.1, no lag:** freezes came from the graphics chip, the first time something is drawn. `web/ready.js` shows it everything once. New things to draw must be added there. Read "ready.js" in `docs/ARCHITECTURE.md`. His phone can be measured: when `tools/watcher.alive` is fresh and his phone is connected, `tools/install.flag` installs and `tools/adb.flag` (one adb line each) answers in `tools/adb-out.txt`. The watcher now also looks at this project itself, before it only looked inside its folders.
+**5.3.0, movement:** he asked for "best, proper, realistic animation". `web/soft.js` holds the physics, one line of numbers for each material (`MAT`). Too wobbly or too stiff: change `give`, `z` or `rip` there, nothing else. It must never shake when the finger rests (measured). Not checked on a phone: smoothness.
+**5.3.0, looks:** Air is removed (`steam` in `GONE`), 10 characters. All forms on one picture: `docs/all-characters.png`. **Design rule, learned the hard way: one calm, simple shape that stays the same and gets richer INSIDE from form to form. No strange outlines, no added parts, no round window in the body (a helmet). And every character has its OWN world inside:** the rainbow bubble is only Slime Max, Water has the sea, Mercury mirrors a sunset. Stone keeps its lava (he asked why it has fire, but found the stone without it worse). **New, he saw the pictures and did not complain:** block "5.6" in `web/spirits.js`: Water 2 to Max, Slime 2 and 3, Mercury 1 to Max; block "5.4": Gold Max; `web/dot.js`: Dot 3. **He said good:** Diamond 1 to Max, Slime 1 and Max, Ice 1, Water 1, Stone 1 to Max. **Next, not started, he has not said yes:** Ice 2 to Max (too close to Slime Max), Iron, Fire 1 and 2 (alike). He has not yet said anything on the long one, the sounds, the crashes.
 
 **5.2.0**, he said of 5.1: "it's good, but sometimes they crash themselves without any reason even if I am not there", the long one can be better, remove the leaf, and which forms he does not love.
 - **Crashes only near you.** `yours()` in game.js: two shadows (or a shadow and a wall) crash only within `YOURS` (185) of the finger, on your decoy, or after your own throw or gust. Further away they swerve. Before, 4 of 10 crashes were far away. The pair that crashes by itself is only in the practice and the very first run (`first_`).
 - **The Long One is just the small hunter, big, with a long tail** (`longOne` in foes.js, drawn with the same `body()`; `web/longone.js` is gone). He said it himself: "you can just increase the size of that small enemy". Refused: black fins, horns with teeth, a purple eel with goggle eyes, fur. New enemies: start from the shadows we have.
-- **Loved, never touch:** Dot 1 to 3, Water 1 and 2, Gold 1 and 2, Air 1. **New, waiting for his answer:** Dot Max (turned inside out: the colours are the body), Water 3 (white foam on its hem) and Max (a glass drop with the sea inside), Gold 3 (a cape) and Max (a hood, two eyes look out), Air 2 (rain), 3 (the sun comes out) and Max (the sun stands behind it, its edge is gold). They stand together near the end of `web/spirits.js`; Dot Max is in `web/dot.js`. Picture: `docs/new-looks-5.2.png`. The refused ones had angry eyes and dark bodies.
+- **Loved, never touch:** Dot 1 to 3, Water 1 and 2, Gold 1 and 2, Air 1. **New, waiting for his answer:** Dot Max (turned inside out: the colours are the body), Water 3 (white foam on its hem) and Max (a glass drop with the sea inside), Gold 3 (a cape) and Max (a hood, two eyes look out). Refused: Air 3 and Max with the sun. They stand together near the end of `web/spirits.js`; Dot Max is in `web/dot.js`. Picture: `docs/new-looks-5.2.png`. The refused ones had angry eyes and dark bodies.
 - **Leaf is gone** (key `wood`, 1100 coins and its steps are paid back). 11 characters.
 - **The new first screen** (`firstShow`) is on for everybody who has never played.
 - **Today** (`TODAY`, `today()`, `dayRun()` in main.js): one goal a day over all runs, done: a gift. Said once at the start of the first run of the day; progress on the end page. No streak, no guilt.
@@ -129,7 +135,7 @@ He said of the characters in `next/`: "it's good now, let's make this in the app
 
 **Then:** the shadows in the same soft style, but show him a picture first. Not decided: one upgrade bar with five steps instead of Power, Lasts and Ready (our idea). Forms 1 to 3 are earned with the steps, as before.
 
-**Decided by him:** only elements, 11 characters. Four clearly different forms that grow into each other. Good and minimal, alive, smooth, no objects with eyes. Look at Pinterest yourself before drawing (only look). Where the older "Look" rules in this file say something else about the characters, this wins.
+**Decided by him:** only elements, 10 characters (Air went on 30 December). Four clearly different forms that grow into each other. Good and minimal, alive, smooth, no objects with eyes. Look at Pinterest yourself before drawing (only look). Where the older "Look" rules in this file say something else about the characters, this wins.
 
 **A trap that bit us four times:** a new field on `Drift` with the name of a method or of another field (`shoot`, `boltT`). Search the name first, and play every character in every place for a minute before you send a build.
 

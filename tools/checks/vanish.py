@@ -10,7 +10,7 @@ from playwright.async_api import async_playwright
 async def m():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path=CHROME,args=['--no-sandbox']); tot=0
-    for k in 'dot fire water ice stone slime gilt iron steam mercury diamond'.split():
+    for k in 'dot fire water ice stone slime gilt iron mercury diamond'.split():
      for up in (0,5):
       g=await b.new_page(viewport={'width':412,'height':892}); g.on('pageerror',lambda e:print('ERR',e))
       await g.add_init_script("window.Native={all(){return true},buzz(){}};window.__shots=1;localStorage['drift.full']='{\"school\":true,\"taught\":true,\"runs\":9,\"all\":3,\"pal\":\"%s\",\"pals\":[\"fire\",\"water\",\"ice\",\"stone\",\"slime\",\"wood\",\"gilt\",\"iron\",\"steam\",\"mercury\",\"diamond\"],\"up\":{\"%s\":[%d,%d,%d]}}'"%(k,k,up,up,up)); await g.goto(URL); await g.wait_for_timeout(200)

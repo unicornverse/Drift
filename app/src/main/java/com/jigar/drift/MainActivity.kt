@@ -31,6 +31,13 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun all(): Boolean = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
+        /** Was this version of the game already made ready on this phone (web/ready.js)? The note lies in the code cache, beside the programs of the graphics chip: Android throws both away together. */
+        @JavascriptInterface
+        fun known(id: String): Boolean = runCatching { java.io.File(codeCacheDir, "ready").readText() == id }.getOrDefault(false)
+
+        @JavascriptInterface
+        fun learned(id: String) { runCatching { java.io.File(codeCacheDir, "ready").writeText(id) } }
+
         /** Opens Android's own share sheet with the picture of the run. Nothing is sent until the player picks an app. */
         @JavascriptInterface
         fun share(png: String, text: String) {

@@ -7,8 +7,9 @@
   { const b = S.placeBest && typeof S.placeBest === 'object' ? S.placeBest : {}; S.placeBest = {}; for (const k of PLKEYS) S.placeBest[k] = Number.isFinite(b[k]) && b[k] > 0 ? Math.floor(b[k]) : k === 'field' ? Math.floor(Math.max(0, ...['easy', 'medium', 'hard'].map(bestOf))) : 0; } /* the best score in each place, in any mode */
   for (const k in S.finds) if (!FINDS.some(f => f.id === k)) delete S.finds[k];
   /* The test app has everything open, once, so that all of it can be tried. The save from before is kept under 'before'. */
-  if (testApp && !(S.all >= 3)) {
-    store.set('before', S); S.all = 3; S.pals = [...PKEYS]; for (const k of PKEYS) S.up[k] = [5, 5, 5]; S.orbs = Math.max(S.orbs, ...KEYS.map(k => ORBS[k].need)); S.fresh = null; for (const k of PLKEYS) S.open[k] = 1; for (const f of FINDS) { S.finds[f.id] = 1; S.sets[f.set] = 1; }
+  if (testApp) S.pals = [...PKEYS]; /* on his phone nobody is ever locked */
+  if (testApp && !(S.all >= 4)) {
+    if (!(S.all >= 3)) store.set('before', S); S.all = 4; S.pals = [...PKEYS]; for (const k of PKEYS) S.up[k] = [5, 5, 5]; S.orbs = Math.max(S.orbs, ...KEYS.map(k => ORBS[k].need)); S.fresh = null; for (const k of PLKEYS) S.open[k] = 1; for (const f of FINDS) { S.finds[f.id] = 1; S.sets[f.set] = 1; }
     S.coins = Math.max(S.coins, 99999); S.gems = Math.max(S.gems, 50); S.hearts = Math.max(S.hearts, 20); S.gifts = Math.max(S.gifts, 10); S.armour = Math.max(S.armour, 10); keep();
   }
 }
@@ -148,7 +149,7 @@ const Game = {
     X.save(); if (cam) { X.translate(cam.x, cam.y); X.scale(cam.s, cam.s); X.translate(-cam.px, -cam.py); } // the camera jumps close to what hit you
     const blow = over && this.hold > 0; if (g && (!over || blow)) { const q = calm ? 0 : this.shake * this.shake * 12, z = calm ? 1 : 1 + 0.035 * this.punch * this.punch; X.translate(Math.sin(V.t * 97) * q, Math.cos(V.t * 83) * q); X.translate(V.W / 2, V.H / 2); X.scale(z, z); X.translate(-V.W / 2, -V.H / 2); if (blow) { const k = 1.12 - 0.12 * this.hold / 0.24; X.translate(this.hit.px, this.hit.py); X.scale(k, k); X.translate(-this.hit.px, -this.hit.py); } }
     // the universe you are in, and the ones that are spreading over it
-    /* A page paints its own ground over everything, so nothing is painted under it, apart from the moment in which it opens. */ const page = PAGES.has(UI.screen); this.pageT = page ? (this.pageT || 0) + dt : 0; if (page && this.pageT > 0.45) { X.restore(); Uni.idle(V.t, S.pal, this.placeOpen(S.place) ? S.place : 'field', COLS[(this.base + (UI.dot && UI.screen === 'home' ? 0 : 1)) % COLS.length] /* the colour the next run begins with, see start() */, formOf(S.up[S.pal]), UI.screen === 'home' && UI.warm); UI.draw(dt); return; }
+    /* A page paints its own ground over everything, so nothing is painted under it, apart from the moment in which it opens. */ const page = PAGES.has(UI.screen); this.pageT = page ? (this.pageT || 0) + dt : 0; if (page && this.pageT > 0.45) { X.restore(); Uni.idle(V.t, S.pal, this.placeOpen(S.place) ? S.place : 'field', COLS[(this.base + (UI.dot && UI.screen === 'home' ? 0 : 1)) % COLS.length] /* the colour the next run begins with, see start() */, formOf(S.up[S.pal]), UI.screen === 'home' && UI.warm, UI.screen !== 'home'); UI.draw(dt); return; }
     if (q0(this)) { X.fillStyle = this.shown || this.col(); X.fillRect(-20, -20, V.W + 40, V.H + 40); } Uni.back(this.uni, this.shown || this.col(), V.t, g);
     if (blow && this.hold > 0.17) { X.fillStyle = WHITE; X.fillRect(-40, -40, V.W + 80, V.H + 80); X.fillStyle = this.uni && Uni.look(this.uni).bg || this.col(); disc(this.hit.px, this.hit.py, 74); } // one white frame, black danger on it
     for (const w of this.wash) { if (this.running || !g || over) w.t += dt; const r = far(w.x, w.y) * ease(w.t / w.d); if (r <= 0) continue; X.save(); X.beginPath(); X.arc(w.x, w.y, r, 0, TAU); X.clip(); Uni.back(w.to, w.col, V.t, g); X.restore(); } while (this.wash.length && this.wash[0].t >= this.wash[0].d) this.settle(this.wash.shift());
@@ -195,6 +196,7 @@ function resize(soft) { V.W = innerWidth; V.H = innerHeight; V.P = Math.min(devi
 /* tick: the seconds from one picture of the screen to the next (1/60, 1/90, 1/120), measured. A step is always a whole number of ticks, so motion is even at every rate, and what is lost by that is given back little by little. */
 let last = 0, tick = 1 / 60, owed = 0, seenN = 0, sumT = 0, manyN = 0, quick = 1, madeN = 0, goodT = 0, ups = 0, scrL = ''; const gapsL = new Float32Array(24);
 function frame(now) { requestAnimationFrame(frame); // asked for first: one bad frame must never stop the game
+  if (Ready.on) { Ready.step(); last = 0; return; }
   const gap = last ? (now - last) / 1000 : tick; last = now; pace_(gap); const raw = Math.min(gap, 0.034), n = Math.max(1, Math.round(raw / tick)); let d = n * tick; owed = clamp(owed + raw - d, -tick, tick); const q = owed * 0.1; owed -= q; d = Math.min(d + q, 0.036); Game.step(d); Game.draw(d);
 }
 /** Learns how fast the screen is, and paints fewer pixels when this phone is too slow for it. It judges 24 frames or a quarter of a second, and acts when two of these in a row were bad: within half a second. */
@@ -206,4 +208,4 @@ function pace_(gap) {
   const mid = A[n >> 1], bad = late > n * 0.3 || mid > 0.0205 || mid > quick * 1.45 && V.Q > 0.9; if (!bad) { manyN = 0; goodT += sumW; return; } goodT = 0; if (++manyN < 2 || V.Q < 0.72 || V.t < 1) return; manyN = 0; V.Q *= 0.84; resize(true); // only the screen gets fewer pixels, every kept picture stays as it is
 }
 resize(); addEventListener('resize', resize); Game.shown = Game.col(); window.__d = { Game, UI, S, V, Snd, Uni, keep, Drift, ORBS, KEYS, Foe, PLACES, PLKEYS, FORMS };
-if (!window.__shots) (document.fonts ? document.fonts.load('700 40px Unb').catch(() => 0) : Promise.resolve()).then(() => { UI.go('home'); requestAnimationFrame(frame); }); else UI.go('home');
+if (!window.__shots) (document.fonts ? document.fonts.load('700 40px Unb').catch(() => 0) : Promise.resolve()).then(() => { UI.go('home'); Ready.begin(); requestAnimationFrame(frame); }); else UI.go('home');

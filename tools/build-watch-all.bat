@@ -1,7 +1,7 @@
 @echo off
 rem One watcher for every project in this folder. Leave it open while Claude works.
 rem Drop install.flag / rebuild.flag / release.flag in <Project>\tools\ and that project is built there.
-rem Output goes to <Project>\tools\build-log.txt, exactly like each project's own watcher.
+rem Also this project. Output goes to <Project>\tools\build-log.txt.             
 title All projects - build watcher
 cd /d "%~dp0.."
 set "ROOT=%CD%"
@@ -12,7 +12,7 @@ echo Watching every project under %ROOT% (close this window to stop)
 
 :loop
 echo %date% %time% > "%ROOT%\tools\watcher.alive"
-for /d %%P in ("%ROOT%\*") do (
+for /d %%P in ("%ROOT%\*" "%ROOT%") do (
   if exist "%%P\tools\install.flag" call :run "%%P" install.flag installDebug
   if exist "%%P\tools\release.flag" call :run "%%P" release.flag assembleRelease
   if exist "%%P\tools\rebuild.flag" call :run "%%P" rebuild.flag assembleDebug

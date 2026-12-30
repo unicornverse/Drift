@@ -6,7 +6,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,'out'); o
 URL='file:///'+GAME.replace(os.sep,'/').lstrip('/')
 import asyncio,sys,base64
 from playwright.async_api import async_playwright
-JS="""([K,W])=>{const BG={water:'#ff8f6b',dot:'#f4442a',gilt:'#1f6b5a',steam:'#5b6fe0'};const c=document.createElement('canvas');c.width=1720;c.height=430*K.length;for(let q=0;q<W;q++)__cv(c,(X,Pal,V)=>{const P=V.P;V.P=2;V.t+=1/60;K.forEach((k,i)=>{const y=i*430;X.globalAlpha=1;X.fillStyle=BG[k]||'#3a4fb0';X.fillRect(0,y,1720,430);for(let f=0;f<4;f++){const cx=200+f*425;Pal.draw(k,cx,y+205,100/Pal.BALL,{t:V.t,form:f});Pal.draw(k,cx+150+Math.sin(V.t*3)*30,y+385,19.5/Pal.BALL,{t:V.t,form:f,run:1})}});V.P=P});return c.toDataURL()}"""
+JS="""([K,W])=>{const BG={water:'#ff8f6b',dot:'#f4442a',gilt:'#1f6b5a',steam:'#5b6fe0',ice:'#4a3fb0',slime:'#6a3fd0',diamond:'#33307f',mercury:'#8a3f78',stone:'#e0a53c',iron:'#d8574a'};const c=document.createElement('canvas');c.width=1720;c.height=430*K.length;for(let q=0;q<W;q++)__cv(c,(X,Pal,V)=>{const P=V.P;V.P=2;V.t+=1/60;K.forEach((k,i)=>{const y=i*430;X.globalAlpha=1;X.fillStyle=BG[k]||'#3a4fb0';X.fillRect(0,y,1720,430);for(let f=0;f<4;f++){const cx=200+f*425;Pal.draw(k,cx,y+205,100/Pal.BALL,{t:V.t,form:f});Pal.draw(k,cx+150+Math.sin(V.t*3)*30,y+385,19.5/Pal.BALL,{t:V.t,form:f,run:1})}});V.P=P});return c.toDataURL()}"""
 async def m():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path=CHROME,args=['--no-sandbox']); g=await b.new_page(); g.on('pageerror',lambda e:print('ERR',(e.stack or str(e))[:500]))

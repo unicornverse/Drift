@@ -1,12 +1,12 @@
-# python tools/make-apk.py : the app file without Android Studio. Change the version code (35) and name ('5.2.0', at most 6 letters) below first. Needs: pip install cryptography
+# python tools/make-apk.py : the app file without Android Studio. Change the version code (37) and name ('5.3.1', at most 6 letters) below first. Needs: pip install cryptography
 # Same app shell, new game page and version, signed (APK signature scheme v2) with the project's debug key.
 import zipfile,struct,os,hashlib,io
 from cryptography.hazmat.primitives.serialization import pkcs12,Encoding,PublicFormat
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives import hashes
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'')+'../'; src=zipfile.ZipFile(R+'tools/Drift.apk')
-m=bytearray(src.read('AndroidManifest.xml')); assert struct.unpack_from('<I',m,1912+16)[0]==30; struct.pack_into('<I',m,1912+16,35)
-so,=struct.unpack_from('<I',m,28); o,=struct.unpack_from('<I',m,36+4*24); p=8+so+o; assert m[p+2:p+14].decode('utf-16le')=='4.11.1'; m[p:p+16]=struct.pack('<H',5)+'5.2.0'.encode('utf-16le')+b'\0'*4
+m=bytearray(src.read('AndroidManifest.xml')); assert struct.unpack_from('<I',m,1912+16)[0]==30; struct.pack_into('<I',m,1912+16,37)
+so,=struct.unpack_from('<I',m,28); o,=struct.unpack_from('<I',m,36+4*24); p=8+so+o; assert m[p+2:p+14].decode('utf-16le')=='4.11.1'; m[p:p+16]=struct.pack('<H',5)+'5.3.1'.encode('utf-16le')+b'\0'*4
 buf=io.BytesIO(); out=zipfile.ZipFile(buf,'w')
 for i in src.infolist():
     if i.filename.startswith('META-INF/') and i.filename.endswith(('.SF','.RSA','.MF')): continue

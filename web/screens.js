@@ -152,10 +152,12 @@ const UI = (() => {
   /** A small being, painted once in a few looks and then only stamped: it breathes, and its eyes jump to somewhere else now and then. Under a finger (v) it is drawn alive. o.eye: -1, 0 or 1, where it looks. o.shade: one flat colour. o.sleep: its eyes are shut. */
   let painted = 0; // new small pictures in this frame: a page full of them must not stop the movement, so they come a few at a time
   function mini(k, x, y, r, o = {}) {
-    const v = o.v || 0, form = o.form === undefined ? formFor(k) : o.form, t = calm ? 0 : V.t + (o.n || 0) * 1.7; if (Math.abs(v) > 0.004) { squash(x, y + r, v, () => body(k, x, y, r, { form, ...eyesOn(x, y, r, v, 0, 0.2), ...(o.shade ? { shade: o.shade } : {}) })); return; }
-    let e = o.shade || o.sleep ? 1 : o.eye !== undefined ? 1 + o.eye : [1, 1, 2, 1, 0, 1, 1, 2, 0][Math.floor(t * 0.7) % 9], b = o.shade ? 0 : 0.014 * Math.sin(t * 2.4), R = Math.round(o.size || r); if (R < 1) return; // room for a grown one: wider and much taller than its circle
-    const name = e => 'mini' + k + form + e + R + (o.shade || '') + (o.sleep ? 'z' : ''), has = e => SPR.has(name(e) + '@' + V.P.toFixed(2)); if (!has(e)) { if (painted >= (form > 1 ? 1 : 2)) { const have = [1, 0, 2].find(has); if (have !== undefined) e = have; else if (o.wait) return false; } /* the look it has goes on until the new one is painted: it never vanishes */ if (!has(e)) painted++; }
-    const s = sprite(name(e), R * 3.6, R * 4, () => { body(k, 0, R * 0.6, R, { form, lx: (e - 1) * 0.7, ly: 0.2, t: 1.3, ...(o.sleep ? { mood: 'blink' } : {}), ...(o.shade ? { shade: o.shade, flat: 1 } : {}) }); }), z = r / R; X.save(); X.translate(x, y + r); X.scale((1 - b) * z, (1 + b) * z); stamp(s, 0, -R * 1.6); X.restore(); return true;
+    const v = o.v || 0, form = o.form === undefined ? formFor(k) : o.form, t = calm ? 0 : V.t + (o.n || 0) * 1.7, R = Math.round(o.size || r); if (R < 1) return; // room for a grown one: wider and much taller than its circle
+    /* the body is painted once, only the eyes are alive: so there is one picture of each, and nothing has to be painted while you choose */
+    const key = 'mini' + k + form + R + (o.shade || ''); if (!SPR.has(key + '@' + V.P.toFixed(2))) { if (painted >= (form > 1 ? 1 : 2) && o.wait) return false; painted++; }
+    const s = sprite(key, R * 3.6, R * 4, () => { body(k, 0, R * 0.6, R, { form, lx: 0, ly: 0.2, t: 1.3, part: 'body', ...(o.shade ? { shade: o.shade, flat: 1 } : {}) }); }), z = r / R, b = o.shade ? 0 : 0.014 * Math.sin(t * 2.4);
+    let lx = 0, ly = 0.2; if (o.eye !== undefined) lx = o.eye * 0.7; else { const L = [0, 0, 1, 0, -1, 0, 0, 1, 0], q = t * 0.7, n = Math.floor(q); lx = lerp(L[(n + 8) % 9], L[n % 9], clamp((q - n) * 9, 0, 1)) * 0.7; } if (v > 0.004) { const E = eyesOn(x, y, r, v, lx, ly); lx = E.lx; ly = E.ly; }
+    X.save(); X.translate(x, y + r); X.scale((1 - b) * z * (1 + 0.13 * v), (1 + b) * z * (1 - 0.15 * v)); stamp(s, 0, -R * 1.6); if (!o.shade) body(k, 0, -R, R, { form, lx, ly, t: 1.3, part: 'eyes', ...(o.sleep ? { mood: 'blink' } : {}) }); X.restore(); return true;
   }
   /** The finest thing you can have now: a new character first, then a step for the one you play. */
   const best = () => { const L = Game.shop().filter(q => q.of <= S.coins); return L.filter(q => q.t === 'pal').pop() || L[0] || null; };
@@ -216,7 +218,7 @@ const UI = (() => {
   function get(k, x, y) { const w = walletAt(); if (!Game.buy({ t: 'pal', k, of: who(k).cost })) { nope(); return false; } one = k; fly(12, w.x, w.y, x, y, { r: 9, gap: 0.02 }); gotT = 0; gotI = -1; gotF = 1; still(); Snd.fx('buy'); buzz('buy'); return true; }
   function pals(dt) {
     const L = castL(), U = u(), k = onStage(), mine = owns(k), P = who(k), bg = pbg(k), c = say3(bg), e = at(0.6), t = calm ? 0 : V.t, cx = L.hx, i0 = PKEYS.indexOf(k), light = near(bg, GOLD), grow = gotF && gotT < GR.end && !calm ? gotT : 9, call = calls();
-    if (inn) { since(dt); rolling(dt, L); landT += dt; homeT += dt; poke.t += dt; for (const f of air) { f.t += dt; if (f.t >= f.pre + HOP) { f.done = 1; if (f.up) { landT = 0; Snd.fx('land', { pal: f.k }); buzz('land'); } else { homeT = 0; homeK = f.k; } } } if (air.some(f => f.done)) air = air.filter(f => !f.done); if (press && press.id[0] === 'c' && PALS[press.id.slice(1)]) body(press.id.slice(1), -900, -900, L.R, { later: 1 }); } // under your finger its large picture is already being painted
+    if (inn) { since(dt); rolling(dt, L); landT += dt; homeT += dt; poke.t += dt; for (const f of air) { f.t += dt; if (f.t >= f.pre + HOP) { f.done = 1; if (f.up) { landT = 0; Snd.fx('land', { pal: f.k }); buzz('land'); } else { homeT = 0; homeK = f.k; } } } if (air.some(f => f.done)) air = air.filter(f => !f.done); }
     // everyone in their place. Yours: awake, with a name. To get: asleep, with a price; awake and hopping when you can pay it. The one on the stage left its hollow
     X.save(); X.beginPath(); X.rect(L.P.wide ? L.B.l - L.m : -V.W, L.grid, V.W * 3, L.h); X.clip();
     PKEYS.forEach((p, i) => {
@@ -244,7 +246,7 @@ const UI = (() => {
     hit('big', cx, (L.top + L.bot) / 2, L.side ? L.B.w * 0.46 : L.A.w * 0.62, L.bot - L.top, poked);
   }
   /** The large picture. While it is still being painted (a few frames) the small one from its place stands in for it. */
-  const large = (k, x, y, r, R, o) => { if (body(k, x, y, r, { ...o, max: R, later: 1 }) === false) mini(k, x, y, r, { eye: 0, size: Math.round(cellR(castL(), k)) }); };
+  const large = (k, x, y, r, R, o) => { if (body(k, x, y, r, { ...o, max: R }) === false) mini(k, x, y, r, { eye: 0, size: Math.round(cellR(castL(), k)) }); };
   /** One that is in the air: long and thin when it is fast, and it leans to where it goes. */
   function jumper(f, L, bg) {
     const h = hop(f, L), crouch = f.t < f.pre ? Math.sin(f.t / f.pre * Math.PI / 2) * 0.9 : 0, thin = f.t < f.pre ? crouch : -0.95 * Math.abs(h.k) * clamp(h.p * 8, 0, 1), foot = f.up ? L.foot : place(L, PKEYS.indexOf(f.k)).foot, a = X.globalAlpha;
@@ -265,12 +267,12 @@ const UI = (() => {
     if (turnT < GLIDE && turnC && !calm) { const d = reach(turnO.x, turnO.y) * ease(turnT / GLIDE); for (const c of [turnC, bg]) { X.save(); X.beginPath(); if (c !== bg) X.rect(-V.W, 0, V.W * 3, V.H); X.moveTo(turnO.x + d, turnO.y); X.arc(turnO.x, turnO.y, d, 0, TAU); X.clip('evenodd'); strip(c); X.restore(); } } else strip(bg); X.globalAlpha = a0;
   }
   /** While you rest at home the page of the characters is painted, one picture at a time. False when all is there. */
-  api.warm = i => { const L = castL(), n = PKEYS.length, k = PKEYS[i % n], f = Math.floor(i / n), own = owns(k), r = cellR(L, k), sleep = !own && who(k).cost > S.coins; if (i > n * 2 + 8) { const more = [() => boost(chosen(), -900, -900, 120), () => Foe.warm('sea'), () => Foe.warm('space'), ...PLKEYS.map(q => () => world(q, -9000, -9000, 60, { t: 0, R: bookL().r * BIG[q] })), ...KEYS.filter(have).map(q => () => boost(q, -900, -900, boostL().sr))], j = i - n * 2 - 9; if (j >= more.length) return false; more[j](); return true; } painted = 0; if (f === 0) mini(k, -900, -900, r, { eye: 0, size: r, sleep }); else if (f === 1) { if (own) mini(k, -900, -900, r, { eye: 1, size: r }); } else { const j = PKEYS.indexOf(onStage()), q = PKEYS[j + [0, 1, -1][Math.floor((i - n * 2) / 3)]]; if (q) body(q, -900, -900, L.R, { later: 1 }); } return true; };
+  api.warm = i => { painted = 0; const L = castL(), n = PKEYS.length; if (i < n) { const k = PKEYS[i]; mini(k, -900, -900, cellR(L, k), { eye: 0 }); return true; } i -= n; if (i < n * 4) { const k = PKEYS[(Math.max(0, PKEYS.indexOf(onStage())) + (i >> 2)) % n]; mini(k, -900, -900, palL().ph * FORMR[i & 3], { form: i & 3, eye: 0 }); return true; } const more = [() => boost(chosen(), -900, -900, 120), () => Foe.warm('sea'), () => Foe.warm('space'), ...PLKEYS.map(q => () => world(q, -9000, -9000, 60, { t: 0, R: bookL().r * BIG[q] })), ...KEYS.filter(have).map(q => () => boost(q, -900, -900, boostL().sr))], j = i - n * 4; if (j >= more.length) return false; more[j](); return true; };
   const SMALL = 0.58; // how large a neighbour is
   /** The two neighbours of the one on the stage. They stand on the same ground, smaller, half outside the page. */
   function sides(cx, cy, R, bg, a, sh = 1) { if (a <= 0.01) return; const i = PKEYS.indexOf(one), S_ = stepW(); for (const d of [-1, 1]) { const k = PKEYS[i + d], q = d + pg.off; if (!k || Math.abs(q) > 1.5) continue; const r = R * lerp(1, SMALL, Math.min(1, Math.abs(q))), x = cx + q * S_, y = cy + R - r; X.save(); X.globalAlpha *= a * sh * lerp(1, 0.9, Math.min(1, Math.abs(q))); ground_(x, cy + R * 1.17, r, bg); ball(k, x, y, r, R); X.restore(); } }
   /** A ball on its way: one large picture, only scaled, so that nothing has to be painted in between. */
-  const ball = (k, x, y, r, R) => { R = Math.round(R); X.save(); X.translate(x, y); X.scale(r / R, r / R); body(k, 0, 0, R, { ly: 0.2, later: 1 }); X.restore(); };
+  const ball = (k, x, y, r, R) => { R = Math.round(R); X.save(); X.translate(x, y); X.scale(r / R, r / R); body(k, 0, 0, R, { ly: 0.2 }); X.restore(); };
   /** Where the ball is that came with you from the page before. */
   function carried(x, y, r) { const q = clamp(tt / GLIDE, 0, 1), k = q * q * (3 - 2 * q); if (q >= 1) { const c = carry; carry = null; void c; return { x, y, r }; } return { x: lerp(carry.x, x, k) - slideX, y: lerp(carry.y, y, k), r: lerp(carry.r, r, k) }; }
   /** The soft shade a thing throws on the ground. */
@@ -317,14 +319,14 @@ const UI = (() => {
     const U = u(), e = at(1.3), x0 = L.B.l + 26 * U, x1 = L.B.r - L.ph * 0.48, y = L.line + e.y, lw = 6 * U, gold = near(bg, GOLD) ? WHITE : GOLD, X_ = i => lerp(x0, x1, i / 3), grow = gotF && gotI >= 0 && gotT < GR.end && !calm, to = grow && gotT < 0.2 ? n - 1 : n;
     lineN.k === k ? lineN.v = lerp(lineN.v, to, calm ? 1 : 1 - Math.exp(-dt * 14)) : Object.assign(lineN, { k, v: n }); X.save(); X.globalAlpha *= e.a; fillPill((x0 + x1) / 2, y, x1 - x0 + lw, lw, tone(bg, 0.3)); const f = lineN.v / 15; if (f > 0.004) { const w = (x1 - x0) * f + lw; fillPill(x0 - lw / 2 + w / 2, y, w, lw, gold); }
     for (let i = 0; i < 4; i++) {
-      const has = i <= now && !(grow && i === now && gotT < GR.H), r = L.ph * [0.2, 0.235, 0.275, 0.32][i], x = X_(i), pop = grow && i === now && gotT > GR.H ? 1 + 0.4 * Math.exp(-(gotT - GR.H) * 6) * Math.cos((gotT - GR.H) * 16) : 1, v = clamp(pr['f' + i] ? pr['f' + i].v : 0, -0.3, 1), cy = y - 8 * U - r * 1.14;
+      const has = i <= now && !(grow && i === now && gotT < GR.H), r = L.ph * FORMR[i], x = X_(i), pop = grow && i === now && gotT > GR.H ? 1 + 0.4 * Math.exp(-(gotT - GR.H) * 6) * Math.cos((gotT - GR.H) * 16) : 1, v = clamp(pr['f' + i] ? pr['f' + i].v : 0, -0.3, 1), cy = y - 8 * U - r * 1.14;
       if (i === now && !grow || grow && i === now && has) { X.fillStyle = gold; disc(x, y, 7.5 * U); X.fillStyle = bg; disc(x, y, 3.2 * U); } else { X.fillStyle = has ? gold : mix(bg, tone(bg, 0.3), 1); disc(x, y, 5 * U); }
       X.save(); X.translate(x, y); X.scale(pop, pop); X.translate(-x, -y); const seen_ = peekT > 0 && peek === i; if (seen_) { X.fillStyle = once('lit' + bg, () => mix(bg, WHITE, 0.3)); disc(x, cy, Math.min(r * 1.75, (x1 - x0) / 6)); } if (!has && !seen_) X.globalAlpha *= 0.62; mini(k, x, cy, r, { form: i, n: i, v, wait: 1 }); X.restore();
       hit('f' + i, x, y - L.ph * 0.4, (x1 - x0) / 3, L.ph + 14 * U, () => { tap(); still(); peek = i; peekT = 3; if (testApp && S.pals.includes(k)) { S.up[k] = [[0, 0, 0], [2, 2, 1], [4, 3, 3], [5, 5, 5]][i].slice(); keep(); } }); /* in the test app a touch on a form makes you that form */
     }
     X.restore();
   }
-  const lineN = { k: '', v: 0 };
+  const lineN = { k: '', v: 0 }, FORMR = [0.2, 0.235, 0.275, 0.32]; // how large the four forms on the path are
   /** One of the three bars: its name, five steps, and what the next one costs. The whole row can be pressed. */
   function bar(k, b, i, L, bg, mine, dt) {
     const U = u(), e = at(1.5 + i * 0.4), v = pr['up' + i] ? pr['up' + i].v : 0, y = L.bars + L.row * (i + 0.5), n = upOf(k)[i], of = UPCOST[n], can = mine && of && of <= S.coins, bw = 88 * U, bh = Math.min(42 * U, L.row - 5), gold = near(bg, GOLD) ? WHITE : GOLD, c = say3(bg), nw = 78 * U, w = L.B.w - nw - (mine ? bw + 14 * U : 0), g = 4 * U, sw = (w - g * 4) / 5, sh = Math.min(22 * U, L.row * 0.42), sy = y + e.y, hitT = gotI === i && !calm ? gotT - 0.17 : 9;
@@ -348,6 +350,10 @@ const UI = (() => {
     if (ready) { Uni.under(g, key, V.t, dt); for (const o of g.orbs) Uni.orb(o, V.t); Uni.mate(g, V.t, dt); } Uni.danger(g, key, V.t, L, null); if (ready || orb) { Uni.you(g, key, V.t, L, { pop: 0, born: 1, dt }); Uni.over(g, key, V.t, dt); } X.restore(); X.globalAlpha = 1;
     if (hand && end > 0) { const q = D.D.tap ? D.t - D.D.tap : 9, x = win.x + (g.p.x - V.W / 2) * Z + 10, fy = cy + (g.p.y - cy) * Z + 42 * clamp(s, 0.78, 1) + (g.on.big > 0 ? 22 : 0), hs = clamp(s, 0.78, 1), low = Math.max(0, fy + 86 * hs - y1 - 6 * u()), hx = x + low * 0.5; X.save(); X.globalAlpha = 0.95 * end; if (q > -0.8 && q < 0.5) taps(hx, fy + 6 * u() - low, 0.95 * hs, q + 0.8, 0.42, 0.72, WHITE); else finger(hx, fy - low, 0.85 * hs, WHITE, INK, 0); X.restore(); } return D;
   }
+  /** For ready.js: k jumps onto the stage of the page with all characters. null: everything as at the start. */
+  api.stage = k => { if (k === null) { sel = null; air = []; one = me(); carry = null; turnT = homeT = landT = 9; homeK = null; return; } if (cur !== 'pals') api.go('pals'); if (onStage() !== k) show(k); };
+  /** For ready.js: one moment of a scene, only played (draw 0), drawn (1) or half faded out (0.5). */
+  api.show = (kind, k, dt, draw) => { const y0 = V.H * 0.12, y1 = V.H * 0.72; if (!draw) { Demo.play(kind, k, { y0, y1 }, dt); return; } scene(kind, k, y0, y1, kind === 'orb' ? k : null, pbg(kind === 'pal' ? k : 'dot'), dt, 1, 1, 1, { x: V.W / 2, y: (y0 + y1) / 2, w: V.W * 0.94, h: y1 - y0, r: CUR() }, draw); };
   /** Two taps: the hand goes down at a and at b, and a ring runs out from the finger each time. */
   function taps(x, y, s, t, a, b, c) {
     let down = 0; for (const p of [a, b]) { const q = t - p; if (q > -0.09 && q < 0.13) down = Math.max(down, q < 0 ? 1 + q / 0.09 : 1 - clamp((q - 0.05) / 0.08, 0, 1)); if (q > 0 && q < 0.5) { const g = X.globalAlpha; X.globalAlpha = g * (1 - q / 0.5); X.strokeStyle = c; ring(x, y, (10 + 40 * ease(q / 0.5)) * s, 6 * s * (1 - q)); X.globalAlpha = g; } }

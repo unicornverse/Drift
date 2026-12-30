@@ -149,8 +149,8 @@ const Uni = (() => {
   function warm(g) { const [b] = g.up || [0], id = g.pal + b + '|' + V.W + '|' + V.P + g.place; if (id !== ready) { ready = id; todo = [() => halo(WHITE), bubble, bow, () => nick(), () => nick('#ffe44a'), lampS, beamS, comet, glint, bombS, ballS, lightS, dentS, ...[0, 1, 2, 3, 4, 5].map(i => () => ringS(i)), sudS, gustS, puffS, () => Thing.warm('gift', 22), ...[...BOOSTS, 'magnet', 'shield'].flatMap(k => [30, 12].map(r => () => thing(k, r))), ...Array.from({ length: TURNS }, (_, i) => () => coinS(i, 14)), ...({ stone: [() => rock(0), () => rock(1), puffS], gilt: [gildS], ice: [() => rime(135 + 18 * b)], slime: [gooS], steam: [cloudS] }[g.pal] || []), ...Magic.warm(g.pal, formOf(g.up)), ...[...'0123456789,'].flatMap(n => [() => digit(n, WHITE), () => digit(n, LEMON)]), gateS, () => streak('255,190,50'), glowS, () => timesS(LEMON), proudS, ...({ field: [tuftS], storm: [dropS], lava: [welt, () => halo('#ffc85a')], space: [() => limbS('')] }[g.place] || []), ...(LAND[g.place] ? [moonlight, ...SHEETS[g.place].map(q => () => tile(q[0])), () => Foe.warm(g.place)] : [])]; } if (todo.length && (g.way === undefined || ++warmN % 3 === 0)) todo.pop()(); } /* in a run only every third frame, so that a start is smooth */
 
   /** On a page nothing of the road is painted, but it runs on, and what the next run needs is painted meanwhile, one small picture every third frame. You need nothing: you are drawn live. */
-  let restN = 0, meK = '', meN = 0; function idle(t, pal, place, c, form, more) {
-    run(null, t); if (++restN % 3) return; const id = pal + form + c + V.P; if (id !== meK) { meK = id; meN = 0; }
+  let restN = 0, meK = '', meN = 0; function idle(t, pal, place, c, form, more, quiet) {
+    run(null, t); if (quiet || ++restN % 3) return; /* on the other pages nothing is painted ahead: there you choose and swipe, and one new picture is one late frame */ const id = pal + form + c + V.P; if (id !== meK) { meK = id; meN = 0; }
     if (todo.length || !ready.startsWith(pal + (S.up[pal] || [0])[0] + '|')) { warm({ pal, up: S.up[pal], place }); return; } if (more) more(meN++);
   }
 
