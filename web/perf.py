@@ -1,4 +1,5 @@
 # How long every page, boost and place takes: median, p95 and worst frame, in ms of a phone four times slower than this computer. js: without the painting of the browser. cpu: all processes, the steadiest number.
+# u-*: the power of each character, at its best, among 24 shadows.
 # python perf.py old=/path/old.html,new=/path/new.html home,run,b-*  3  -v   (or all). Every round plays the same frames, the fastest of each frame counts. -v: the slowest frames and the pictures first painted in them.
 import asyncio,sys,json,os,statistics as st
 from playwright.async_api import async_playwright
@@ -22,11 +23,13 @@ SC={
  'start-late':"n=150;pre=()=>{for(let i=0;i<450;i++){Game.step(1/60);Game.draw(1/60)};Game.start(206,600)};f=i=>hand(Game.g,i)",
  'run':"n=900;pre=()=>{Game.start(206,600);Game.g.lvl=5};f=i=>hand(Game.g,i)",
  'hot':"n=300;pre=()=>{Game.start(206,600);Game.g.lvl=5};f=i=>{const g=Game.g;hand(g,i);busy(g,22);if(i==30)g.hot=.99,g.warm(1)}",
+ 'long':"n=400;pre=()=>{Game.start(206,600);Game.g.lvl=2};f=i=>{const g=Game.g;hand(g,i);if(i==20)g.summon()}",
  'king':"n=500;pre=()=>{Game.start(206,600);Game.g.lvl=4};f=i=>{const g=Game.g;hand(g,i);if(i==20)g.spawn('king')}",
  'blow':"n=220;pre=()=>{Game.start(206,600);Game.g.lvl=5;Game.g.gifts=3};f=i=>{const g=Game.g;if(!g)return;if(i<60)hand(g,i);if(i<60)busy(g,14);if(i==60){g.on={};g.shield=0;g.grace=0;g.score=184000;for(let j=0;j<3;j++)g.darts.push({x:g.p.x,y:g.p.y,vx:0,vy:0,a:0,r:9})}}",
  'gifts':"n=420;pre=()=>{Game.start(206,600);S.gifts=6;const g=Game.g;g.gifts=3;g.grace=0;g.t=30;g.score=9000;g.darts.push({x:g.p.x,y:g.p.y,vx:0,vy:0,a:0,r:9});for(let j=0;j<200;j++){Game.step(1/60);Game.draw(1/60)}};f=i=>{UI.debug=true;if(i>90&&i%25==0){const L=UI.log.filter(q=>q.kind=='hit'&&['gift','giftBig','giftNext','more','next'].includes(q.id)||q.kind=='hit'&&/^gift(?!No)/.test(q.id)).pop();window.__ids=[...new Set(UI.log.map(q=>q.id))].slice(-9);if(L){UI.down(L.x+L.w/2,L.y+L.h/2);UI.up(L.x+L.w/2,L.y+L.h/2)}}UI.log.length=0}",
 }
 for b in BOOSTS: SC['b-'+b]="n=330;pre=()=>{Game.start(206,600);Game.g.lvl=5};f=i=>{const g=Game.g;hand(g,i);busy(g,24);if(i==15)g.take({k:'%s',x:g.p.x,y:g.p.y});if(i==180){g.pw=1;g.use()}}"%b
+for b in 'dot fire water ice stone slime gilt iron steam mercury diamond'.split(): SC['u-'+b]="n=200;pre=()=>{S.pal='%s';if(b0)S.up[S.pal]=[5,5,5];Game.start(206,600);Game.g.lvl=5};f=i=>{const g=Game.g;hand(g,i);busy(g,24);if(i==20){g.pw=1;g.use()}}".replace('if(b0)','')%b
 for p,e in (('field',''),('sea','tide'),('storm','dark'),('lava','split'),('space','comet')):
   SC['p-'+p]="n=700;pre=()=>{S.place='%s';for(let i=0;i<200;i++){Game.step(1/60);Game.draw(1/60)};Game.start(206,600);Game.g.lvl=5};f=i=>{const g=Game.g;hand(g,i);if(i==200&&'%s'){FORMS['%s'](g,2,(t,h)=>g.cues.push({t,f:h}))}}"%(p,e,e or 'x')
 JS="""()=>{const {Game,UI,S,V,Uni,Snd,FORMS}=__d;let n=200,f=()=>{},pre=()=>{},cold=0,busy,hand;let s=7;Math.random=()=>{s=(s*16807)%%2147483647;return s/2147483647};
@@ -41,7 +44,7 @@ def cpu(pid,main=False):
   return t/1e6*4
 async def one(b,html,sc):
   c=await b.new_context(viewport={'width':412,'height':892},device_scale_factor=2.5,has_touch=True);g=await c.new_page()
-  await g.add_init_script("window.__shots=1;window.Native={buzz(){window.__bz=(window.__bz||0)+1}};localStorage['drift.full']=JSON.stringify({school:true,taught:true,all:2,runs:9,coins:99999,gems:5,open:{sea:1,storm:1,lava:1,space:1},orbs:9999,gifts:0,pals:['fire','water','ice','stone','gilt','iron','diamond'],pal:'fire',up:{fire:[5,5,5],water:[5,5,5],ice:[3,3,3]},met:{slid:1},scores:{easy:[],medium:[{s:12345,d:0}],hard:[]}})")
+  await g.add_init_script("window.__shots=1;window.Native={buzz(){window.__bz=(window.__bz||0)+1}};localStorage['drift.full']=JSON.stringify({school:true,taught:true,all:2,runs:9,coins:99999,gems:5,open:{sea:1,storm:1,lava:1,space:1},orbs:9999,gifts:0,pals:['fire','water','ice','stone','slime','wood','gilt','iron','steam','mercury','diamond'],pal:'fire',up:{fire:[5,5,5],water:[5,5,5],ice:[3,3,3]},met:{slid:1},scores:{easy:[],medium:[{s:12345,d:0}],hard:[]}})")
   h=open(html).read().replace("s) { s.at = V.t; return s; }","s) { s.at = V.t; return s; } window.__mk&&window.__mk.push(key);",1)
   import tempfile,os
   p='/tmp/perf_%d.html'%abs(hash(html)); open(p,'w').write(h)

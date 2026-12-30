@@ -2,7 +2,7 @@ import os
 HERE = os.path.dirname(os.path.abspath(__file__)); URL = 'file:///' + HERE.replace('\\', '/').lstrip('/') + '/'; TMP = os.path.join(HERE, 'out'); os.makedirs(TMP, exist_ok=True)
 import asyncio,base64
 from playwright.async_api import async_playwright
-JS="""K=>{const N={dot:'Dot',fire:'Fire',water:'Water',ice:'Ice',stone:'Stone',slime:'Slime',wood:'Wood',gilt:'Gold',iron:'Iron',steam:'Air',mercury:'Mercury',diamond:'Diamond'},BG=['#f4442a','#2a2f8f','#ff8f6b','#4a3fb0','#e0a53c','#6a3fd0','#2f8fa8','#1f6b5a','#d8574a','#5b6fe0','#8a3f78','#33307f'];
+JS="""K=>{const N={dot:'Dot',fire:'Fire',water:'Water',ice:'Ice',stone:'Stone',slime:'Slime',wood:'Leaf',gilt:'Gold',iron:'Iron',steam:'Air',mercury:'Mercury',diamond:'Diamond'},BG=['#f4442a','#2a2f8f','#ff8f6b','#4a3fb0','#e0a53c','#6a3fd0','#2f8fa8','#1f6b5a','#d8574a','#5b6fe0','#8a3f78','#33307f'];
 const c=document.createElement('canvas');c.width=1680;c.height=1980;try{for(let q=0;q<80;q++)__cv(c,(X,Pal,V)=>{const P=V.P;V.P=2;V.t+=1/60;K.forEach((k,i)=>{const x=i%2*840,y=Math.floor(i/2)*330;X.globalAlpha=1;X.fillStyle=BG[i];X.fillRect(x,y,840,330);for(let f=0;f<4;f++){const cx=x+110+f*207;Pal.draw(k,cx,y+(k=='dot'&&f<3?175:128),66/Pal.BALL,{t:V.t,form:f});Pal.draw(k,cx,y+262,22/Pal.BALL,{t:V.t,form:f,run:1})}X.fillStyle='#fff';X.font='700 20px Unb';X.textAlign='left';X.fillText(N[k],x+14,y+318)});V.P=P})}catch(e){return 'ERR '+e.stack}return c.toDataURL()}"""
 async def main():
   async with async_playwright() as p:

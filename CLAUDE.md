@@ -1,13 +1,13 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 4.6.1, rolled back on 29 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 5.2.0, 30 December 2026: the 11 new characters and their new powers). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
 ## The game in five lines
 1. You are a dot made of something. You always race forward. Drag anywhere: the dot moves one to one with your finger. Black kills you in one hit.
 2. A run is a row of chapters with names (never called levels on the screen), in a new order each time: three waves of black shadows that hunt you, then a real rest with coins. Each chapter has one danger of its own and one small goal; every fourth ends with the king. The score stands at the top, one line. Trick two into each other and they crash: coins, points, and your ring fills.
-3. A ring round you fills by itself. Full: double tap and your power breaks loose. Sixteen characters, each with its own.
+3. A ring round you fills by itself. Full: double tap and your power breaks loose. Eleven characters (only elements), each with its own.
 4. In the breath two boosts appear. Take one of twelve, for 4 to 9 seconds: Rush, Bubbles, Giant, Scare, Bolt, Decoy, Yo-yo, Bombs, Hole, Wind, Crowd, Beam. (The code still calls them orbs, and Giant and Yo-yo are still `big` and `swing` there, so old saves stay right.)
 5. Coins buy characters (one form each, three looks to buy and wear) and upgrade the tools: Power, Lasts, Ready count for every character, and every boost has five steps that make it last longer. Now and then a magnet or a shield. Gifts and hidden treasures are found on the way; six treasures or some gems open a place (Sea, Storm, Lava, Space), each with one danger of its own and more coins. Then "one more go".
 
@@ -53,7 +53,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 ## Where things are
 | Path | What |
 |---|---|
-| `next/` | The new characters, not in the app yet. Start with `next/README.md` |
+| `next/` | How the characters were made and what he refused (`next/README.md`). The living code is in `web/` |
 | `web/logo.js` | The logo as a small drawing function. Icon files: `app/src/main/res/`, `docs/logo.svg`, `docs/icon-512.png` |
 | `web/core.js` | Screen, drawing helpers, saving |
 | `web/game.js` | All rules and difficulty. No drawing, so it also runs in Node |
@@ -61,7 +61,9 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 | `web/foes.js` | How the enemies look, move and break |
 | `web/things.js` | How gifts, hearts and the 24 treasures look |
 | `web/universes.js` | The ground, boosts, coins, powers and the player in a run |
-| `web/pals.js` | How the sixteen characters look, in four forms each (they grow with upgrades), and how each is hit |
+| `web/pals.js` | The base of all characters: page colours, bits that break off, moments. The drawings in it are the old ones, `dot.js` and `spirits.js` lie on top |
+| `web/dot.js`, `web/spirits.js` | How the eleven characters look and move, in four forms each |
+| `web/magic.js` | How the eleven powers look |
 | `web/demo.js` | The live demos on the boost and character pages. They run the real rules with a scripted finger |
 | `web/screens.js` | Every menu, pause, game over, scores, orbs, characters, settings, the words of the practice |
 | `web/main.js` | Joins them: game loop, finger, scores, events |
@@ -81,22 +83,57 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
-## START HERE (30 December 2026): new characters, half way
-The owner continues from another computer and another Claude account. That Claude knows nothing of the old chat; everything it needs is in this file, `next/README.md` and `docs/HISTORY.md`.
+## START HERE (30 December 2026, night): 5.2.0, he is testing it
+**You are probably on his home PC ("msi") with another Claude account and know nothing of the old chats. All of it is in this repo.** Do this:
+1. `git pull` (or `git clone https://github.com/unicornverse/Drift.git`). If the home PC has old changes of its own, do not throw them away: ask him. Check: `app/build.gradle.kts` says versionCode 35, 5.2.0.
+2. Read this file, then `docs/HISTORY.md` (what he said, word for word), then `docs/FEEDBACK.md`.
+3. Look at `docs/new-looks-5.2.png` and `docs/long-one-5.2.png`. Open `app/src/main/assets/index.html` in a browser to play.
+4. **He has 5.2.0 as a file and has not said yet how it feels.** Ask only: "How do the long one, the new forms, the sounds and the crashes feel?" Then fix what he names.
 
-**What we are doing:** he wants new characters and new powers. They are drawn and moving, but NOT in the app. Everything is in the folder `next/`:
-1. Read `next/README.md` (what he likes, what he refused, how to build).
-2. Look at `next/look/evolution.png` and `next/look/film.mp4`. Play `next/play.html`.
-3. Ask him which ones are not right yet. He was asked on 30 December and has not answered.
-4. When he says good: put the characters into `web/`, build the new Max powers, make it lighter, then the shadows in the same style. The steps are at the end of `next/README.md`.
+**Building:** the home PC has the right key, so `tools/build-phone.bat` fits his phone. Raise versionCode (next: 36) and versionName each time. `tools/make-apk.py` makes the app without Android Studio, but needs `tools/Drift.apk` and `tools/debug.keystore`, which are not in git.
+**Checks before each build:** `node names.js`, `node practice.js`, `node bots.js` in `web/`; `python soak.py`, `python shots.py menu,pow1,over`, `node crash_distance.js` in `tools/checks/` (the first line of each file says what it does; Python needs `playwright` and `pillow`). Always look at the pictures yourself.
+**Saving:** he wants each finished version pushed. Commit and push, or he double-clicks `tools/push.bat` (change its message first).
+**How he works:** short simple words, never long technical talk. He sends short messages while you work: read them at once. He judges pictures hard; show one good picture, not many. When he sends a link, look at it. He is logged in to Pinterest: look only, never save, follow or post, and never copy a picture.
+**Open:** his answer on 5.2.0; Water Max is a glass drop with the sea inside, and an earlier try at that idea was refused on 30 December (see `next/README.md`), so ask him about it first; the other shadows in the soft style (picture first); a store page and then a link in the share text; earning money (end of `docs/GAME_DESIGN.md`); his music and sounds nobody listened to on a phone.
 
-**Decided by him:** only elements, 12 characters (Happy, Angry, Sad and Scared go out). Four clearly different forms that grow into each other. Good and minimal, alive, smooth, no objects with eyes. Look at Pinterest yourself before drawing. Where the older "Look" rules in this file say something else about the characters, this wins.
+**5.2.0**, he said of 5.1: "it's good, but sometimes they crash themselves without any reason even if I am not there", the long one can be better, remove the leaf, and which forms he does not love.
+- **Crashes only near you.** `yours()` in game.js: two shadows (or a shadow and a wall) crash only within `YOURS` (185) of the finger, on your decoy, or after your own throw or gust. Further away they swerve. Before, 4 of 10 crashes were far away. The pair that crashes by itself is only in the practice and the very first run (`first_`).
+- **The Long One is just the small hunter, big, with a long tail** (`longOne` in foes.js, drawn with the same `body()`; `web/longone.js` is gone). He said it himself: "you can just increase the size of that small enemy". Refused: black fins, horns with teeth, a purple eel with goggle eyes, fur. New enemies: start from the shadows we have.
+- **Loved, never touch:** Dot 1 to 3, Water 1 and 2, Gold 1 and 2, Air 1. **New, waiting for his answer:** Dot Max (turned inside out: the colours are the body), Water 3 (white foam on its hem) and Max (a glass drop with the sea inside), Gold 3 (a cape) and Max (a hood, two eyes look out), Air 2 (rain), 3 (the sun comes out) and Max (the sun stands behind it, its edge is gold). They stand together near the end of `web/spirits.js`; Dot Max is in `web/dot.js`. Picture: `docs/new-looks-5.2.png`. The refused ones had angry eyes and dark bodies.
+- **Leaf is gone** (key `wood`, 1100 coins and its steps are paid back). 11 characters.
+- **The new first screen** (`firstShow`) is on for everybody who has never played.
+- **Today** (`TODAY`, `today()`, `dayRun()` in main.js): one goal a day over all runs, done: a gift. Said once at the start of the first run of the day; progress on the end page. No streak, no guilt.
+- New sounds: Stone's lava, Air's lightning, the long one coming (`long`) and biting itself (`longLoop`). Not heard by a person yet.
 
-**Not decided:** one upgrade bar with five steps instead of Power, Lasts and Ready (our idea).
+## Before that: 5.0 and 5.1
+He said of the characters in `next/`: "it's good now, let's make this in the app, animation as good as it should be, unlock everything so I can test all." Done in 5.0.0 (versionCode 32):
+- **The characters** are in the game: `web/dot.js` (Dot 1 to 3) and `web/spirits.js` (everybody else). Change them THERE now. `next/` is only the history of how they were made; `next/build_preview.py` no longer fits `web/`.
+- **New powers.** Rules: `POWERS` in `web/game.js`, one small block for each (`time, reach, start, run, end`). Looks: `web/magic.js` (`ground` lies under the shadows, `over` above them). What you see is what hits.
+- Keys stay as in old saves: `steam` is called Air, `gilt` is Gold.
+- Happy, Angry, Sad, Scared are gone. Who had them gets the coins back once, for the steps too (`GONE`, top of `main.js`).
+- **The test app** (debug build, `testApp` in `core.js`) opened everything once (`S.all = 3`): all characters at Max, boosts, places, treasures, coins, gems, hearts, gifts, shields. His save from before is kept in `drift.before`. Tap one of the four small figures on a character's page and you ARE that form. A Play Store build has none of this.
+- `tools/Drift-5.0.apk` is that app, signed with the home key. It was made by putting the new page into the shell of the last app file, because no PC build ran. `tools/build-phone.bat` makes the same from the code.
 
-**The app itself** is 4.6.1 (versionCode 31), built on his PC "msi", installed file sent to him on 29 December. Nobody told us how it feels on the phone.
+**5.0.1:** he said the animation flickers on the pages. Three causes, all fixed: small figures (`mini`) were painted in another pose for each look, so they jumped when the eyes moved (now `Pal.still`: always the same pose); a figure could take over the movement of another drawing of the same character (now `Pal.soul`: found by its place, never by its number in the frame); a small figure vanished for one frame while its next look was painted. Test for it: compare each frame with the one before and after.
 
-**Another computer:** its debug key is different, so Android can refuse to install over the app on his phone. NEVER tell him to uninstall: that erases his scores. Use `tools/build-test.bat` instead (a separate app "Drift test"), or copy the key file from the home PC by hand to `tools/debug.keystore` (never into git).
+**5.1.0 (he said "yes, make it so everyone gives 10, or at least 9"):** built from the player test in `docs/FEEDBACK.md`.
+- **First minute:** the practice teaches the trick ("Trick them"). The first run of a new player starts with two shadows that crash right before you after 2 seconds (`FIRST`, `duo`), the boosts come at 9 seconds, and no coins lie among shadows in chapter one (`fresh_`). The gentle start goes on until chapter one is beaten. You are drawn larger (`SIZE` in universes.js), the hit size is the same. Boosts unlock about twice as fast.
+- **The Long One** (`summon`, `longStep` in game.js, its look is `longOne` in foes.js): the end of chapter 2, 6, 10 ... Lead it round and it bites itself. n pieces give 5 x n x n points. A boost or a power can only shorten it.
+- **Brave pays:** crashes in a row 100, 300, 600 ... up to 2,800; Big, Rush chains are capped. The king gets faster with every blow.
+- **End page:** names the real killer, one best deed, "Beat me" on the shared picture and in its text (no store link yet: there is no store page).
+- **The new first screen** (`firstShow` in screens.js: Dot is chased, slips away, they crash) is on since 5.2.
+- In the test app "How to play" is followed by the first run of a new player, as Dot, so he can see all this.
+- `node names.js` finds names that are used twice, `node practice.js` plays the practice to its end. Run both before every build: both kinds of mistakes happened.
+
+**Ask him first:** is it smooth on the phone, which power is weak or unclear, which one is too strong. Not checked on a phone: speed, vibration, sounds.
+
+**Then:** the shadows in the same soft style, but show him a picture first. Not decided: one upgrade bar with five steps instead of Power, Lasts and Ready (our idea). Forms 1 to 3 are earned with the steps, as before.
+
+**Decided by him:** only elements, 11 characters. Four clearly different forms that grow into each other. Good and minimal, alive, smooth, no objects with eyes. Look at Pinterest yourself before drawing (only look). Where the older "Look" rules in this file say something else about the characters, this wins.
+
+**A trap that bit us four times:** a new field on `Drift` with the name of a method or of another field (`shoot`, `boltT`). Search the name first, and play every character in every place for a minute before you send a build.
+
+**Another computer:** its debug key is different, so Android can refuse to install over the app on his phone. NEVER tell him to uninstall: that erases his scores. `tools/debug.keystore` (the home key, never into git) makes `tools/build-phone.bat` fit the phone. Without it use `tools/build-test.bat` (a separate app "Drift test").
 
 ## Rolled back to 4.6 (29 December 2026)
 The owner asked to go back to draft 4.6. The game (`web/*.js`, `web/build.py`, `index.html`) is that of commit `9f8fbe5` (versionName 4.6.1). versionCode is 31, so it installs over 4.11.1; the signing and the build scripts are the newer ones. Everything below about 4.7 to 4.11.1 describes commit `2c1902e`, not the game now. `web/art`, `web/dots`, `web/live`, `web/new_boosts.js` and `web/new_worlds.js` are left over from it and not built in.
@@ -151,8 +188,8 @@ The debug app opens all characters and boosts and gives 99 999 coins and 5 gems,
 - Installing: see `docs/WORKFLOW.md`. The PC builds when `tools/install.flag` appears. "No connected devices" means Wireless debugging is off on his phone; then send him `app/build/outputs/apk/debug/app-debug.apk`. Never tell him to uninstall: that erases his scores.
 
 ## What could come next
-0. The new characters and powers (see START HERE). This comes first.
-1. Fix what he feels in 4.6.
+0. What he says about 5.0 (see START HERE). This comes first.
+1. The shadows in the same soft style: a picture first.
 2. The first way to earn money: watch to continue (see the end of `docs/GAME_DESIGN.md`).
 3. A Play Store release: own signing key, store pictures, privacy text (`docs/WORKFLOW.md`). Search properly whether the logo is free.
 4. World top scores need a server, so ask first.

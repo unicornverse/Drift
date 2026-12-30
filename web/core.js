@@ -29,6 +29,8 @@ function sprite(key, w, h, paint, q = 1) {
 function tidy() { const A = [...SPR].filter(q => V.t - q[1].at > 1).sort((a, b) => a[1].at - b[1].at); for (let i = 0; i < Math.min(60, A.length); i++) SPR.delete(A[i][0]); }
 function stamp(s, x, y, a = 0, sx = 1, sy = sx) { if (!a && sx === 1 && sy === 1) { X.drawImage(s.c, x - s.w / 2, y - s.h / 2, s.w, s.h); return; } X.save(); X.translate(x, y); if (a) X.rotate(a); X.scale(sx, sy); X.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h); X.restore(); }
 
+/* The test app on the owner's phone (a debug build). The Play Store build has no Native.all. */
+const testApp = (() => { try { return !!(window.Native && Native.all && Native.all()) || !!window.__test; } catch (e) { return false; } })();
 const store = { get(k, d) { try { const v = localStorage.getItem('drift.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('drift.' + k, JSON.stringify(v)); } catch (e) {} } };
 /* Everything that is kept between visits. */
 const S = Object.assign({ runs: 0, orbs: 0, use: {}, fresh: null, coins: 0, pals: [], pal: 'dot', up: {}, last: {}, gems: 0, open: {}, gifts: 0, hearts: 0, armour: 0, finds: {}, sets: {}, place: 'field', met: {}, lvl: {}, mode: 'medium', music: true, sound: true, buzz: true, scores: { easy: [], medium: [], hard: [] }, taught: false }, (() => {

@@ -147,29 +147,34 @@ From ahead, one at a time, about every 8 to 12 seconds of quiet play. Never whil
 | Magnet | Pulls every coin within 190 for 8 s |
 | Shield | Takes one hit. Every third helper. |
 
+## Crashes are yours (5.2)
+Two shadows only crash close to you (185), on your decoy or after your own throw. Further away they miss each other. A crash is always something you did.
+
+## Today (5.2)
+One small goal a day over all runs (15 crashes, 120 coins, 6 powers, 40,000 points or 6 boosts). Done: a gift. No streak, nothing is lost when you stay away.
+
+## The Long One (5.1)
+It looks like the small hunter, only big and with a long tail.
+At the end of chapter 2 and every fourth after it (the king has 4, 8, 12). Shadows that have joined head to tail: 13 pieces, about 2 more a second, 50 at most. It follows you, its loop is always 62 wide, and it gets faster. Go round, and its head hits its own body: it bursts to the tail. n pieces: 5 x n x n points (25: 3,125, 50: 12,500) and coins. After 24 seconds it leaves. Boosts and powers cut its tail, never its neck.
+
 ## Characters: what you are made of
 **One rule for all:** a ring round you fills by itself (12 s), faster with close calls and crashes. Full: double tap, or tap with a second finger. While the power works nothing can hurt you, and all you touch breaks.
 
 **Looks:** each character has its own soft, huggable shape (a flame, a drop, a mountain), soft shading and a tiny face, and grows up over four forms. Refused: Gold as a flower ("the sunflower man"), and plain balls that differ only in material ("the previous ones were better, we want to do better, not degrade", 27 December).
 
-| Character | Coins | Double tap | Seconds | Reach |
+| Character | Coins | Double tap (5.0) | Seconds, 0 to 5 steps | Reach, 0 to 5 steps |
 |---|---|---|---|---|
-| Dot | start | A burst | 0.5 (+0.15) | 115 (+14) |
-| Fire | 100 | You burn all you touch | 2.6 (+0.4) | 24 (+4), and a burning trail |
-| Water | 300 | A wave washes all away | 0.9 (+0.5) | 120 to each side (+34) |
-| Ice | 500 | All near you freezes | 1.6 (+0.3) | 130 (+16). They stand still, then break |
-| Stone | 700 | You smash the ground | 0.7 (+0.3) | 165 (+24) |
-| Slime | 900 | They stick, then fly off | 1.7 (+0.35) | 95 (+13). At most 12 stick, then fly off and break others |
-| Wood | 1100 | A ring of branches grows | 2.4 (+0.45) | a ring of 115 (+14) that stays on the ground |
-| Gold (key `gilt`) | 1400 | Danger turns to coins | 2.4 (+0.4) | 105 (+14) |
-| Happy | 1700 | You laugh them away | 1.2 (+0.25) | 140 (+18), a push every 0.42 s |
-| Iron | 2000 | Danger bounces off | 2.6 (+0.45) | 24 (+4). What bounces off breaks others |
-| Angry | 2400 | The closer, the bigger | 0.6 (+0.15) | 110 (+14), up to 80 more when danger is close |
-| Steam | 2800 | You go through danger | 2 (+0.4) | nothing touches you, a puff of 70 (+10) at the end |
-| Sad | 3200 | Everything slows down | 3.2 (+0.5) | the world runs at a third |
-| Scared | 3600 | You jump to safety | 1.6 (+0.3) | a jump of 130 (+14); hunters go to where you were |
-| Mercury | 4200 | You split into two | 2.8 (+0.5) | 24 (+4) round you and your twin |
-| Diamond | 5000 | Rays of light turn round you | 2.2 (+0.4) | six rays of 150 (+20) that turn |
+| Dot | start | A white line runs from one to the next and cuts them in half | 0.9 to 1.7 | 175 to 305 |
+| Fire | 100 | You burn all you touch and leave a burning path (blue in Max) | 2.6 to 4.6 | 24 to 44 |
+| Water | 300 | A wave rolls up the road; as wide as the screen at 5 steps | 1.1 to 3.5 | 100 to 295 to each side |
+| Ice | 500 | Northern lights: all near you freezes, then shatters | 1.6 to 3.1 | 135 to 225 |
+| Stone | 700 | You throw lumps of lava, each bursts | 0.8 to 2.6 | 200 to 330 |
+| Slime | 900 | Tongues grab them and you swallow them | 1.9 to 3.6 | 135 to 215 |
+| Gold (key `gilt`) | 1400 | They turn to gold, then to coins | 2.4 to 4.4 | 110 to 185 |
+| Iron | 2000 | A magnet: you pull them in (12 at most) and shoot them at others | 2.4 to 4.4 | 130 to 215 |
+| Air (key `steam`) | 2800 | Lightning every 0.42 s, it jumps from one to the next | 1.9 to 3.9 | 165 to 245 a jump |
+| Mercury | 4200 | Your other half hunts them, a silver band holds you together | 2.8 to 5.3 | 175 to 285 |
+| Diamond | 5000 | A fan of rainbow light that turns to the nearest | 2.2 to 4.2 | 260 to 500 |
 
 In brackets: for each upgrade step. **Upgrades:** three bars, five steps each: Power (reach), Lasts (time), Ready (the ring fills in 12, 10.5, 9, 8, 7, 6 s). A step costs 60, 120, 220, 380, 600. The look grows at 5, 10 and 15 steps (`formOf`), 15 is the Max form.
 All that older versions sold and that is gone (friends, animals, places, magnet levels) is paid back once in coins (`GONE`, `MAGS`).
@@ -237,4 +242,4 @@ Not built. Decided with the research report of 25 December 2026, so that nothing
 - Never: random boxes, countdown offers, streaks, selling score, ads that open by themselves. Check Google's rules for children and the Indian and European rules before any of it.
 
 ## The test app
-A debug build (the one the owner installs) opens everything once: all characters and boosts, 99 999 coins, 9 hearts (`Native.all`). A Play Store build does not.
+A debug build (the one the owner installs) opens everything once: all characters at Max, boosts, places, treasures, 99 999 coins, 50 gems, 20 hearts, 10 gifts and shields (`testApp`). There a tap on a small figure of a character makes you that form. A Play Store build does not.

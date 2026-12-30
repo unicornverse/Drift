@@ -15,7 +15,7 @@ One-finger Android arcade game, plain JavaScript on one 2D canvas, no libraries,
 Flat colour fields (COLS), INK for danger, WHITE for you. Font "Unb" (Unbounded 700) for all text. No gradients, glows, drop shadows or neon in the base world. Motion is springy, short and purposeful; nothing cuts. A phone is about 412 x 892 points; everything must also work at 320 x 568 and 480 x 1040. Respect V.top (camera cutout) and V.bottom. Touch targets at least 48.
 
 ## Files, joined in this order into ONE block scope (so top-level names are shared: do not declare names that other files use)
-`core.js` (read it first), `logo.js` (`logoMark`), `game.js`, `sound.js`, `foes.js`, `things.js`, `universes.js`, `pals.js`, `demo.js`, `screens.js`, `main.js`.
+`core.js` (read it first), `logo.js` (`logoMark`), `game.js`, `sound.js`, `foes.js`, `things.js`, `universes.js`, `pals.js`, `dot.js`, `spirits.js`, `magic.js`, `demo.js`, `screens.js`, `main.js`.
 Each file may declare at top level only the names given below. Everything else goes inside those objects or functions.
 
 ### game.js -> `clamp`, `PALS`, `PKEYS`, `GONE`, `QUESTS`, `LESSONS`, `ORBS`, `KEYS`, `LEVELS`, `MODES`, `Drift` (no drawing, no DOM, also runs in Node)
@@ -30,6 +30,13 @@ Events pushed to `ev`: `near{a,x,y}` `star{x,y,n}` `through` `warn{x,y}` `boom{x
 ### sound.js -> `Snd` (Web Audio, everything synthesised, no files)
 `Snd.start()` (from a touch; safe to call often), `Snd.suspend()`, `Snd.resume()`, `Snd.tick(state)` every frame with `{ scene: 'menu'|'play'|'pause'|'over', heat: 0..1, mult: 1..9, uni: key|null, breath: bool }`, `Snd.fx(name, arg)`, reads `S.music` and `S.sound` live.
 fx names: `near(n)`, `star(mult)`, `through`, `warn`, `boom`, `fan`, `wave(n)`, `offer`, `orb(key)`, `both`, `orbEnd(key)`, `pop({how,n})`, `saved`, `hit`, `best`, `unlock`, `tap`, `back`, `toggle(on)`, `slide`, `count(3|2|1|0)`, `score` (small tick while a number counts up), `start`.
+
+### Since 5.0: powers and characters
+- **game.js `POWERS[key]`** = `{ time(lasts), reach(power), start(g, R), run(g, dt), end(g) }`. Helpers on `Drift`: `near_`, `around(R)`, `bars(R)`, `sweep(R)`, `blow(..., mute)`, `shot`, `release`. State to draw from: `slash {P, go, t}` (Dot), `flames` (Fire), `crests [{x, y, w, t}]` (Water), `d.stun` (Ice), `lava [{x0, y0, x, y, t, T}]` (Stone), `d.lick {t}` (Slime), `ringR` (Leaf), `d.gold` (Gold), `d.stuck` and `shots` (Iron), `bolts [{P, t}]` (Air), `half {x, y}` (Mercury), `ray`, `fan`, `reach` (Diamond). New event `lava{x, y, R}`.
+- **magic.js -> `Magic`**: `ground(g, t)`, `over(g, t)`, `warm(key, form)`, `leaf(i, form)`. Called only by universes.js. No gradient is made in a run.
+- **dot.js, spirits.js** take over `Pal.draw`, `Pal.stand` (how far one reaches, measured once from its outline) and `Pal.piece` (no equipment any more).
+- **core.js `testApp`**: true in the debug build only.
+- Speed, measured on a computer without a graphics chip, 4.6 against 5.0: menus the same or faster, a run about 10 % heavier, powers the same, the worst single frames clearly shorter. `python perf.py old=..,new=.. u-dot,u-fire,...` measures each power.
 
 ### universes.js -> `Uni`
 `Uni.look(key|null) -> { bg, bad, you, ink, orb }` (null = base world, bg given by the caller).

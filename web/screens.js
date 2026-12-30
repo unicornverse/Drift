@@ -154,7 +154,7 @@ const UI = (() => {
   function mini(k, x, y, r, o = {}) {
     const v = o.v || 0, form = o.form === undefined ? formFor(k) : o.form, t = calm ? 0 : V.t + (o.n || 0) * 1.7; if (Math.abs(v) > 0.004) { squash(x, y + r, v, () => body(k, x, y, r, { form, ...eyesOn(x, y, r, v, 0, 0.2), ...(o.shade ? { shade: o.shade } : {}) })); return; }
     let e = o.shade || o.sleep ? 1 : o.eye !== undefined ? 1 + o.eye : [1, 1, 2, 1, 0, 1, 1, 2, 0][Math.floor(t * 0.7) % 9], b = o.shade ? 0 : 0.014 * Math.sin(t * 2.4), R = Math.round(o.size || r); if (R < 1) return; // room for a grown one: wider and much taller than its circle
-    const name = e => 'mini' + k + form + e + R + (o.shade || '') + (o.sleep ? 'z' : ''), has = e => SPR.has(name(e) + '@' + V.P.toFixed(2)); if (!has(e)) { if (painted >= (form > 1 ? 1 : 2)) { if (e !== 1 && has(1)) e = 1; else if (o.wait) return false; } if (!has(e)) painted++; }
+    const name = e => 'mini' + k + form + e + R + (o.shade || '') + (o.sleep ? 'z' : ''), has = e => SPR.has(name(e) + '@' + V.P.toFixed(2)); if (!has(e)) { if (painted >= (form > 1 ? 1 : 2)) { const have = [1, 0, 2].find(has); if (have !== undefined) e = have; else if (o.wait) return false; } /* the look it has goes on until the new one is painted: it never vanishes */ if (!has(e)) painted++; }
     const s = sprite(name(e), R * 3.6, R * 4, () => { body(k, 0, R * 0.6, R, { form, lx: (e - 1) * 0.7, ly: 0.2, t: 1.3, ...(o.sleep ? { mood: 'blink' } : {}), ...(o.shade ? { shade: o.shade, flat: 1 } : {}) }); }), z = r / R; X.save(); X.translate(x, y + r); X.scale((1 - b) * z, (1 + b) * z); stamp(s, 0, -R * 1.6); X.restore(); return true;
   }
   /** The finest thing you can have now: a new character first, then a step for the one you play. */
@@ -320,7 +320,7 @@ const UI = (() => {
       const has = i <= now && !(grow && i === now && gotT < GR.H), r = L.ph * [0.2, 0.235, 0.275, 0.32][i], x = X_(i), pop = grow && i === now && gotT > GR.H ? 1 + 0.4 * Math.exp(-(gotT - GR.H) * 6) * Math.cos((gotT - GR.H) * 16) : 1, v = clamp(pr['f' + i] ? pr['f' + i].v : 0, -0.3, 1), cy = y - 8 * U - r * 1.14;
       if (i === now && !grow || grow && i === now && has) { X.fillStyle = gold; disc(x, y, 7.5 * U); X.fillStyle = bg; disc(x, y, 3.2 * U); } else { X.fillStyle = has ? gold : mix(bg, tone(bg, 0.3), 1); disc(x, y, 5 * U); }
       X.save(); X.translate(x, y); X.scale(pop, pop); X.translate(-x, -y); const seen_ = peekT > 0 && peek === i; if (seen_) { X.fillStyle = once('lit' + bg, () => mix(bg, WHITE, 0.3)); disc(x, cy, Math.min(r * 1.75, (x1 - x0) / 6)); } if (!has && !seen_) X.globalAlpha *= 0.62; mini(k, x, cy, r, { form: i, n: i, v, wait: 1 }); X.restore();
-      hit('f' + i, x, y - L.ph * 0.4, (x1 - x0) / 3, L.ph + 14 * U, () => { tap(); still(); peek = i; peekT = 3; });
+      hit('f' + i, x, y - L.ph * 0.4, (x1 - x0) / 3, L.ph + 14 * U, () => { tap(); still(); peek = i; peekT = 3; if (testApp && S.pals.includes(k)) { S.up[k] = [[0, 0, 0], [2, 2, 1], [4, 3, 3], [5, 5, 5]][i].slice(); keep(); } }); /* in the test app a touch on a form makes you that form */
     }
     X.restore();
   }
@@ -355,10 +355,10 @@ const UI = (() => {
   }
   // ---------- the practice: big words on the field, under all danger ----------
   function lesson(g) {
-    const L = g.les, f = field(), n = L.n, q = LESSONS[Math.min(n, 4)]; if (n < 0 || n > 4) return; const y = Math.max(V.top + 118 * u(), V.H * 0.19), max = V.W - M() * 2, good = L.done > 0, bad = L.oops > 0, s = good ? ['Good', 'Nice', 'Lovely', 'Boom', 'Yes'][n] : bad ? 'Ouch' : q.say, sub = good ? '' : bad ? 'Stay away from black' : q.sub, k = calm ? 1 : spring(clamp((good ? 1 - L.done : bad ? 1.6 - L.oops : L.t) / 0.3, 0, 1)), px = size(q.say, 54 * u(), max);
+    const L = g.les, f = field(), n = L.n, q = LESSONS[Math.min(n, 5)]; if (n < 0 || n > 5) return; const y = Math.max(V.top + 118 * u(), V.H * 0.19), max = V.W - M() * 2, good = L.done > 0, bad = L.oops > 0, s = good ? ['Good', 'Nice', 'Crash!', 'Lovely', 'Boom', 'Yes'][n] : bad ? 'Ouch' : q.say, sub = good ? '' : bad ? 'Stay away from black' : q.sub, k = calm ? 1 : spring(clamp((good ? 1 - L.done : bad ? 1.6 - L.oops : L.t) / 0.3, 0, 1)), px = size(q.say, 54 * u(), max);
     X.save(); X.translate(V.W / 2, y); X.scale(0.7 + 0.3 * k, 0.7 + 0.3 * k); T(s, 0, 0, px, f.ink, clamp(k * 1.5, 0, 1)); X.restore(); if (sub) T(sub, V.W / 2, y + px * 0.5 + 24 * u(), size(sub, z(17), max), f.small, clamp(k, 0, 1));
     if (q.of > 1) for (let i = 0; i < q.of; i++) { const x = V.W / 2 + (i - (q.of - 1) / 2) * 30 * u(), yy = y + px * 0.5 + 62 * u(); X.fillStyle = X.strokeStyle = f.ink; if (i < L.got) { disc(x, yy, 10 * u()); X.strokeStyle = f.bg; X.lineCap = X.lineJoin = 'round'; X.lineWidth = 3; X.beginPath(); X.moveTo(x - 4.5 * u(), yy); X.lineTo(x - 1 * u(), yy + 3.6 * u()); X.lineTo(x + 4.8 * u(), yy - 3.6 * u()); X.stroke(); } else ring(x, yy, 8.6 * u(), 2.8); }
-    if (n === 3 && !good) { const p = g.p, low = p.y < V.H * 0.68, hx = V.W / 2 + (low ? 0 : p.x > V.W / 2 ? -V.W * 0.22 : V.W * 0.13), hy = low ? Math.max(p.y + 84 * u(), V.H * 0.76) : V.H * 0.46; X.save(); X.globalAlpha *= clamp(L.t * 3, 0, 1); taps(hx, hy, 1.7 * u(), V.t % 1.5, 0.25, 0.55, f.ink); X.restore(); } // the hand shows it, large
+    if (n === 4 && !good) { const p = g.p, low = p.y < V.H * 0.68, hx = V.W / 2 + (low ? 0 : p.x > V.W / 2 ? -V.W * 0.22 : V.W * 0.13), hy = low ? Math.max(p.y + 84 * u(), V.H * 0.76) : V.H * 0.46; X.save(); X.globalAlpha *= clamp(L.t * 3, 0, 1); taps(hx, hy, 1.7 * u(), V.t % 1.5, 0.25, 0.55, f.ink); X.restore(); } // the hand shows it, large
   }
 
   // ---------- home: the title, the dot among danger, how good you are, and you on your hill with the ways to everything else ----------
@@ -378,6 +378,19 @@ const UI = (() => {
       const at_ = p => { let y = y0 + tilt * (p - WW / 2); const x = dir > 0 ? p : WW - p, dx = (x - D.x) / (L.r * 2.1), dy = y - D.y, need = L.r + r + 30 * u(); if (Math.abs(dy) < need) y += (Math.sign(dy || 1) * need - dy) * Math.exp(-dx * dx * 1.6); return { x, y }; }, A = at_(s), B = at_(s + 3);
       out.push({ x: A.x + dir * leave * V.W * 1.2, y: clamp(A.y, L.hi + r, L.lo - r), a: Math.atan2(B.y - A.y, B.x - A.x), r, fade: WW < V.W ? clamp((L.B.l - A.x) / (60 * u()), 0, 1) : 1 });
     } return out;
+  }
+  /** The first screen of a new player: you come in with a hunter behind you, a second one comes from the other side, you slip away, and they crash. Then the same the other way round. */
+  const OPEN = 5.2, HIT = 2.05, tidy_ = { n: -1 };
+  function firstShow(L, t, a) {
+    if (t < 0.25 || a <= 0) return; const U = u(), W = V.W, k = Math.floor((t - 0.25) / OPEN), q = (t - 0.25) % OPEN, s = k % 2 ? -1 : 1, D = homeDot(), R = 48 * U, up = { x: W / 2, y: lerp(L.hi, D.y - L.r, 0.42) }, low = { x: W / 2, y: D.y + L.r + (L.lo - D.y - L.r) * 0.5 }, home_ = k ? low : null, S_ = v => v * v * (3 - 2 * v);
+    /* where you are: from outside (or from below) to the meeting place, then down out of the way with one smooth push */
+    const way = v => { if (v < HIT - 0.12) { const e = clamp(v / (HIT - 0.42), 0, 1), x0 = home_ ? home_.x : W / 2 - s * (W * 0.5 + 70 * U), y0 = home_ ? home_.y : low.y - 30 * U, b = S_(e); return { x: lerp(x0, up.x, b) + (home_ ? -s * Math.sin(b * Math.PI) * W * 0.36 : 0), y: lerp(y0, up.y, b) + (home_ ? 0 : Math.sin(b * Math.PI) * 34 * U) }; } const e = spring(clamp((v - HIT + 0.12) / 0.62, 0, 1)); return { x: up.x + s * Math.sin(clamp(e, 0, 1) * Math.PI) * W * 0.33, y: lerp(up.y, low.y, e) }; };
+    const me_ = way(q), was_ = way(Math.max(0, q - 0.03)), T_ = q - HIT; X.save(); X.globalAlpha *= a;
+    if (T_ < 0) { /* one behind you, one from the other side */ const v = Math.max(0, q - 0.36), A = q < HIT - 0.3 ? way(v) : null, e = clamp((q - 0.7) / (HIT - 0.7), 0, 1), z = clamp((q - HIT + 0.3) / 0.3, 0, 1), P0 = way(HIT - 0.66), Ax = A ? A.x : lerp(P0.x, up.x - s * 12 * U, z), Ay = A ? A.y : lerp(P0.y, up.y, z), Bx = lerp(W / 2 + s * (W * 0.5 + 60 * U), up.x + s * 12 * U, e * e), By = lerp(up.y - 70 * U, up.y, e);
+      foe('chase', Ax, Ay, 25 * U, Math.atan2(me_.y - Ay, me_.x - Ax), INK); if (q > 0.7) foe('chase', Bx, By, 25 * U, Math.atan2(up.y - By, up.x - Bx), INK); }
+    else if (T_ < 0.9) { const e = ease(T_ / 0.6); X.save(); X.globalAlpha *= 1 - e; X.strokeStyle = WHITE; ring(up.x, up.y, (30 + 130 * e) * U, 9 * U * (1 - e) + 0.5); X.restore(); for (let i = 0; i < 16; i++) { const an = i / 16 * TAU + hash(i), d = (40 + 130 * hash(i + 5)) * U * e, w = (1 - T_ / 0.9); X.fillStyle = i % 4 === 1 ? GOLD : INK; disc(up.x + Math.cos(an) * d, up.y + Math.sin(an) * d + 70 * U * T_ * T_, (i % 4 === 1 ? 5 : 4 + 10 * hash(i + 9)) * U * w); } X.fillStyle = WHITE; const z = Math.max(0, 1 - T_ * 4); if (z > 0) star(up.x, up.y, 92 * U * z, 0.4); }
+    { const e = clamp((T_ - 0.75) * 3, 0, 1), p = me(), gx = (me_.x - was_.x) / U, gy = (me_.y - was_.y) / U; ground_(low.x, low.y + R * 1.1, R * e, col(), e); body(p, me_.x, me_.y, R, { mood: T_ > 0.05 && T_ < 1.5 ? 'happy' : T_ < 0 && T_ > -0.6 ? 'wide' : '', lx: clamp(gx * 0.2, -1, 1), ly: clamp(gy * 0.2, -1, 1), run: 0 }); }
+    X.restore(); if (tidy_.n !== k && T_ > 0 && T_ < 0.1) { tidy_.n = k; Snd.fx('crash', 1); }
   }
   let stoodF = null; // where the picture of the place stood at home: it grows into the page of the places
   /* What moves on the page. turn: the coin as it flips. tug: since you touched the shadow with the flag. hop: since your character jumped. fall: a coin on its way down to it. ram: two shadows that run into each other. way: how far the chase has run, and its direction. */
@@ -423,9 +436,9 @@ const UI = (() => {
   }
   function home(dt) {
     const L = homeL(), U = u(), c = col(), k = say3(c), first = !S.runs, w = wide('Drift', L.px), e0 = at(0), leave = cur === 'play', B = L.B, W = V.W;
-    if (cur === 'home' || prev === 'home') { X.save(); const a0 = X.globalAlpha = inn ? clamp(tt * 4, 0, 1) : leave ? 1 : e0.a; swim += dt * lively(dt); for (const d of flock(L, swim, inn ? 0 : leave ? ease(tt / 0.4) : 0)) { X.globalAlpha = a0 * d.fade; foe('dart', d.x, d.y, d.r, d.a, INK); } X.restore(); }
+    if (cur === 'home' || prev === 'home') { X.save(); const a0 = X.globalAlpha = inn ? clamp(tt * 4, 0, 1) : leave ? 1 : e0.a; swim += dt * lively(dt); if (S.runs) for (const d of flock(L, swim, inn ? 0 : leave ? ease(tt / 0.4) : 0)) { X.globalAlpha = a0 * d.fade; foe('dart', d.x, d.y, d.r, d.a, INK); } X.restore(); }
     if (api.debug && inn) T('Drift', L.cx, L.title, L.px, WHITE, 0.01); const dbg = api.debug; api.debug = false; [...'Drift'].forEach((ch, i) => { const e = at(i * 0.8, L.px * 0.2), lx = L.cx - w / 2 + wide('Drift'.slice(0, i + 1), L.px) - wide(ch, L.px); T(ch, lx, L.title + e.y, L.px, WHITE, e.a, 'left'); }); api.debug = dbg;
-    if (first) { hit('start', W / 2, V.H / 2, W, V.H, null, { down: 1 }); return; } if (L.P.wide) hit('start', (B.l - L.m / 2) / 2, V.H / 2, B.l - L.m / 2, V.H, null, { down: 1 }); else hit('start', W / 2, L.by / 2, W, L.by, null, { down: 1 });
+    if (first) { firstShow(L, inn ? tt : 9, inn ? 1 : 1 - ease(tt / 0.25)); hit('start', W / 2, V.H / 2, W, V.H, null, { down: 1 }); return; } if (L.P.wide) hit('start', (B.l - L.m / 2) / 2, V.H / 2, B.l - L.m / 2, V.H, null, { down: 1 }); else hit('start', W / 2, L.by / 2, W, L.by, null, { down: 1 });
     { const e = at(2), y = L.sw + e.y; X.save(); X.globalAlpha *= e.a; held('settings', L.gx, y, () => { X.fillStyle = tone(c, 0.28); disc(L.gx, y, L.bh / 2); gear(L.gx, y, L.bh * 0.29, k); }, 0.12); X.restore(); hit('settings', L.gx, L.sw, L.bh, L.bh, () => { tap(); go('settings'); }); }
     homeThings(L, dt, c, leave);
     // you, on your hill, in your colour. On both sides the ways to the boosts and to the places
@@ -450,7 +463,7 @@ const UI = (() => {
     if (taught.g !== g) taught = { g, d: 0, x: g.p.x, y: g.p.y, hide: 0, t: 0 }; taught.t += dt; taught.d += Math.hypot(g.p.x - taught.x, g.p.y - taught.y); taught.x = g.p.x; taught.y = g.p.y; if (taught.d > 130) taught.hide = Math.min(1, taught.hide + dt * 4);
     const a = !g.les || g.les.n > 0 ? 0 : clamp((taught.t - 0.35) * 4, 0, 1) * (1 - taught.hide);
     if (a > 0) { const q = (V.t * 0.62) % 1, s = Math.sin(V.t * 2.3), sx = Math.min(76, V.W * 0.2) * s, r = 10.5, x = g.p.x + sx, y = g.p.y; void q; X.save(); X.globalAlpha = a; X.lineCap = 'round'; X.strokeStyle = f.ink; X.globalAlpha = a * 0.35; X.setLineDash([2, 9]); X.lineWidth = 3; const R = Math.min(76, V.W * 0.2); X.beginPath(); X.moveTo(g.p.x - R, y); X.lineTo(g.p.x + R, y); X.stroke(); X.setLineDash([]); X.globalAlpha = a * 0.55; X.fillStyle = f.ink; disc(x, y, r); X.globalAlpha = a; finger(x + 8, Math.min(y + 40, V.H - 86), 0.95, WHITE, INK, 1); X.restore(); }
-    if (!g.les && !S.met.tap) { if (g.uses) { S.met.tap = 1; keep(); } else if (g.pw >= 1 && !Game.word && !g.orbs.length && (taught.told || 0) < 3 && taught.t - (taught.at || -9) > 6) { taught.told = (taught.told || 0) + 1; taught.at = taught.t; Game.say('Double tap', 'When the ring is full'); } }
+    if (!g.les && !S.met.tap) { if (g.uses) { S.met.tap = 1; keep(); } else if (g.pw >= 1 && !Game.word && !g.long && !g.orbs.length && (taught.told || 0) < 3 && taught.t - (taught.at || -9) > 6) { taught.told = (taught.told || 0) + 1; taught.at = taught.t; Game.say('Double tap', 'When the ring is full'); } }
     const want = !g.les && !Game.word && g.orbs.length > 1 && S.orbs === 0 && g.taken === 0; hint = clamp(hint + (want ? dt * 4 : -dt * 6), 0, 1); if (hint > 0.01 && g.orbs.length) { const y0 = Math.min(...g.orbs.map(o => o.y)), y = y0 - 78 > V.top + 118 ? y0 - 78 : Math.max(...g.orbs.map(o => o.y)) + 96, px = z(20); T('Take one', V.W / 2, y + (calm ? 0 : Math.sin(V.t * 5) * 3 + (1 - spring(hint)) * 14), px, f.ink, hint); }
   }
 
@@ -919,21 +932,25 @@ const UI = (() => {
     if (t > g0) hit('meet', lx, gy, r * 2.6, r * 2.6, () => seeIt(G)); const slot = giftsLeft() ? 0 : L.A; if (ready && pop && free && slot) { /* quieter than going on and than play: a shade of the ground */ const px = z(18), pr_ = G.t === 'news' ? '' : points(G.of), w = Math.min(W - L.m * 2, wide(G.act, px) + (pr_ ? px * 2.25 + wide(pr_, px) : 0) + 46 * U); pill('get', W / 2, slot, w, 48 * U, { ground: c, word: G.act, price: G.t === 'news' ? 0 : G.of, fill: tone(c, 0.3), ink: say3(tone(c, 0.3)), px, e: { a: clamp(pop * 2, 0, 1) * (inn ? 1 : e.a), y: 0 }, pop: Math.max(0.01, pop) }, () => seeIt(G)); }
   }
   /** What ended it, in words that sound right for each part of a run. */
-  const GOT = { 'Jump jump': 'Jumpers got you', 'No rest': 'No rest for you', Narrow: 'Too narrow', 'The deep again': 'The deep got you' }, KIND = { chase: 'Hunters', pounce: 'Jumpers', pack: 'The pack', king: 'The king' };
-  const gotYou = (R, K) => R.name && GOT[R.name] || (R.name || KIND[K.kind] || (K.maw ? 'The deep' : K.k === 'blast' ? 'Boom' : 'Arrows')) + ' got you';
+  const KILLER = { chase: 'A hunter', pounce: 'A jumper', pack: 'The pack', king: 'The king', long: 'The long one', whirl: 'A whirlpool', bolt: 'Lightning', crack: 'The ground', planet: 'A planet', tide: 'The great wave', comet: 'A comet' };
+  /** It names what really hit you, not the part of the run. */
+  const gotYou = (R, K) => (K.k === 'wall' ? 'A wall' : KILLER[K.kind] || (K.maw ? 'The deep' : K.k === 'blast' ? 'A blast' : 'An arrow')) + ' got you';
+  /** The best thing you did in this run, in a few words, or nothing. */
+  const feat = R => R.longest ? (over.share ? 'Popped a ' : 'You popped a ') + R.longest : R.streak > 2 ? R.streak + ' crashes in a row' : '';
+  /** The one small celebration over the score. */
+  const newsOf = (R, K) => K.best ? 'New best' : R.day && R.day.done ? 'Today is done: a gift' : R.longBest ? 'Longest yet: ' + R.longest : R.newLvl ? 'Further than ever' : nearBest(R) ? points(nearBest(R)) + ' to your best' : R.day && !over.share ? 'Today: ' + points(R.day.got) + ' of ' + points(R.day.n) + ' ' + R.day.unit : feat(R);
   /** How much was missing to your best score, if it was close: 15 of 100 or less. */
   const nearBest = R => !over.share && !R.isBest && R.score > 0 && R.best > R.score && R.best - R.score <= R.best * 0.15 ? R.best - R.score : 0;
-  /** How far each struck character reaches above and below its circle, so that it never lies on the score. */
-  const REACH = { fire: [2.2, 1.3], water: [2.7, 1.65], ice: [1.7, 1.35], stone: [2.1, 1.4], slime: [2.05, 1.5], wood: [1.9, 1.5], gilt: [1.6, 1.4], happy: [1.55, 1.35], iron: [1.85, 1.4], angry: [1.8, 1.4], steam: [1.95, 1.6], sad: [1.9, 2.1], scared: [2.1, 1.75], mercury: [2, 1.5], diamond: [1.7, 1.7] }, WIDE = { happy: 1, iron: 1, steam: 1, angry: 1, diamond: 1 };
   function overL() {
     const R = over.R, K = over.K, W = V.W, H = V.H, key = [W, H, V.top, V.bottom, over.share].join(); if (over.L && over.L.key === key) return over.L;
     const m = M(), U = u(), s = points(R.score), o = { key, m, U, s };
     // from the floor up
     const g = clamp((H - 568) / 300, 0, 1), top = V.top + (over.share ? m : 0), G = over.w; o.dock = dockY(); o.A = o.dock - PR() - 52 * U; o.info = over.share ? H - m - 40 * U : hadGift() ? o.A - 72 * U : G && G.ready ? o.A - 40 * U : o.dock - PR() - 22 * U;
     const best = K.best, w0 = W - m * 2, room = o.info - 24 * U - top, most = room * (s.length < 2 ? 0.2 : 0.3) / CAP; o.px = Math.min(w0 / figures(s).w, most); o.run = Math.min(w0 / slots(s).w, most); o.sh = o.px * CAP; // run: its size while it runs, px: when it stands
-    o.moment = best || R.newLvl || nearBest(R) ? 1 : 0; const pal = (best && K.pal && K.pal !== 'dot' ? 0.86 : 1) * (WIDE[K.pal] ? 0.85 : 1) * (!best && Pal.piece(K.pal || 'dot', K.form || 0) ? 0.9 : 1), [upK, dnK] = REACH[K.pal] || [1.02, 1], icons = top + (over.share ? 0 : m * 0.7 + 52 * U);
+    const seen = Pal.stand(K.pal || 'dot', K.form || 0), wide = seen.l + seen.r > 2.7; /* how far it really reaches, so that it never lies on the score */
+    o.moment = newsOf(R, K) ? 1 : 0; const pal = (best && K.pal && K.pal !== 'dot' ? 0.86 : 1) * (wide ? 0.85 : 1), dnK = seen.d, icons = top + (over.share ? 0 : m * 0.7 + 52 * U);
     o.base = o.info - (over.share ? 25 : 16) * U; // base: the foot of the last line of the score
-      const zb = o.base - o.sh - (o.moment ? 100 : 54) * U, zh = zb - top, side = K.k === 'wall' ? K.px < K.gap ? 1 : -1 : 0, a = best ? 0.9 : side ? side > 0 ? 0 : Math.PI : K.k === 'blast' ? Math.hypot(K.px - K.x, K.py - K.y) > 6 ? Math.atan2(K.py - K.y, K.px - K.x) : 0.9 : K.a, c = Math.cos(a), q = Math.sin(a), up = q < -0.3; const side_ = WIDE[K.pal] ? 1.35 : 0.84; let r = Math.min(W * 0.3, zh * (up ? 0.25 : 0.272)) * pal; if (best) r = Math.min(W * 0.27, zh * 0.3) * pal;
+      const zb = o.base - o.sh - (o.moment ? 100 : 54) * U, zh = zb - top, side = K.k === 'wall' ? K.px < K.gap ? 1 : -1 : 0, a = best ? 0.9 : side ? side > 0 ? 0 : Math.PI : K.k === 'blast' ? Math.hypot(K.px - K.x, K.py - K.y) > 6 ? Math.atan2(K.py - K.y, K.px - K.x) : 0.9 : K.a, c = Math.cos(a), q = Math.sin(a), up = q < -0.3; const side_ = wide ? 1.35 : 0.84; let r = Math.min(W * 0.3, zh * (up ? 0.25 : 0.272)) * pal; if (best) r = Math.min(W * 0.27, zh * 0.3) * pal;
       o.R = r; o.x = best ? W / 2 : clamp(W / 2 + c * W * 0.17, r * side_, W - r * side_); o.y = best ? top + zh * 0.54 : up ? top + r * (K.pal && K.pal !== 'dot' ? 1.32 : 1) + 14 * U + zh * 0.05 : clamp(top + zh * (0.56 + 0.16 * q), top + r, zb - r * dnK - 4 * U);
       if (!best && !up && Math.abs(c) > 0.8) o.y = Math.min(Math.max(o.y, icons + r * 0.2 + r), Math.max(top + r, zb - r * dnK - 4 * U)); let h = r * (best ? K.kind === 'king' ? 0.3 : 0.16 : K.kind === 'king' ? 0.98 : 0.66), hx, hy; // the head bites into you. Its tail leaves the page, or ends before the score
       for (let i = 0; i < 24; i++) { const d = r + h * (best ? 0.9 : 0.5); hx = o.x - c * d; hy = o.y - q * d; const ty = hy - q * h * 5.2, tx = hx - c * h * 5.2; if (hy + h < zb && (ty < zb || tx < -20 || tx > W + 20 ? (q >= 0 || hy + (tx < 0 ? hx / Math.max(0.01, c) * -q : (W - hx) / Math.max(0.01, -c) * -q) + h * 0.3 < zb || ty < zb) : false)) break; h *= 0.93; }
@@ -944,6 +961,7 @@ const UI = (() => {
       o.h = h; o.hx0 = hx; o.hy0 = hy; o.a = a; o.zb = zb;
     if (!best) { // the ground: you lie on it, and what breaks off comes to rest on it. low: struck from below, so nothing holds you but the thing itself
       const kind = kindOf(K), D = o.D = K.maw ? [0, -1] : K.k === 'wall' ? [0, 1] : [Math.cos(a), Math.sin(a)], lim = zb - 12 * U, stand_ = () => { o.P = struck(o); return o.S = Pal.stand(K.pal || 'dot', K.form || 0, o.P.from, o.P.hr, o.P.deep); }; let S_ = stand_(); o.low = D[1] < (K.maw ? 0 : -0.6);
+      { const f = Math.min(1, (W - 24) / ((S_.l + S_.r) * o.R), zh * 0.66 / ((S_.u + S_.d) * o.R)); if (f < 1) { o.R *= f; o.h *= f; o.hx0 = o.x + (o.hx0 - o.x) * f; o.hy0 = o.y + (o.hy0 - o.y) * f; } } // a tall or wide one is drawn smaller
       if (o.low && !K.maw) { // it comes up out of the ground (what has a tail), or it stands there, and you lie on top of it
         o.hole = kind === 'dart' || kind === 'chase' || kind === 'pounce' || kind === 'pack' ? 1 : 0; const hr = kind === 'king' ? 0.7 : K.k === 'blast' ? 0.75 : 0.62, out = kind === 'king' ? 1.45 : o.hole ? 0.62 : 1, n = -D[1]; o.h = o.R * hr; S_ = stand_(); o.R = Math.min(o.R * 1.05, (lim - top - 8 * U) / (S_.u + n * (o.P.deep + hr) + out * hr)); o.h = o.R * hr; o.floor = lim; o.hy0 = lim - out * o.h; o.y = o.hy0 - n * (o.P.deep * o.R + o.h); o.hx0 = o.x - D[0] * (o.P.deep * o.R + o.h);
       } else { o.floor = K.maw ? lim : o.y + o.R * S_.d; const to = up || o.floor < lim - 0.2 * o.R ? lim - (up ? 0 : 0.2 * o.R) : Math.min(o.floor, lim), dy = K.maw ? 0 : to - o.floor; o.y += dy; o.hy0 += dy; o.floor += dy; }
@@ -977,7 +995,7 @@ const UI = (() => {
   const STEPS = 130;
   function scatter(L, K) {
     const m = Pal.stuff[K.pal || 'dot'], B = BLOWS[kindOf(K)] || BLOWS.dart, w = Math.sqrt(clamp(B.w / m.w, 0.7, 1.6)), [c, q] = L.D, R = L.R, d = (L.floor - L.y) / R, S_ = L.S, band = Math.max(0.06, (L.zb - L.floor - 3 * L.U) / R), xl = -L.x / R + 0.1, xr = (V.W - L.x) / R - 0.1, sea = K.maw ? -d + L.P.deep + 0.02 : 0, list = []; let n = 0;
-    const all = m.bits.concat(kindOf(K) === 'blast' ? [['ink', 4, 0.05, 0.12, 'solid']] : []);
+    const all = m.bits.map(b => ((K.form || 0) > 2 && { leaf: 1, ember: 1 }[b[0]] ? [b[0] + 'Max', ...b.slice(1)] : b)).concat(kindOf(K) === 'blast' ? [['ink', 4, 0.05, 0.12, 'solid']] : []);
     for (const [pic, many, r0, r1, how] of all) for (let i = 0; i < many; i++) {
       const h = j => hash(++n * 1.7 + j), a = h(1), b = h(2), g = h(3), v = h(4), r = 1.3 * lerp(r0, r1, a * a), at = lerp(xl, xr, (i * 0.618 + 0.3 * v + 0.2) % 1), side = how === 'gas' || how === 'spark' ? i % 2 ? 1 : -1 : at < 0 ? -1 : 1, // at: where it comes to lie
         P = new Float32Array(STEPS * 4), o = { pic, how, r, P, land: 99, back: i % 3 === 0 || how === 'gas' || pic === 'ink' || !!K.maw, late: 0.02 * (i % 3), sea: K.maw ? 1 : 0 };
@@ -995,7 +1013,7 @@ const UI = (() => {
     } return list;
   }
   /* What you wear is knocked off your head: it turns over in the air, falls beside you on the side where the thing is not, hops once and rocks until it lies still. */
-  const LEAN = { stone: 1.2, wood: 0.5, angry: 0.1, dot: 0.05, sad: 0.42, scared: 0.3, iron: 0.16, steam: 0.7 }, AIR = 0.56;
+  const LEAN = { stone: 1.2, dot: 0.05, iron: 0.16, steam: 0.7 }, AIR = 0.56;
   function gearOf(L, K) {
     const P = Pal.piece(K.pal || 'dot', K.form || 0); if (!P) return null; const W = V.W, R = L.R, side = L.side || (L.D[0] < -0.02 ? -1 : 1), lean = side * (LEAN[K.pal || 'dot'] === undefined ? 0.14 : LEAN[K.pal || 'dot']), c = Math.cos(lean), q = Math.sin(lean); let l = 0, r = 0, u = 0, d = 0; for (const [x, y] of P.P) { const a = x * c - y * q, b = x * q + y * c; l = Math.max(l, -a); r = Math.max(r, a); u = Math.max(u, -b); d = Math.max(d, b); }
     const z = Math.min(0.85, W * 0.27 / ((l + r) * R), 1.05 / (u + d)), w = (l + r) * z * R, x = side > 0 ? W - 9 - r * z * R : 9 + l * z * R; // and you make a little room for it
@@ -1091,8 +1109,8 @@ const UI = (() => {
     X.save(); X.globalAlpha *= a0 * in_; X.translate(m, L.base); X.scale(1 + push, 1 + push); X.fillStyle = WHITE; X.textAlign = 'left'; X.textBaseline = 'alphabetic'; for (let i = 0; i < 10; i++) inkOf(String(i)); inkOf(','); /* measured before the size is set */ X.font = face(px); { const al = X.globalAlpha; for (let i = 0; i < cnt; i++) { const ch = str[i], f = F.list[i], mid = lerp(Z.c[i], f.c, set) * px; X.globalAlpha = al * (i < lead ? 0.25 : 1); const g = inkOf(ch), w = (end - 0.05 - i * 0.045) / 0.34, up = jumpy && w > 0 && w < 1 ? Math.sin(w * Math.PI) * jumpy * px : 0; /* a new best runs through the figures like a wave */ X.fillText(ch, mid - (g.l + g.r) / 2 * px, -up); } } X.restore(); if (api.debug && set === 1) { note('text', L.s, m, L.base - L.sh, F.w * L.px, L.sh, 1); log[log.length - 1].px = L.px; log[log.length - 1].c = WHITE; }
     if (inn && !over.share && !calm) { const n = Math.floor(Math.sqrt(run) * 11); if (t > RUN && run < 1 && n > over.n && R.score) { over.n = n; Snd.fx('score'); } } if (inn && !over.share && run >= 1 && !over.done) { over.done = 1; if (K.best) { Snd.fx('best'); buzz('big'); } else if (R.newLvl) { Snd.fx('levelUp', R.lvl); buzz('levelUp'); } else if (R.score) buzz('tick'); }
     // how far you came, and one small celebration when it is further than ever
-    { const y = L.base - L.sh - 27 * U, e = come(RUN), who_ = gotYou(R, K), near_ = nearBest(R), news = K.best ? 'New best' : R.newLvl ? 'Further than ever' : near_ ? points(near_) + ' to your best' : ''; T(who_, m, y + e.y, size(who_, z(24), W - m * 2), WHITE, e.a, 'left');
-      if (news) { const big = K.best || R.newLvl, gold = near(c, GOLD) ? WHITE : GOLD, q = calm ? 1 : spring((t - T1 - 0.06) / 0.34), pp = z(K.best ? 24 : 20), w = Math.min(W - m * 2, wide(news, pp) + 36 * U), h = (K.best ? 46 : 40) * U, cx = m + w / 2, y1 = y - 47 * U; if (q > 0.01) { X.save(); X.globalAlpha *= a0; const b = clamp((t - T1 - 0.06) / 0.7, 0, 1);
+    { const y = L.base - L.sh - 27 * U, e = come(RUN), who_ = gotYou(R, K), news = newsOf(R, K); T(who_, m, y + e.y, size(who_, z(24), W - m * 2), WHITE, e.a, 'left');
+      if (news) { const big = K.best || R.newLvl || R.longBest || news === feat(R), gold = near(c, GOLD) ? WHITE : GOLD, q = calm ? 1 : spring((t - T1 - 0.06) / 0.34), pp = z(K.best ? 24 : 20), w = Math.min(W - m * 2, wide(news, pp) + 36 * U), h = (K.best ? 46 : 40) * U, cx = m + w / 2, y1 = y - 47 * U; if (q > 0.01) { X.save(); X.globalAlpha *= a0; const b = clamp((t - T1 - 0.06) / 0.7, 0, 1);
         if (big && b < 1 && !calm) { X.fillStyle = gold; const n = K.best ? 18 : 11; for (let i = 0; i < n; i++) { const an = i / n * TAU + 0.3, d = ease(b) * (30 + 34 * hash(i + 4)) * U * (K.best ? 1.35 : 1); disc(cx + Math.cos(an) * (w * 0.42 + d), y1 + Math.sin(an) * (12 * U + d) + b * b * 20 * U, (3 + 4 * hash(i)) * U * (1 - b)); } }
         X.translate(big ? cx : m, y1); X.scale(q, q); X.translate(big ? -cx : -m, -y1); if (big) fillPill(cx, y1, w, h, gold); else { /* how near: the bar is as full as you were */ fillPill(cx, y1, w, h, tone(c, 0.24)); X.save(); pillPath(cx, y1, w, h); X.clip(); const f = clamp((t - T1 - 0.1) / 0.5, 0, 1); X.fillStyle = tone(c, 0.5); X.fillRect(cx - w / 2, y1 - h / 2, w * R.score / R.best * (calm ? 1 : ease(f)), h); X.restore(); } T(news, cx, y1, size(news, pp, w - 24 * U), big ? INK : say3(tone(c, 0.4))); X.restore(); } } }
     if (over.share) return;
@@ -1106,7 +1124,7 @@ const UI = (() => {
   /** The same poster for sharing: no goals, only the end of the run, on a canvas of w x h points. */
   api.poster = (w, h, d) => {
     const R = Game.result; if (!R) return; if (over.R !== R) opened(); const keepL = over.L, i0 = inn; over.share = 1; over.L = null; inn = true; X.setTransform(d, 0, 0, d, 0, 0); X.globalAlpha = 1; X.fillStyle = over.bg; X.fillRect(0, 0, w, h);
-    const D = { ...dot }, N = { ...seen }; overS(0); Object.assign(dot, D); Object.assign(seen, N); const m = M(), y = h - m - 13, c = on(over.bg); logoMark(m + 14, y, 14, INK, WHITE); T('Drift', m + 36, y, 24, c, 1, 'left'); over.share = 0; over.L = keepL; inn = i0;
+    const D = { ...dot }, N = { ...seen }; overS(0); Object.assign(dot, D); Object.assign(seen, N); const m = M(), y = h - m - 13, c = on(over.bg); logoMark(m + 14, y, 14, INK, WHITE); T('Drift', m + 36, y, 24, c, 1, 'left'); { /* the dare */ const s_ = 'Beat me', px = 25, bw = wide(s_, px) + 44; fillPill(w - m - bw / 2, y, bw, 50, near(over.bg, GOLD) ? WHITE : GOLD); T(s_, w - m - bw / 2, y, px, INK); } over.share = 0; over.L = keepL; inn = i0;
   };
   const leave = () => { Snd.fx('back'); Game.quit(); if (cur !== 'home') go('home'); };
 

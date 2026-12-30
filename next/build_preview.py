@@ -16,7 +16,7 @@ def r(a,b):
 r("function tail(s, w, c, a, u = 'x', v = 'y') { ","function tail(s, w, c, a, u = 'x', v = 'y') { if (u === 'x') return; ")
 i=g.index("    let bk = null; for (const k in g.on) if (g.on[k] > 0 && LOOK[k]) bk = k; const mag"); j=g.index("\n",i); line=g[i:j]; assert line.rstrip().endswith('}'); body=line.rstrip()[:-1]; g=g[:i]+"    }"+g[j:]
 r("    Pal.draw(g.pal, p.x, p.y, R / (Pal.BALL || 0.64), { t, run: 1, exact: 1, on: ground(g), bad: L.bad,","    if (!g.over) { "+body.strip()+" }\n    Pal.draw(g.pal, p.x, p.y, R / (Pal.BALL || 0.64), { t, run: 1, exact: 1, on: ground(g), bad: L.bad,")
-i=g.index("const PKEYS = Object.keys(PALS);"); g=g[:i]+"for (const k of ['happy', 'angry', 'sad', 'scared']) delete PALS[k]; PALS.steam.name = 'Air'; "+g[i:]
+i=g.index("const PKEYS = Object.keys(PALS);"); g=g[:i]+"for (const k of ['happy', 'angry', 'sad', 'scared']) delete PALS[k]; PALS.steam.name = 'Air'; PALS.wood.name = 'Leaf'; "+g[i:]
 wr(out, g)
 h = g.replace('<title>Drift</title>', '', 1)
 if '<meta name="claude:search"' in h: a = h.index('<meta name="claude:search"'); h = h[:a] + h[h.index('>', a) + 1:]
