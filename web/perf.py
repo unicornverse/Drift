@@ -27,7 +27,6 @@ SC={
  'gifts':"n=420;pre=()=>{Game.start(206,600);S.gifts=6;const g=Game.g;g.gifts=3;g.grace=0;g.t=30;g.score=9000;g.darts.push({x:g.p.x,y:g.p.y,vx:0,vy:0,a:0,r:9});for(let j=0;j<200;j++){Game.step(1/60);Game.draw(1/60)}};f=i=>{UI.debug=true;if(i>90&&i%25==0){const L=UI.log.filter(q=>q.kind=='hit'&&['gift','giftBig','giftNext','more','next'].includes(q.id)||q.kind=='hit'&&/^gift(?!No)/.test(q.id)).pop();window.__ids=[...new Set(UI.log.map(q=>q.id))].slice(-9);if(L){UI.down(L.x+L.w/2,L.y+L.h/2);UI.up(L.x+L.w/2,L.y+L.h/2)}}UI.log.length=0}",
 }
 for b in BOOSTS: SC['b-'+b]="n=330;pre=()=>{Game.start(206,600);Game.g.lvl=5};f=i=>{const g=Game.g;hand(g,i);busy(g,24);if(i==15)g.take({k:'%s',x:g.p.x,y:g.p.y});if(i==180){g.pw=1;g.use()}}"%b
-for k in 'dot fire water ice stone slime wood gilt happy iron angry steam sad scared mercury diamond'.split(): SC['pw-'+k]="n=300;pre=()=>{S.pals.push('%s');S.pal='%s';S.up['%s']=[5,5,5];Game.start(206,600);Game.g.lvl=5};f=i=>{const g=Game.g;hand(g,i);busy(g,24);if(i==40||i==200){g.act=0;g.pw=1;g.use()}}"%(k,k,k)
 for p,e in (('field',''),('sea','tide'),('storm','dark'),('lava','split'),('space','comet')):
   SC['p-'+p]="n=700;pre=()=>{S.place='%s';for(let i=0;i<200;i++){Game.step(1/60);Game.draw(1/60)};Game.start(206,600);Game.g.lvl=5};f=i=>{const g=Game.g;hand(g,i);if(i==200&&'%s'){FORMS['%s'](g,2,(t,h)=>g.cues.push({t,f:h}))}}"%(p,e,e or 'x')
 JS="""()=>{const {Game,UI,S,V,Uni,Snd,FORMS}=__d;let n=200,f=()=>{},pre=()=>{},cold=0,busy,hand;let s=7;Math.random=()=>{s=(s*16807)%%2147483647;return s/2147483647};

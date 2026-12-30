@@ -56,3 +56,15 @@ Worth knowing, so they do not come back:
 | 4.9 (29 Dec) | "Like Subway: we upgrade the tools, not the characters", one form each, looks to unlock. "Keep the dot like the original with proper material." Saw 16 dots in three looks and the painted ones side by side and chose: Dot painted, all others dot. "Make it perfect." Then: Dot as a dot too; a cracked porcelain Dot was tried and refused ("looks dangerous, keep characters cute"), the first white / pearl / night Dot is back. "Third look I cannot even see its face": dark looks now have glowing eyes (`glow` per look in each LIVE), every face gets a pale rim where the body is dark, Gold and Mercury lost their sly half lids. |
 | 4.8 (29 Dec) | "Characters and Max not up to mark, too low poly, make them like Pinterest, use a subagent for each." 16 agents painted new forms; Steam, Sad and Dot redone. He then said the motion felt off and not smooth; shader-drawn ones were tried and refused; he chose the painted sheet: "this prev was good, go with this but make animation good". Built the mesh rig on springs and put it in the app. |
 | 4.7 (28 Dec) | Saw the boosts (from his notebook), the stronger Max powers (after research: "max looks ridiculous, make it best, learn from Japanese and Chinese games"), the new forms and the life. Said "continue building". All four went in: new forms are the default (window.__forms = old shows the old ones), characters alive, Max powers in three beats, Giant, Yo-yo, Hole, Crowd as your team, Beam with hands. |
+
+**29 December 2026:** the owner asked to roll back to draft 4.6 (commit `9f8fbe5`). He gave no reason. 4.7 to 4.11.1 stay in git (`2c1902e`).
+
+**30 December 2026, the new characters** (details and the list of refused looks: `next/README.md`)
+- He asked for new characters and powers: alive, proper animation, Max with a creative power. "All max look off."
+- Refused one after another: 3D balls ("stop adding those mini circles"), figures with arms and legs ("first understand our game"), Blender toys, all sideways ghosts, all liquid ("be on ground").
+- Then only the Dot, as the same kind of being as the shadows. His own picture: a round ghost with a soft flowing bottom. "It is alive, but too much shaking of the bottom part": fixed.
+- A bigger, coloured Max: "very bad. For max we have to think, not just big." The rule for Max was written into `CLAUDE.md`.
+- All 16 in that style: "remove happy, angry, sad, scared, we only use elements. Gold, ice, wood are the worst, use Pinterest."
+- Objects with eyes (stump, gold bar, gem): "water, ice, stone, wood, gold, iron, mercury, diamond can change; Max of iron and mercury is good."
+- Living bodies: "why did you change the dot forms? Why are the first three forms the same? Evolution, from one form to the final form." "Stone is good."
+- Now every character has four different forms, one thing grows. Shown at 3 in the night, no answer yet.

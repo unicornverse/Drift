@@ -189,18 +189,18 @@ In 3.1 the nine orbs with their loud worlds went. The owner: "those orbs are not
 |---|---|---|---|
 | Rush | start | 4.5 s | You shoot forward, coins pour, all you touch bursts |
 | Bubbles | start | 6 s | All stand still. Break one and it runs on to the others |
-| Giant (`big`) | start | 6.5 s | You are a giant: you knock them over like pins and grow with each hit, your steps ring on the ground. A stomp at the end |
+| Big | start | 6.5 s | Each bite makes you bigger. A stomp at the end |
 | Scare | 8 | 6.5 s, up to 3 s more | They flee, tire, and you catch them |
 | Bolt | 20 | 8 s | Every half second lightning strikes the nearest hunter and up to two more. You can still be hit |
 | Decoy | 35 | 8 s | A double runs on its own. The hunters chase it and crash. You can still be hit |
-| Yo-yo (`swing`) | 50 | 8 s | A heavy yo-yo on a stretchy string (it gives up to 178, then pulls hard; it thins, sags and quivers). Curves whip it out. What it hits hard flies on and breaks others. The string hits too |
+| Swing | 50 | 8 s | A heavy ball on an elastic. Curves whip it out. What it hits hard flies on and breaks others. The elastic hits too |
 | Bombs | 70 | 8 s | You drop bombs behind you. They go off when a shadow comes near |
-| Hole | 95 | 6 s | A hole in the ground ahead of you pulls them in from 340 away. It is seen to suck: arms wind in, streaks stream in, shadows are pulled out like taffy and pop in |
+| Hole | 95 | 6 s | A hole in the ground ahead of you pulls them in from 340 away |
 | Wind | 125 | 8 s | Move: a gust blows away what is in front of you, and what is very near |
-| Crowd | 160 | 8 s | Six little helpers throw themselves at shadows: you twice and the other characters you have |
-| Beam | 200 | 6 s | First 0.85 s of charge (`BEAMC`): two little hands come out of you and gather light, the camera leans in, nothing can hurt you and its time does not run. Then it fires: a column of light from your hands to the top, wide at first. Move sideways and sweep the road |
+| Crowd | 160 | 8 s | Six little yous throw themselves at shadows |
+| Beam | 200 | 6 s | A column of light from you to the top. Move sideways and sweep the road |
 
-- In Rush, Bubbles, Giant and Scare nothing can hurt you (and in the charge of Beam). In the others you can still be hit. In Rush and Big the wave waits.
+- In Rush, Freeze, Big and Scare nothing can hurt you. In the others you can still be hit. In Rush and Big the wave waits.
 - Two together: both work, each for at least 4 seconds.
 - A newly unlocked boost is always in the first pair of the next run.
 

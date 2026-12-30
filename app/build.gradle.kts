@@ -15,8 +15,8 @@ android {
         applicationId = "com.jigar.drift"
         minSdk = 26
         targetSdk = 35
-        versionCode = 30
-        versionName = "4.11.1"
+        versionCode = 31
+        versionName = "4.6.1"
         manifestPlaceholders["appName"] = "Drift"
     }
 

@@ -1,6 +1,6 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 4.11.1, 29 December 2026). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 4.6.1, rolled back on 29 December 2026). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
@@ -37,6 +37,13 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 - The enemies are one family of black shadows with small white eyes. The road is a few pale streaks, never scenery.
 - No clutter, no neon glow, nothing that looks like generic AI art. No emoji.
 
+**The rule for Max (30 December 2026, the owner: "for Max we have to think, not just big")**
+- Max is a new IDEA, never more of the same. Refused again and again: bigger, longer, more folds, more colours, more glow, added parts, crowns, things that circle it.
+- Say the Max in one sentence without the words bigger, more, longer, brighter. If you cannot, it is not a Max yet.
+- It must change what the character means and how its power plays, and still be the same being at the same size. Taking something away can be stronger than adding.
+- It must be known in one second at run size, next to the first form.
+- Think first and tell him the idea in words. Then one picture. Build only after his yes.
+
 **Honest and original**
 - Original art, characters, music and code only. Do not copy any existing game or any picture. Pinterest and other games are for learning only.
 - If you browse Pinterest on the owner's account: never save, follow or post.
@@ -46,6 +53,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 ## Where things are
 | Path | What |
 |---|---|
+| `next/` | The new characters, not in the app yet. Start with `next/README.md` |
 | `web/logo.js` | The logo as a small drawing function. Icon files: `app/src/main/res/`, `docs/logo.svg`, `docs/icon-512.png` |
 | `web/core.js` | Screen, drawing helpers, saving |
 | `web/game.js` | All rules and difficulty. No drawing, so it also runs in Node |
@@ -73,8 +81,28 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
-## Start here (29 December 2026, version 4.11.1)
-The owner changed to another Claude account. You continue from this point.
+## START HERE (30 December 2026): new characters, half way
+The owner continues from another computer and another Claude account. That Claude knows nothing of the old chat; everything it needs is in this file, `next/README.md` and `docs/HISTORY.md`.
+
+**What we are doing:** he wants new characters and new powers. They are drawn and moving, but NOT in the app. Everything is in the folder `next/`:
+1. Read `next/README.md` (what he likes, what he refused, how to build).
+2. Look at `next/look/evolution.png` and `next/look/film.mp4`. Play `next/play.html`.
+3. Ask him which ones are not right yet. He was asked on 30 December and has not answered.
+4. When he says good: put the characters into `web/`, build the new Max powers, make it lighter, then the shadows in the same style. The steps are at the end of `next/README.md`.
+
+**Decided by him:** only elements, 12 characters (Happy, Angry, Sad and Scared go out). Four clearly different forms that grow into each other. Good and minimal, alive, smooth, no objects with eyes. Look at Pinterest yourself before drawing. Where the older "Look" rules in this file say something else about the characters, this wins.
+
+**Not decided:** one upgrade bar with five steps instead of Power, Lasts and Ready (our idea).
+
+**The app itself** is 4.6.1 (versionCode 31), built on his PC "msi", installed file sent to him on 29 December. Nobody told us how it feels on the phone.
+
+**Another computer:** its debug key is different, so Android can refuse to install over the app on his phone. NEVER tell him to uninstall: that erases his scores. Use `tools/build-test.bat` instead (a separate app "Drift test"), or copy the key file from the home PC by hand to `tools/debug.keystore` (never into git).
+
+## Rolled back to 4.6 (29 December 2026)
+The owner asked to go back to draft 4.6. The game (`web/*.js`, `web/build.py`, `index.html`) is that of commit `9f8fbe5` (versionName 4.6.1). versionCode is 31, so it installs over 4.11.1; the signing and the build scripts are the newer ones. Everything below about 4.7 to 4.11.1 describes commit `2c1902e`, not the game now. `web/art`, `web/dots`, `web/live`, `web/new_boosts.js` and `web/new_worlds.js` are left over from it and not built in.
+
+## Old notes, 4.1 to 4.11.1
+Only what is written about 4.6 and older is true for the game now.
 
 **4.11.1** (speed): never rotate a whole world or a big picture each frame (it made the places page 3x slower); small icons on shelves stay one still picture. Measure with `python perf.py old=OLD.html,new=NEW.html home,orbs,finds,swipe-finds,run 1` before you send a build.
 
@@ -123,6 +151,7 @@ The debug app opens all characters and boosts and gives 99 999 coins and 5 gems,
 - Installing: see `docs/WORKFLOW.md`. The PC builds when `tools/install.flag` appears. "No connected devices" means Wireless debugging is off on his phone; then send him `app/build/outputs/apk/debug/app-debug.apk`. Never tell him to uninstall: that erases his scores.
 
 ## What could come next
+0. The new characters and powers (see START HERE). This comes first.
 1. Fix what he feels in 4.6.
 2. The first way to earn money: watch to continue (see the end of `docs/GAME_DESIGN.md`).
 3. A Play Store release: own signing key, store pictures, privacy text (`docs/WORKFLOW.md`). Search properly whether the logo is free.
