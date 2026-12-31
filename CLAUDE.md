@@ -94,19 +94,30 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
-## START HERE (31 December 2026, 23:00): 5.9.0, the new king and the losing scene, waiting for his answer
+## START HERE (31 December 2026, 23:00): 5.9.0 is on his phone. He wants a better story: we must be the good one
 **You are probably on his home PC ("msi") with another Claude account and know nothing of the old chats. All of it is in this repo.** Do this:
 1. `git pull` (or `git clone https://github.com/unicornverse/Drift.git`). If the home PC has old changes of its own, do not throw them away: ask him. Check: `app/build.gradle.kts` says versionCode 43, 5.9.0.
 2. Read this file, then `docs/HISTORY.md` (what he said, word for word), then `docs/FEEDBACK.md`.
 3. Look at `docs/story-5.9.png`, `docs/new-5.7.png`, `docs/new-5.6.png`, `docs/places-5.5.png`, `docs/dangers-5.4.png`, `docs/boosts-5.4.png` and `docs/all-characters.png`. Open `app/src/main/assets/index.html` in a browser to play.
-4. Ask only: "How does the story feel, at the start and when you lose?" Then fix what he names. He has not yet said which path of 5.5 is the best or too hard.
+4. **The next job is the story, see right below.** 5.9.0 is on his phone and he does not like its end.
 
-**Building:** the home PC has the right key, so `tools/build-phone.bat` fits his phone. Raise versionCode (next: 43) and versionName each time. `tools/make-apk.py` makes the app without Android Studio, but needs `tools/Drift.apk` and `tools/debug.keystore`, which are not in git.
-**Checks before each build:** `node names.js`, `node practice.js`, `node bots.js` in `web/`; `python soak.py`, `python shots.py menu,pow1,over`, `node crash_distance.js` in `tools/checks/` (the first line of each file says what it does; Python needs `playwright` and `pillow`). `python look_run.py game.html out.png "sea:12|b-rush:2:storm|page:orbs:rush"` makes one sheet of real pictures. Always look at the pictures yourself.
+### NEXT JOB: a story in which WE ARE THE GOOD ONE (31 December, 23:01, not started)
+He said of 5.9.0: "the current one is not good. That end screen feels like we are the bad person here. We don't want to be like that. Maybe we have to find some better idea than this."
+He is right, and it is the story itself, not the drawing: we steal, the king is cute, sleeps and hugs his light, and when we lose he is happy and we sit there punished. So everybody feels for the king.
+**What must be true of the new one:** the player is good and brave. The king took something, we bring it back. Losing is never a punishment: it is funny or makes you want to go again. It is understood in one second without words. Nobody leaves your body (he did not get that in 5.8). It fits the game: black is danger, colour is good, coins are drops of light.
+**Ideas, told to him in words, he has NOT chosen yet. Ask him which one, then ONE picture, then build:**
+1. **Bring the light back** (our favourite). The world was full of colour. The king of the shadows swallowed all its light, only one small spark slipped out of his fingers: you. You run and collect the drops of light (coins). *When you lose:* it gets dark, the shadows bend over you, sure that they have won. But deep inside you the spark still glows. Your eyes open, they jump back in fright, you stand up: one more go. Later perhaps: the further you came, the more of the hill is in colour again.
+2. **Free the friends.** The king has put Water, Gold, Slime and the others into his sack. You got away and come back for them; a new character is a friend you freed. *When you lose:* you land in the sack too, among your friends, all push, the sack bursts, out you pop.
+3. **Only a game of tag.** Nobody is bad. *When you lose:* they catch you, all fall on one heap and laugh, the king points: again!
+**What can stay:** the king and the small ones (`art/king.py`), the light, the moments and the weight in `web/story.js`, `Tale.begin` (they rise behind you), the page `tale`, the sounds. **What must change:** `Tale.film` (nobody steals from a sleeping one; the king must look greedy, not sweet: no hug, no happy sleep) and `Tale.lose`. Raise `S.met.tale` to 3 so all see the new film once. Change the story part of `docs/GAME_DESIGN.md`.
+**Look at it while you work:** `python tools/checks/story.py film|lose|begin out.png ...` (its first lines say how). `docs/story-5.9.png` shows what he refused.
+
+**Building:** the home PC has the right key, so `tools/build-phone.bat` fits his phone. Raise versionCode (next: 44) and versionName each time. `tools/make-apk.py` makes the app without Android Studio, but needs `tools/Drift.apk` and `tools/debug.keystore`, which are not in git.
+**Checks before each build:** `node names.js`, `node practice.js`, `node bots.js` in `web/`; `python soak.py`, `python shots.py menu,pow1,over`, `node crash_distance.js` in `tools/checks/` (the first line of each file says what it does; Python needs `playwright` and `pillow`). `python story.py` photographs the story. `python look_run.py game.html out.png "sea:12|b-rush:2:storm|page:orbs:rush"` makes one sheet of real pictures. Always look at the pictures yourself.
 **Measure on his phone, always:** his computer cannot show a freeze. `tools/checks/phone_bench.py` puts a test into the page, `tools/checks/bench.js` is the test. When `tools/watcher.alive` is fresh and the phone is connected, `tools/install.flag` installs and `tools/adb.flag` (one adb line each) answers in `tools/adb-out.txt`. Put the real game back afterwards.
-**Saving:** he wants each finished version pushed. Commit and push, or he double-clicks `tools/push.bat` (change its message first).
+**Saving:** he wants each finished version pushed. Commit and push, or he double-clicks `tools/push.bat` (change its message first). Then read `tools/push-log.txt`: it must end with EXIT=0. On 31 December he thought it was pushed, and GitHub had refused it, because his work PC had pushed 5.7 before. Two PCs: always `git pull` before you work on the other one.
 **How he works:** short simple words, never long technical talk. He sends short messages while you work: read them at once. He judges pictures hard; show one good picture, not many. When he sends a link, look at it. He is logged in to Pinterest: look only, never save, follow or post, and never copy a picture.
-**Open:** his answer on the new king and the losing scene (5.9), on Fly, Shots and Fireworks (5.7) and on the water wave of 5.6; the long one, the sounds and the crashes of 5.2; better forms for Ice, Iron and Fire (offered, no answer); a store page and then a link in the share text; earning money (end of `docs/GAME_DESIGN.md`); his music and sounds nobody listened to on a phone.
+**Open:** which of the three stories (above); his answer on Fly, Shots and Fireworks (5.7) and on the water wave of 5.6; the long one, the sounds and the crashes of 5.2; better forms for Ice, Iron and Fire (offered, no answer); a store page and then a link in the share text; earning money (end of `docs/GAME_DESIGN.md`); his music and sounds nobody listened to on a phone.
 
 **5.9.0, the king and the losing scene.** He said of 5.8: "it's good but maybe more good, animation, that big creature design, and that end scene I didn't get it: like that whole character left our body". So: **when you lose only the light leaves you.** You stay where you are, small and black. The king comes, takes the light into his arms, is happy, falls asleep, and you sit there and look at it (`Tale.lose`, moments in `LOSE`).
 - **The king of the story** is painted in layers (body, arms, five points of the crown, the small ones) by `art/king.py`, each with a second picture that is only the light on it. `king()` and `sit()` in story.js move them. The king in a run is still the old one in foes.js: he did not ask for that one.
@@ -245,7 +256,7 @@ The debug app opens all characters and boosts and gives 99 999 coins and 5 gems,
 - Installing: see `docs/WORKFLOW.md`. The PC builds when `tools/install.flag` appears. "No connected devices" means Wireless debugging is off on his phone; then send him `app/build/outputs/apk/debug/app-debug.apk`. Never tell him to uninstall: that erases his scores.
 
 ## What could come next
-0. What he says about 5.9 (see START HERE). This comes first.
+0. The new story (see START HERE). This comes first.
 1. The shadows in the same soft style: a picture first.
 2. The first way to earn money: watch to continue (see the end of `docs/GAME_DESIGN.md`).
 3. A Play Store release: own signing key, store pictures, privacy text (`docs/WORKFLOW.md`). Search properly whether the logo is free.

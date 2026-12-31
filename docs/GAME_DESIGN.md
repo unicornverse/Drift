@@ -295,4 +295,6 @@ A place is a road you travel. Once in every chapter (not beside the great shadow
 In the first chapters every path is wider (`easy` in journey.js). A boost or a power that makes you safe also makes the walls give way.
 
 ## The story (5.8.0, new end in 5.9.0)
+**Will be replaced:** he feels like the bad one in it (31 December, 23:01). See "NEXT JOB" in `CLAUDE.md`.
+
 The king of the shadows sleeps with a small light in his arms, all the others round him. A little one takes it out of his arms, swallows it and becomes Dot. They want it back. Two that crash lose small drops of light: the coins. The light brings the colour: where nobody carries it, it is dark. When you are caught only the light leaves you: you are small and black again, and the king takes it back into his arms and falls asleep. "One more go" is taking it back.
