@@ -225,8 +225,8 @@ Fourteen boosts, each one verb everybody knows. Two different ones come down in 
 | Rush | start | 4.5 to 7 s | You crouch, are thrown forward, and the whole road races at you: lines of shadows and coins. What you hit flies back past you. It slides out softly | reaches 34 (26) | 42 |
 | **Boomerang** (`boomer`) | start | 8 to 13 s | Flies out in a wide bow through the nearest shadow and comes back to where you are now, cuts both ways. Caught, it flies again at once, 18 further each time. Every fourth it cuts gives a coin | flies 65 further | two at once |
 | Big | start | 6.5 to 9 s | You are the bowling ball | 6 larger | 12 larger |
-| Scare | 6 | 6.5 to 9 s, up to 3 s more | They flee, tire, and you catch them | grabs 7 further | 14 further |
-| **Bounce** (`jump`) | 10 | 7 to 9.5 s | You leap (0.65 to 0.8 s in the air), your shadow and a light disc show where you land. Landing throws all within 108 away, and they knock down others. Each leap a little higher and harder, the last one hardest | 132 | 158 |
+| **Fly** (`fly`) | 6 | 6 to 8.5 s | You rise on small wings, nothing can reach you. The road runs 1.4 times as fast, coins lie in one long swing from side to side. You land with a blow of 140 | two coin roads that cross | coins within 120 fly to you |
+| **Shots** (`gun`) | 10 | 8 to 13 s | Two small guns at your sides fire up the road, one shot every 0.11 s, left and right in turns. A shot bends to what is near its way. King: 4 hits for one heart, wall 6, bomb 2, danger of a place 5. Every fifth gives a coin | both fire at once | two more to the sides |
 | Bolt | 14 | 8 to 13 s | Every half second lightning strikes the nearest and up to two more | 4 at once | 5 |
 | Decoy | 22 | 8 to 13 s | A double runs on its own, hunters chase it and crash | it bursts at the end (120) | 170 |
 | Swing | 32 | 8 to 13 s | A heavy ball on an elastic | ball 31 (25) | 37 |
@@ -235,10 +235,10 @@ Fourteen boosts, each one verb everybody knows. Two different ones come down in 
 | Wind | 71 | 8 to 13 s | Move: a gust blows them away, 225 far | 270 | 315 |
 | Crowd | 86 | 8 to 13 s | Six little yous throw themselves at shadows | eight | ten |
 | Beam | 102 | 6 to 8.5 s | Light gathers for 0.4 s, then a column from you to the top. Sweep: it bends a little behind you. The king stops it | 42 (34) half its width | 50 |
-| **Mirror** (`mirror`) | 118 | 8 to 13 s | Curved glass in front of you turns to the nearest danger by itself. What touches it flies straight back (to `d.from`, if the shadow has a sender, or to the next one in that direction) and breaks up to three. You can be hit from behind | wider | almost half round you |
+| **Fireworks** (`works`) | 118 | 6.5 to 9 s | What you touch shoots up and bursts (94 far), and what the burst reaches shoots up too, never more than 18 at once. You send one up every 0.62 s. At the end five at once | 109 | 124 |
 
 - **Five steps for each** (`S.lv[key]` 0 to 5, `LVCOST` 80, 160, 300, 500, 800, `lastsFor`, `strongAt`): every step lasts longer, the third and the fifth are also stronger. Bought on the boosts page (`steps`, `seconds`, `buyStep` in screens.js). After every second run the end page offers the next step of the boost you took most. In a run: `g.steps`, `g.secs(k)`, `g.power_(k)` (0, 1, 2). `node bots.js 24 steps` measures them: with all at 5 a run gets a little longer and richer at most, and none of the bots lives forever.
-- In Rush, Big, Scare and Bounce nothing can hurt you. In the others you can still be hit. In Rush and Big the wave waits.
+- In Rush, Big, Fly and Fireworks nothing can hurt you. In the others you can still be hit. In Rush and Big the wave waits.
 - A boost never changes the ground (he asked for it on 31 December 2026). The road keeps its colour, a soft light runs out once. The road only gets a new colour with a new chapter.
 - Two together: both work, each for at least 4 seconds.
 - A newly unlocked boost is always in the first pair of the next run.

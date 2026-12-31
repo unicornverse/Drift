@@ -151,7 +151,7 @@ One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (tota
 - **main.js:** `S.placeBest = { field, sea, ... }`, `Game.result.place` and `.placeBest`.
 
 ## New in 4.4
-- **game.js:** `g.name`, `g.order`, `chapter()`, `warm(n)`, `g.hot`, `g.dbl` / `g.dblT`, `g.bestAt`. `g.rangs`, `cast`, `rangsFly` (Boomerang), `g.hopper`, `leaping`, `stomp` (Bounce), `g.glass`, `mirroring` (Mirror), events `cast`, `catch`, `leapUp`, `stomp`, `send`; `begin(k)` puts into your hands what a boost needs, the demos use it too. `g.hole` has `n`, `gulp`; `d.spin`, `d.sink`. Events `dbl`, `dblEnd`, `closing{left}`, `gulp{n}`, `holeOut{n}`; `near` has `d` (0 to 1, closeness); `level` and `levelUp` have `name`, `levelUp` also `fled` (the king ran out of time).
+- **game.js:** `g.name`, `g.order`, `chapter()`, `warm(n)`, `g.hot`, `g.dbl` / `g.dblT`, `g.bestAt`. `g.rangs`, `cast`, `rangsFly` (Boomerang), `g.flyT`, `high()` 0 to 1, `flying`, coins with `sky` (Fly), `g.pellets`, `shooting` (Shots; `g.shots` belongs to a power), `g.fws`, `launch`, `rockets` (Fireworks), events `cast`, `catch`, `gun{o,n}`, `ping`, `fw{x,y,R,c}`, `land`; `g.box` keeps the ball on the small stage of a preview; `begin(k)` puts into your hands what a boost needs, the demos use it too. `g.hole` has `n`, `gulp`; `d.spin`, `d.sink`. Events `dbl`, `dblEnd`, `closing{left}`, `gulp{n}`, `holeOut{n}`; `near` has `d` (0 to 1, closeness); `level` and `levelUp` have `name`, `levelUp` also `fled` (the king ran out of time).
 - **core.js `S.last`:** how far the last five runs of each mode went.
 
 ## New in 4.5
@@ -170,4 +170,10 @@ One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (tota
 - **moves.js** has the river: `g.river`, two banks known every 20 points, `banks(y)`. **journey.js** lies on top: `lay()` makes one, `B` are bulges and teeth that grow while they come, `wave` sways both walls, `isles` stand in the road. `lane(y, x)` is the free part of the road where x is (bots and the end picture use it).
 - **at_walls.js** draws them: the black shape once with its shadow, then three sheets of the same edge set back, then the small things. No clip and no gradient in a frame.
 - **ground.js**: `under()` is called once a frame by `Uni.back`: light, air, your track (`P`, the way you came; `band()` draws it with one fading fill).
-- The painted pictures of 5.4 (`art/`) are gone, the page is 700 KB smaller.
+- The painted pictures of 5.4 are gone, the page is 700 KB smaller. (5.6 has two new ones, see below.)
+
+## Boost pages, previews, painted pictures (5.6.0)
+- **screens.js:** `pals` and `boosts` share `castL`, `place`, `aim`, `rolling`, `show`, `jumper`; `CAST` is `PKEYS` or `KEYS`. Set it first in every page that uses them. `boostPage` is the page `orb`; `slides`, `listOf`, `keyOf` make it swipe like `pal` and `finds`.
+- **Pause:** `paused` gives `scene` a time step of 0 and its own clock `sceneT`, so nothing in it moves. `still()` ends it.
+- **build.py** puts `art/out/*.webp` into the page as `ART`; `Pics.get(name)` in at_boosts.js unpacks them once, `Uni.warm` asks for them before a run.
+- **at_boosts.js (5.7):** `Fun.below(g)` before the shadows (the world gets paler and smaller while you fly), `mate` under them (your shadow, the shots), `carry` right before you (clouds, sky coins, guns, sparks, wings; true: `Uni.you` puts the picture back), `over` above all (bursts, rockets, dust of the landing), `fx` for events.

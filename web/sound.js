@@ -194,7 +194,7 @@ const Sound_ = far => {
   // ---------- writing the music ----------
   let st = { scene: 'menu', heat: 0, mult: 1, uni: null, breath: false, danger: 0 }, scene = '', mood = 'play', lv = 0, playT = 0, begun = false, again = false, kingOn = false, kingOver = false, boss = -1, anew = false, swift = false, uni = null, next = 0, i = 0, pos = 0, bars = 0, e = 0, dg = 0, thin = false, back = false, fresh = true, pad = null, chords = [], cur = CH.G, slot = '', sec = 'A', vary = null, lastT = 0, padUni = null, L = {}, snaps = [], cutT = -9, hd = 0, dbl = false, closeAt = 0, closed = false, held = null;
   /* LIKE: a boost that plays the music of another. Boomerang swings from side to side, Mirror answers every note. */
-  const LIKE = { boomer: 'swing', mirror: 'decoy' }, UNI = { rush: 1, boomer: 1, mirror: 1, jump: 1, big: 1, scare: 1, bolt: 1, decoy: 1, swing: 1, bombs: 1, hole: 1, wind: 1, crowd: 1, beam: 1 }, lull = () => scene === 'menu' || scene === 'over', half = lull;
+  const LIKE = { boomer: 'swing', fly: 'wind', gun: 'bolt', works: 'bombs' }, UNI = { rush: 1, boomer: 1, fly: 1, gun: 1, big: 1, works: 1, bolt: 1, decoy: 1, swing: 1, bombs: 1, hole: 1, wind: 1, crowd: 1, beam: 1 }, lull = () => scene === 'menu' || scene === 'over', half = lull;
   /* Where in a run: warm (before the first level, nearly only pads), rest (after a level, a slow song) or play. */
   const moodNow = () => { const l = st.level, w = st.warm !== undefined ? st.warm : l === 0 || l === 1 && !begun && (playT < 8 || st.rest); return w ? 'warm' : st.rest ? 'rest' : 'play'; };
   const HEAT = [0.9, 2.7, 4, 5.2, 6.4, 7.5, 8.4, 9.2, 10]; // what each level adds: drums and plucks. Clap and shaker. Runs. A second melody. A busier beat. Bells. Then echoes, and the melody doubled
@@ -385,6 +385,11 @@ const Sound_ = far => {
     /* A shadow is caught: a bubble closes round it. Many at once come one after another, very fast. */
     bubble(a, t, L) { if (bubAt > t + 0.2) return; t = bubAt = Math.max(t, bubAt + 0.035); const n = num(a) || 1 + side % 5; note('blub', B.place[side++ % 5], t, L((n - 1) % 5, 60), 0.2, { low: 1 }); note('blub', B.fx, t + 0.05, L((n - 1) % 5 + 2, 60), 0.1, { low: 1 }); },
     /* Boomerang. cast: it cuts the air, first near, then away to the side. grab: it lands in your hand, one note higher each time. */
+    /* Shots: light and dry, a small run that never gets loud, for it comes ten times a second. */
+    gun(a, t, L) { const n = num(a); note('knock', n & 1 ? B.fxR : B.fxL, t, L([0, 2, 4, 2, 5, 4, 2, 1][n % 8], 69), 0.075, { rate: 1.3, low: 1 }); note('tick', B.fx, t, 74, 0.05, { low: 1 }); },
+    ping(a, t, L) { note('clang', spot(a), t, L(4, 74), 0.05, { low: 1 }); },
+    /* A firework opens: a soft round thud, one bright note that climbs with every next one, and a little crackle after it. */
+    fw(a, t, L) { const n = climb(Math.max(0, num(a) - 1) % 10), b = spot(a && a.x); note('boom', b, t, 0, 0.2, { rate: 1.5 + rnd() * 0.3, low: 1 }); note('bell', b, t + 0.02, L(n + 2, 69), 0.13); for (let j = 0; j < 4; j++) note('tick', b, t + 0.22 + j * 0.045 + rnd() * 0.03, 86 + j * 2, 0.07, { low: 1 }); },
     cast(a, t, L) { const n = Math.min(6, num(a)); note('whoosh', side++ & 1 ? B.fxL : B.fxR, t, 0, 0.2, { rate: 1.75 - 0.06 * n }); note('whoosh', B.fx, t + 0.13, 0, 0.12, { rate: 2.1, low: 1 }); note('mal', B.fx, t, L(2, 57), 0.08, { low: 1 }); },
     grab(a, t, L) { const n = climb(Math.max(0, num(a) - 1)); note('knock', B.fx, t, L(n, 57), 0.4); note('tom', B.fx, t, 0, 0.2, { rate: 1.3, low: 1 }); note('mal', B.far, t + 0.03, L(n + 2, 62), 0.12, { low: 1 }); },
     /* Bounce. spring: up, a round tone that rises. stomp: heavy, and heavier with every one it throws. */
@@ -485,10 +490,10 @@ const Sound_ = far => {
     orb(k, t, L) { duck(0.55, 0.3);
       if (k === 'rush') { note('whoosh', B.fx, t, 0, 0.34, { rate: 1.3 }); run('keys', B.far, t, [0, 2, 4, 5, 7], 0.045, 0.2, n => L(n, 62)); note('kick', B.fx, t, 0, 0.4); }
       else if (k === 'boomer') { note('whoosh', B.fxR, t, 0, 0.3, { rate: 1.2 }); note('whoosh', B.fxL, t + 0.2, 0, 0.26, { rate: 1.5 }); [0, 2, 4, 2, 5].forEach((n, j) => note('mal', B.place[[2, 3, 4, 1, 2][j]], t + j * 0.075, L(n, 60), 0.26)); note('knock', B.fx, t + 0.38, L(0, 57), 0.3); }
-      else if (k === 'jump') { [0, 2, 4, 7].forEach((n, j) => note('blub', B.place[1 + j % 3], t + j * 0.07, L(n, 57), 0.36)); note('tom', B.fx, t, 0, 0.3); note('thud', B.fx, t + 0.34, 0, 0.36, { rate: 1.1 }); }
-      else if (k === 'mirror') { [0, 2, 4].forEach((n, j) => { note('glass', B.place[0], t + j * 0.08, L(n, 67), 0.24); note('glass', B.place[4], t + j * 0.08 + 0.05, L(n + 2, 67), 0.16); }); note('clang', B.far, t + 0.24, L(4, 62), 0.12); note('tom', B.fx, t, 0, 0.22); }
+      else if (k === 'gun') { note('knock', B.fxL, t, L(0, 62), 0.34); note('knock', B.fxR, t + 0.09, L(2, 62), 0.34); note('clang', B.fx, t + 0.2, L(4, 62), 0.12); note('tom', B.fx, t + 0.2, 0, 0.3, { rate: 1.3 }); }
+      else if (k === 'works') { note('hiss', B.fx, t, 0, 0.2, { rate: 1.6 }); run('bell', B.far, t + 0.04, [2, 4, 5, 7, 9], 0.06, 0.13, n => L(n, 74)); note('tom', B.fx, t, 0, 0.3); }
       else if (k === 'big') { note('thud', B.fx, t, 0, 0.5); note('gulp', B.fx, t + 0.02, 0, 0.3, { rate: 0.7 }); note('keys', B.fx, t + 0.06, L(0, 48), 0.24); note('keys', B.fx, t + 0.06 + STEP, L(2, 48), 0.24); note('thud', B.fx, t + STEP * 2, 0, 0.4, { rate: 0.87 }); }
-      else if (k === 'scare') { note('peep', B.fxL, t, 0, 0.3); note('peep', B.fxR, t + 0.1, 0, 0.3, { rate: 1.2 }); run('mal', B.far, t + 0.02, [4, 3, 4, 6], 0.09, 0.24, n => L(n, 62)); note('tom', B.fx, t, 0, 0.26); }
+      else if (k === 'fly') { note('whoosh', B.fxL, t, 0, 0.32, { rate: 0.85 }); note('whoosh', B.fxR, t + 0.17, 0, 0.26, { rate: 1.15 }); note('whoosh', B.fx, t + 0.34, 0, 0.18, { rate: 1.4 }); run('glass', B.far, t + 0.05, [0, 2, 4, 6, 7, 9], 0.07, 0.2, n => L(n, 62)); }
       else if (k === 'bolt') { note('zap', B.far, t, 0, 0.42, { rate: 0.7 }); note('boom', B.far, t + 0.05, 0, 0.34); run('keys', B.far, t, [0, 2, 4], 0.03, 0.2, n => L(n, 55)); }
       else if (k === 'decoy') [0, 2, 4].forEach((n, j) => { note('keys', B.place[0], t + j * 0.09, L(n), 0.24); note('keys', B.place[4], t + j * 0.09 + 0.045, L(n) + 12, 0.15); });
       else if (k === 'swing') { note('whoosh', B.fxL, t, 0, 0.3, { rate: 0.8 }); note('whoosh', B.fxR, t + 0.17, 0, 0.26, { rate: 1.1 }); note('clang', B.far, t, L(0, 50), 0.14); note('tom', B.fx, t, 0, 0.32, { rate: 0.8 }); [0, 2, 4].forEach((n, j) => note('mal', B.place[[0, 4, 2][j]], t + j * 0.11, L(n, 57), 0.26)); }
@@ -570,7 +575,7 @@ const Sound_ = far => {
     /* He gives up and sinks away. */
     kingGone(a, t) { note('sigh', B.far, t, 0, 0.26, { rate: 0.6 }); note('boom', B.far, t + 0.3, 0, 0.2, { rate: 0.8 }); },
     both(a, t, L) { run('bell', B.far, t + 0.12, [5, 7, 9], 0.06, 0.13, n => L(n, 67)); }, // a second boost on top of the first
-    orbEnd(k, t, L) { if (k === 'hole') return void note('whoosh', B.fx, t, 0, 0.07, { rate: 1.2 }); if (k === 'jump') return [4, 2, 1].forEach((n, j) => note('blub', B.far, t + j * 0.09, L(n, 62), 0.22 - j * 0.04)); note('whoosh', B.fx, t, 0, 0.1, { rate: 1.2 }); [4, 2, 1].forEach((n, j) => note('keys', B.far, t + j * 0.08, L(n), 0.15 - j * 0.02)); },
+    orbEnd(k, t, L) { if (k === 'hole') return void note('whoosh', B.fx, t, 0, 0.07, { rate: 1.2 }); if (k === 'gun') return [4, 2, 1].forEach((n, j) => note('blub', B.far, t + j * 0.09, L(n, 62), 0.22 - j * 0.04)); note('whoosh', B.fx, t, 0, 0.1, { rate: 1.2 }); [4, 2, 1].forEach((n, j) => note('keys', B.far, t + j * 0.08, L(n), 0.15 - j * 0.02)); },
     magnet(a, t, L) { note('swell', B.far, t, 0, 0.13, { rate: 2.4 }); run('mal', B.fx, t, [0, 2, 4, 7], 0.05, 0.24, n => L(n, 62)); note('bell', B.far, t + 0.2, L(9, 67), 0.13); },
     guard(a, t, L) { note('tom', B.fx, t, 0, 0.32, { rate: 0.8 }); note('keys', B.far, t, L(0, 55), 0.24); note('bell', B.far, t + 0.07, L(4, 67), 0.15); },
     // ----- the road -----

@@ -3,7 +3,7 @@ import asyncio,sys,io,math
 from PIL import Image
 from playwright.async_api import async_playwright
 JS="""([w])=>{const {Game,UI,S,V,KEYS}=__d,D=1/60;let s=11;Math.random=()=>{s=(s*16807)%2147483647;return s/2147483647};const q=w.split(':');const st=()=>{Game.step(D);Game.draw(D)};
-if(q[0]=='page'){if(q[1]=='finds')S.place=q[2];UI.go(q[1]);if(q[1]=='orbs'&&UI.pickBoost)UI.pickBoost(q[2]);for(let i=0;i<(+q[3]||90);i++)st();return}
+if(q[0]=='page'){if(q[1]=='finds')S.place=q[2];UI.go(q[1]);if(q[1].startsWith('orb')&&UI.pickBoost)UI.pickBoost(q[2]);for(let i=0;i<(+q[3]||90);i++)st();return}
 const b=q[0].startsWith('b-')?q[0].slice(2):null;S.place=b?(q[2]||'field'):q[0];S.pal=q[3]||'dot';for(let i=0;i<90;i++)st();Game.start(206,640);const g=Game.g;g.lvl=q[4]?+q[4]:3;
 const n=(b?4+ +q[1]:+q[1])*60;for(let i=0;i<n;i++){g.grace=9;g.move(Math.sin(i/22)*3.2,Math.cos(i/31)*1.2);if(b){while(g.darts.length<9)g.fall(20+Math.random()*(g.W-40),160);if(i==240)g.take({k:b,x:g.p.x,y:g.p.y})}st()}}"""
 SAVE='{"school":true,"taught":true,"all":4,"runs":9,"coins":99999,"gems":50,"orbs":9999,"open":{"sea":1,"storm":1,"lava":1,"space":1,"frost":1,"dune":1,"wild":1},"pals":["fire","water","ice","stone","slime","gilt","iron","mercury","diamond"],"pal":"dot","up":{"dot":[5,5,5]},"met":{"slid":1},"scores":{"easy":[],"medium":[{"s":12345,"d":0}],"hard":[]}}'

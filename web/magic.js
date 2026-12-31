@@ -17,6 +17,7 @@ const Magic = (() => {
   /* ---- on the ground ---- */
   /** Water: a wave with a white crest, as wide as it reaches. */
   function wave(c, g, t) {
+    if (Fun.surge(c, t)) return; /* the painted one. Below: only until it is unpacked */
     const a0 = X.globalAlpha, w = c.w, n = 26, wide = w > V.W * 0.6, C = g.grown > 2 ? ['#0c2c94', '#1f78f0', '#4fd0ff'] : ['#1f7cf6', '#38b8ff', '#8deeff'];
     const env = u => (wide ? 1 : Math.pow(max(0, 1 - u * u), 0.4)), top = (u, o, q) => c.y + o + (wide ? 34 : 54) * u * u + sin(u * w / 34 + t * q) * 6;
     X.globalAlpha = a0 * min(1, c.t * 8) * 0.96;

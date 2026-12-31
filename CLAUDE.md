@@ -1,6 +1,6 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 5.5.0, 31 December 2026: eight places you travel through, new boosts with steps, enemies that shoot, giants, a gunner). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 5.7.0, 31 December 2026: Fly, Shots and Fireworks, a new water wave, the boosts have pages like the characters, play and pause in the previews). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
@@ -8,7 +8,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 1. You are a dot made of something. You always race forward. Drag anywhere: the dot moves one to one with your finger. Black kills you in one hit.
 2. A run is a row of chapters with names (never called levels on the screen), in a new order each time: three waves of black shadows that hunt you, then a real rest with coins. Each chapter has one danger of its own and one small goal; every fourth ends with the king or the gunner. The score stands at the top, one line. Trick two into each other and they crash: coins, points, and your ring fills.
 3. A ring round you fills by itself. Full: double tap and your power breaks loose. Ten characters (only elements), each with its own.
-4. In the breath two boosts appear. Take one of fourteen: Rush, Boomerang, Big, Scare, Bounce, Bolt, Decoy, Swing, Bombs, Hole, Wind, Crowd, Beam, Mirror. Each has five steps to buy: longer, and at the third and the fifth also stronger. (The code still calls them orbs, and Giant and Yo-yo are still `big` and `swing` there, so old saves stay right.)
+4. In the breath two boosts appear. Take one of fourteen: Rush, Boomerang, Big, Fly, Shots, Bolt, Decoy, Swing, Bombs, Hole, Wind, Crowd, Beam, Fireworks. Each has five steps to buy: longer, and at the third and the fifth also stronger. (The code still calls them orbs. Shots is `gun`, Fireworks is `works`, Big and Swing are `big` and `swing`.)
 5. Coins buy characters (one form each, three looks to buy and wear) and upgrade the tools: Power, Lasts, Ready count for every character, and every boost has five steps that make it last longer. Now and then a magnet or a shield. Gifts and hidden treasures are found on the way; six treasures or some gems open a place (Sea, Storm, Lava, Space; Ice, Jungle and Desert only with gems), each with one danger of its own and more coins. Then "one more go".
 
 ## Working with the owner
@@ -69,6 +69,8 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 | `web/at_lands.js` | How the things of Ice, Jungle and Desert look (their rules: `LANDS` at the end of `web/game.js`) |
 | `web/ground.js` | The ground of a place: its light, its air, the track you leave |
 | `web/journey.js`, `web/at_walls.js` | The paths of the places: rules, and how their walls look |
+| `web/at_boosts.js` | How Fly, Shots, Fireworks and the water wave look. `Pics` unpacks the painted pictures |
+| `art/` | Python that paints pictures (`surge.py` the wave, `gust.py` the wind) into `art/out/*.webp`; `build.py` puts them into the page. Needs numpy and pillow, only to paint them again |
 | `web/feel.js` | Speed, wind and how the boosts feel in the body |
 | `web/magic.js` | How the ten powers look |
 | `web/demo.js` | The live demos on the boost and character pages. They run the real rules with a scripted finger |
@@ -91,19 +93,34 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
-## START HERE (31 December 2026, 10:00): 5.5.0, places are roads you travel, waiting for his answer
+## START HERE (31 December 2026, 16:30): 5.7.0, waiting for his answer
 **You are probably on his home PC ("msi") with another Claude account and know nothing of the old chats. All of it is in this repo.** Do this:
-1. `git pull` (or `git clone https://github.com/unicornverse/Drift.git`). If the home PC has old changes of its own, do not throw them away: ask him. Check: `app/build.gradle.kts` says versionCode 39, 5.5.0.
+1. `git pull` (or `git clone https://github.com/unicornverse/Drift.git`). If the home PC has old changes of its own, do not throw them away: ask him. Check: `app/build.gradle.kts` says versionCode 41, 5.7.0.
 2. Read this file, then `docs/HISTORY.md` (what he said, word for word), then `docs/FEEDBACK.md`.
-3. Look at `docs/places-5.5.png`, `docs/dangers-5.4.png`, `docs/boosts-5.4.png` and `docs/all-characters.png`. Open `app/src/main/assets/index.html` in a browser to play.
-4. 5.5.0 is on his phone since 10:00. Ask only: "Which place is the best, which path is too hard?" Then fix what he names.
+3. Look at `docs/new-5.7.png`, `docs/new-5.6.png`, `docs/places-5.5.png`, `docs/dangers-5.4.png`, `docs/boosts-5.4.png` and `docs/all-characters.png`. Open `app/src/main/assets/index.html` in a browser to play.
+4. Ask only: "How do Fly, Shots and Fireworks feel?" Then fix what he names. He has not yet said which path of 5.5 is the best or too hard.
 
-**Building:** the home PC has the right key, so `tools/build-phone.bat` fits his phone. Raise versionCode (next: 40) and versionName each time. `tools/make-apk.py` makes the app without Android Studio, but needs `tools/Drift.apk` and `tools/debug.keystore`, which are not in git.
+**Building:** the home PC has the right key, so `tools/build-phone.bat` fits his phone. Raise versionCode (next: 42) and versionName each time. `tools/make-apk.py` makes the app without Android Studio, but needs `tools/Drift.apk` and `tools/debug.keystore`, which are not in git.
 **Checks before each build:** `node names.js`, `node practice.js`, `node bots.js` in `web/`; `python soak.py`, `python shots.py menu,pow1,over`, `node crash_distance.js` in `tools/checks/` (the first line of each file says what it does; Python needs `playwright` and `pillow`). `python look_run.py game.html out.png "sea:12|b-rush:2:storm|page:orbs:rush"` makes one sheet of real pictures. Always look at the pictures yourself.
 **Measure on his phone, always:** his computer cannot show a freeze. `tools/checks/phone_bench.py` puts a test into the page, `tools/checks/bench.js` is the test. When `tools/watcher.alive` is fresh and the phone is connected, `tools/install.flag` installs and `tools/adb.flag` (one adb line each) answers in `tools/adb-out.txt`. Put the real game back afterwards.
 **Saving:** he wants each finished version pushed. Commit and push, or he double-clicks `tools/push.bat` (change its message first).
 **How he works:** short simple words, never long technical talk. He sends short messages while you work: read them at once. He judges pictures hard; show one good picture, not many. When he sends a link, look at it. He is logged in to Pinterest: look only, never save, follow or post, and never copy a picture.
-**Open:** his answer on 5.4.0; the long one, the sounds and the crashes of 5.2; better forms for Ice, Iron and Fire (offered, no answer); a store page and then a link in the share text; earning money (end of `docs/GAME_DESIGN.md`); his music and sounds nobody listened to on a phone.
+**Open:** his answer on 5.7.0 and on the water wave of 5.6; the long one, the sounds and the crashes of 5.2; better forms for Ice, Iron and Fire (offered, no answer); a store page and then a link in the share text; earning money (end of `docs/GAME_DESIGN.md`); his music and sounds nobody listened to on a phone.
+
+**5.7.0** (31 December, 15:20): "that scare, ball, loop are not good, search something good, use Pinterest or game research, then make it perfect with proper animation". Refused for good: Scare, Ball, Bounce, Loop, Mirror. In their place (rules `flying`, `shooting`, `rockets` in game.js, looks in `web/at_boosts.js`):
+- **Fly** (`fly`): small wings, you are above it all, the world below is paler and a little smaller, your shadow stays on the ground, clouds rush past, coins lie in one long swing. You land with a thump that clears the ground.
+- **Shots** (`gun`): he loves it when enemies shoot, so now you shoot back. Two small guns at your sides, the shots bend a little to what is near. The king needs four hits for one heart, a wall six.
+- **Fireworks** (`works`): what you touch shoots up and bursts, and each burst lights the next. The shadows are afraid meanwhile (the old look of Scare). Now and then you send one up yourself.
+- The steps he bought for the old three are kept for the new three (`b57` in main.js).
+- `node bots.js 20 boosts` is the balance: gun 13, works 23, big 33 shadows broken; only Fly breaks few, it brings coins (34, with all steps 94).
+
+**5.6.0** (31 December, 13:07, at his work PC): "that water double tap wave looks fake", "that bounce is so bad, that mirror, we want actual good boosts, with better animation", play and pause in every preview, boosts "same like those characters and planet view", and the places preview on the play page that is sometimes empty.
+- **Water:** the wave is painted (`art/surge.py`): broken white foam in front, clear water with light lines behind, it fades out softly. Never again rings or a flat blue shape.
+- **Bounce and Mirror are gone. Ball** (`jump`): a beach ball bounces off the edges and off every shadow it breaks, you can kick it. **Loop** (`mirror`): your finger draws a rope of light; what touches it burns, close a circle and all inside turn to coins. Rules `pinball`, `roping` in game.js, looks `web/at_boosts.js`.
+- **Two pages for the boosts,** made from the code of the characters: `boosts` (all, three in a row, `CAST` says who stands there) and `boostPage` (one, key `orb`: stage, arrows, swipe, five steps).
+- **Play and pause:** `playPause`, `marks` in screens.js. A touch on a preview: a large sign shows what happened and goes, the small one in the corner shows what a touch does next. Previews still start by themselves.
+- **The ground of a preview** is calm (`stageBack`): the old large shapes were drawn over it.
+- **Places on the start page:** Ice, Jungle and Desert were drawn smaller than one point. Fixed.
 
 **5.5.0, places. THE PLACE IS A ROAD YOU TRAVEL.** He refused the shapes at the edges of 5.4 ("those side things in ice confuse me, like I can touch them") and then sent two pictures, the canyon and the giant: "make places like in Subway or Temple Run, like these two, something should be going on". So:
 - **Only four things on the road may look like things: you, what is black (it hurts), coins, boosts.** Everything else is ground: no shape with an edge, thin or soft, running with the road (`web/ground.js`). You feel the place by the track you leave (skate lines, wake, furrow, bent grass) and by its air (rain, sand, sparks, stars).
@@ -215,7 +232,7 @@ The debug app opens all characters and boosts and gives 99 999 coins and 5 gems,
 - Installing: see `docs/WORKFLOW.md`. The PC builds when `tools/install.flag` appears. "No connected devices" means Wireless debugging is off on his phone; then send him `app/build/outputs/apk/debug/app-debug.apk`. Never tell him to uninstall: that erases his scores.
 
 ## What could come next
-0. What he says about 5.4 (see START HERE). This comes first.
+0. What he says about 5.7 (see START HERE). This comes first.
 1. The shadows in the same soft style: a picture first.
 2. The first way to earn money: watch to continue (see the end of `docs/GAME_DESIGN.md`).
 3. A Play Store release: own signing key, store pictures, privacy text (`docs/WORKFLOW.md`). Search properly whether the logo is free.
