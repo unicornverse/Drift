@@ -1,15 +1,15 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 5.3.1, 31 December 2026: ten characters that move like the real material, no freezes). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 5.5.0, 31 December 2026: eight places you travel through, new boosts with steps, enemies that shoot, giants, a gunner). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
 ## The game in five lines
 1. You are a dot made of something. You always race forward. Drag anywhere: the dot moves one to one with your finger. Black kills you in one hit.
-2. A run is a row of chapters with names (never called levels on the screen), in a new order each time: three waves of black shadows that hunt you, then a real rest with coins. Each chapter has one danger of its own and one small goal; every fourth ends with the king. The score stands at the top, one line. Trick two into each other and they crash: coins, points, and your ring fills.
+2. A run is a row of chapters with names (never called levels on the screen), in a new order each time: three waves of black shadows that hunt you, then a real rest with coins. Each chapter has one danger of its own and one small goal; every fourth ends with the king or the gunner. The score stands at the top, one line. Trick two into each other and they crash: coins, points, and your ring fills.
 3. A ring round you fills by itself. Full: double tap and your power breaks loose. Ten characters (only elements), each with its own.
-4. In the breath two boosts appear. Take one of twelve, for 4 to 9 seconds: Rush, Bubbles, Giant, Scare, Bolt, Decoy, Yo-yo, Bombs, Hole, Wind, Crowd, Beam. (The code still calls them orbs, and Giant and Yo-yo are still `big` and `swing` there, so old saves stay right.)
-5. Coins buy characters (one form each, three looks to buy and wear) and upgrade the tools: Power, Lasts, Ready count for every character, and every boost has five steps that make it last longer. Now and then a magnet or a shield. Gifts and hidden treasures are found on the way; six treasures or some gems open a place (Sea, Storm, Lava, Space), each with one danger of its own and more coins. Then "one more go".
+4. In the breath two boosts appear. Take one of fourteen: Rush, Boomerang, Big, Scare, Bounce, Bolt, Decoy, Swing, Bombs, Hole, Wind, Crowd, Beam, Mirror. Each has five steps to buy: longer, and at the third and the fifth also stronger. (The code still calls them orbs, and Giant and Yo-yo are still `big` and `swing` there, so old saves stay right.)
+5. Coins buy characters (one form each, three looks to buy and wear) and upgrade the tools: Power, Lasts, Ready count for every character, and every boost has five steps that make it last longer. Now and then a magnet or a shield. Gifts and hidden treasures are found on the way; six treasures or some gems open a place (Sea, Storm, Lava, Space; Ice, Jungle and Desert only with gems), each with one danger of its own and more coins. Then "one more go".
 
 ## Working with the owner
 - Use plain, simple words. Short answers. No technical talk unless asked.
@@ -57,13 +57,19 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 | `web/logo.js` | The logo as a small drawing function. Icon files: `app/src/main/res/`, `docs/logo.svg`, `docs/icon-512.png` |
 | `web/core.js` | Screen, drawing helpers, saving |
 | `web/game.js` | All rules and difficulty. No drawing, so it also runs in Node |
+| `web/moves.js` | The newer dangers: shooters, moving bars, canyon, flood, hand, gunner, giant. Rules only |
 | `web/sound.js` | Music and effects, all made in code |
 | `web/foes.js` | How the enemies look, move and break |
+| `web/toys.js` | The dangers of the places (whirlpool, great wave, lightning, night, crack, planet, comet) and the blast: how they look. What kills is black and as large as it looks |
 | `web/things.js` | How gifts, hearts and the 24 treasures look |
 | `web/universes.js` | The ground, boosts, coins, powers and the player in a run |
 | `web/pals.js` | The base of all characters: page colours, bits that break off, moments. The drawings in it are the old ones, `dot.js` and `spirits.js` lie on top |
 | `web/soft.js` | The physics of the characters: weight, stretch, waves, loose ends, by material |
 | `web/dot.js`, `web/spirits.js` | How the ten characters look and move, in four forms each |
+| `web/at_lands.js` | How the things of Ice, Jungle and Desert look (their rules: `LANDS` at the end of `web/game.js`) |
+| `web/ground.js` | The ground of a place: its light, its air, the track you leave |
+| `web/journey.js`, `web/at_walls.js` | The paths of the places: rules, and how their walls look |
+| `web/feel.js` | Speed, wind and how the boosts feel in the body |
 | `web/magic.js` | How the ten powers look |
 | `web/demo.js` | The live demos on the boost and character pages. They run the real rules with a scripted finger |
 | `web/ready.js` | Prepares the graphics chip before the start screen, so nothing freezes later |
@@ -85,18 +91,33 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
-## START HERE (31 December 2026): 5.3.1, on his phone, waiting for his answer
+## START HERE (31 December 2026, 10:00): 5.5.0, places are roads you travel, waiting for his answer
 **You are probably on his home PC ("msi") with another Claude account and know nothing of the old chats. All of it is in this repo.** Do this:
-1. `git pull` (or `git clone https://github.com/unicornverse/Drift.git`). If the home PC has old changes of its own, do not throw them away: ask him. Check: `app/build.gradle.kts` says versionCode 37, 5.3.1.
+1. `git pull` (or `git clone https://github.com/unicornverse/Drift.git`). If the home PC has old changes of its own, do not throw them away: ask him. Check: `app/build.gradle.kts` says versionCode 39, 5.5.0.
 2. Read this file, then `docs/HISTORY.md` (what he said, word for word), then `docs/FEEDBACK.md`.
-3. Look at `docs/all-characters.png` and `docs/long-one-5.2.png`. Open `app/src/main/assets/index.html` in a browser to play.
-4. **5.3.1 is installed on his phone (Galaxy M30s, 60 Hz). Pushed? Look at `tools/push-log.txt`.** He said of 5.3.0 "good", only the lag on the character pages was wrong; it is measured and gone. Ask only: "Is it smooth now, and which character moves wrong?" Then fix what he names.
+3. Look at `docs/places-5.5.png`, `docs/dangers-5.4.png`, `docs/boosts-5.4.png` and `docs/all-characters.png`. Open `app/src/main/assets/index.html` in a browser to play.
+4. 5.5.0 is on his phone since 10:00. Ask only: "Which place is the best, which path is too hard?" Then fix what he names.
 
-**Building:** the home PC has the right key (31 December: `tools/debug.keystore` is not there, but its own key made both `Drift-3.1.apk` and the build of 29 December, so it should fit), so `tools/build-phone.bat` fits his phone. Raise versionCode (next: 38) and versionName each time. `tools/make-apk.py` makes the app without Android Studio, but needs `tools/Drift.apk` and `tools/debug.keystore`, which are not in git.
-**Checks before each build:** `node names.js`, `node practice.js`, `node bots.js` in `web/`; `python soak.py`, `python shots.py menu,pow1,over`, `node crash_distance.js` in `tools/checks/` (the first line of each file says what it does; Python needs `playwright` and `pillow`). Always look at the pictures yourself.
+**Building:** the home PC has the right key, so `tools/build-phone.bat` fits his phone. Raise versionCode (next: 40) and versionName each time. `tools/make-apk.py` makes the app without Android Studio, but needs `tools/Drift.apk` and `tools/debug.keystore`, which are not in git.
+**Checks before each build:** `node names.js`, `node practice.js`, `node bots.js` in `web/`; `python soak.py`, `python shots.py menu,pow1,over`, `node crash_distance.js` in `tools/checks/` (the first line of each file says what it does; Python needs `playwright` and `pillow`). `python look_run.py game.html out.png "sea:12|b-rush:2:storm|page:orbs:rush"` makes one sheet of real pictures. Always look at the pictures yourself.
+**Measure on his phone, always:** his computer cannot show a freeze. `tools/checks/phone_bench.py` puts a test into the page, `tools/checks/bench.js` is the test. When `tools/watcher.alive` is fresh and the phone is connected, `tools/install.flag` installs and `tools/adb.flag` (one adb line each) answers in `tools/adb-out.txt`. Put the real game back afterwards.
 **Saving:** he wants each finished version pushed. Commit and push, or he double-clicks `tools/push.bat` (change its message first).
 **How he works:** short simple words, never long technical talk. He sends short messages while you work: read them at once. He judges pictures hard; show one good picture, not many. When he sends a link, look at it. He is logged in to Pinterest: look only, never save, follow or post, and never copy a picture.
-**Open:** his answer on 5.3.0 and on the long one, the sounds and the crashes of 5.2; the other shadows in the soft style (picture first); a store page and then a link in the share text; earning money (end of `docs/GAME_DESIGN.md`); his music and sounds nobody listened to on a phone.
+**Open:** his answer on 5.4.0; the long one, the sounds and the crashes of 5.2; better forms for Ice, Iron and Fire (offered, no answer); a store page and then a link in the share text; earning money (end of `docs/GAME_DESIGN.md`); his music and sounds nobody listened to on a phone.
+
+**5.5.0, places. THE PLACE IS A ROAD YOU TRAVEL.** He refused the shapes at the edges of 5.4 ("those side things in ice confuse me, like I can touch them") and then sent two pictures, the canyon and the giant: "make places like in Subway or Temple Run, like these two, something should be going on". So:
+- **Only four things on the road may look like things: you, what is black (it hurts), coins, boosts.** Everything else is ground: no shape with an edge, thin or soft, running with the road (`web/ground.js`). You feel the place by the track you leave (skate lines, wake, furrow, bent grass) and by its air (rain, sand, sparks, stars).
+- **Once in every chapter the black walls close in and you fly through the place** (`web/journey.js` rules, `web/at_walls.js` looks): strait (sways), gorge (teeth grow), tube (walls swell), cloud (lightning), bones, roots, moons; everywhere also a fork and the giant of the place. Walls are cut paper: black at the edge, deeper sheets nearer to the colour of the place, and only in them lives what is beautiful.
+- What bites is black, also the hungry flower (it blooms in colour only when it is fed and harmless) and the heart of the sand whirl.
+- Too hard: `easy` and the widths in `journey.js` (first number gentle, second fierce). `node bots.js 30 fair` with `FIGS=strait,gorge,...` measures it.
+- **Three places are new since 5.4:** Ice, Jungle, Desert (`LANDS` in game.js, looks in `web/at_lands.js`). Only gems open them. The dangers of the old places are drawn in `web/toys.js`.
+- Refused before: a rocky, realistic sea, waves, a beach, light from above, and the shapes at the edges (`art/edge.py`, not built in any more).
+
+**5.4.0, boosts.** Bubbles is gone (he did not like it). New: Boomerang, Bounce, Mirror. Rush, Hole and Beam are made new (`web/feel.js`): **no boost changes the colour of the ground any more**; Rush is felt as speed (wind, stretched light, shadows thrown aside). Every boost has five steps to buy: it lasts longer and gets stronger, the page shows now and next.
+
+**5.4.0, dangers** (`web/moves.js`): he loves it when enemies shoot, when something comes from below, and the bars. Shooters, duel, sower, the gunner (a boss, in turns with the king), a gate that wanders, doors, turning pairs, a canyon, a flood, a hand, and the giant whose mouth you must go into (his turn comes with the paths). New players meet them after chapter three. A run takes 8 of 12 chapters.
+
+**A trap that bit us again:** a picture made point by point (`soft` in toys.js) that is painted in the middle of a run froze his phone for 2.9 seconds. Such pictures go into `warm` (one each, `Uni.warm` paints them ahead), are as coarse as they may be, and never read a colour for each point.
 
 **5.3.1, no lag:** freezes came from the graphics chip, the first time something is drawn. `web/ready.js` shows it everything once. New things to draw must be added there. Read "ready.js" in `docs/ARCHITECTURE.md`. His phone can be measured: when `tools/watcher.alive` is fresh and his phone is connected, `tools/install.flag` installs and `tools/adb.flag` (one adb line each) answers in `tools/adb-out.txt`. The watcher now also looks at this project itself, before it only looked inside its folders.
 **5.3.0, movement:** he asked for "best, proper, realistic animation". `web/soft.js` holds the physics, one line of numbers for each material (`MAT`). Too wobbly or too stiff: change `give`, `z` or `rip` there, nothing else. It must never shake when the finger rests (measured). Not checked on a phone: smoothness.
@@ -194,7 +215,7 @@ The debug app opens all characters and boosts and gives 99 999 coins and 5 gems,
 - Installing: see `docs/WORKFLOW.md`. The PC builds when `tools/install.flag` appears. "No connected devices" means Wireless debugging is off on his phone; then send him `app/build/outputs/apk/debug/app-debug.apk`. Never tell him to uninstall: that erases his scores.
 
 ## What could come next
-0. What he says about 5.0 (see START HERE). This comes first.
+0. What he says about 5.4 (see START HERE). This comes first.
 1. The shadows in the same soft style: a picture first.
 2. The first way to earn money: watch to continue (see the end of `docs/GAME_DESIGN.md`).
 3. A Play Store release: own signing key, store pictures, privacy text (`docs/WORKFLOW.md`). Search properly whether the logo is free.

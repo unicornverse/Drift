@@ -5,7 +5,7 @@ import asyncio,sys,json,os,statistics as st
 from playwright.async_api import async_playwright
 V='-v' in sys.argv; A=[a for a in sys.argv[1:] if a!='-v']
 B=[b.split('=') for b in A[0].split(',')]; ROUNDS=int(A[2]) if len(A)>2 else 1
-BOOSTS='rush freeze big scare bolt decoy swing bombs hole wind crowd beam'.split()
+BOOSTS='rush boomer big scare bolt decoy swing bombs hole wind crowd beam jump mirror'.split()
 RUN="""busy=(g,n)=>{while(g.darts.length<n)g.fall(20+Math.random()*(g.W-40),160+Math.random()*80)};
 hand=(g,i)=>{g.grace=9;g.move(Math.sin(i/15)*7,Math.cos(i/22)*4)};"""
 SC={
@@ -18,6 +18,9 @@ SC={
  'scores':"n=100;pre=()=>UI.go('scores')",
  'swipe-finds':"n=300;pre=()=>UI.go('finds');f=i=>{const k=i%60;if(i>40){if(k==0)UI.down(330,420);else if(k<9)UI.move(330-k*28,420);else if(k==9)UI.up(80,420)}}",
  'swipe-pal':"n=420;pre=()=>UI.go('pal');f=i=>{const k=i%50;if(i>40){if(k==0)UI.down(330,300);else if(k<9)UI.move(330-k*28,300);else if(k==9)UI.up(80,300)}}",
+ 'pick':"n=600;pre=()=>UI.go('pals');f=i=>{UI.debug=true;if(i>=20&&i%50==0){const L=UI.log.filter(q=>q.kind=='hit'&&/^c[a-z]{3,}/.test(q.id)&&q.id!='c'+S.pal);const o=[...new Map(L.map(q=>[q.id,q])).values()];if(o.length){const q=o[(i/50*4)%o.length];UI.down(q.x+q.w/2,q.y+q.h/2);UI.up(q.x+q.w/2,q.y+q.h/2);window.__pk=(window.__pk||'')+q.id}}UI.log.length=0}",
+ 'scroll-pals':"n=300;pre=()=>UI.go('pals');f=i=>{const k=i%60;if(i>20){if(k==0)UI.down(206,800);else if(k<12)UI.move(206,800-k*22*(i%120<60?1:-1));else if(k==12)UI.up(206,560)}}",
+ 'open-pal':"n=480;f=i=>{const L=['pals','pal'];if(i%60==0)UI.go(L[(i/60)%2])}",
  'pages':"n=480;const L=['pals','home','pal','home','orbs','home','finds','home','settings','home','scores','home'];f=i=>{if(i%40==0)UI.go(L[(i/40)%L.length])}",
  'start':"n=150;pre=()=>Game.start(206,600);f=i=>hand(Game.g,i)",
  'start-late':"n=150;pre=()=>{for(let i=0;i<450;i++){Game.step(1/60);Game.draw(1/60)};Game.start(206,600)};f=i=>hand(Game.g,i)",

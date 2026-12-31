@@ -3,7 +3,7 @@
    The phone keeps these programs, so the long part runs only at the first start after an update (and after an update of the browser part of the phone). The short part, the small pictures of the characters, runs at every start.
    Nothing here changes a rule, a score or what is saved. */
 const Ready = (() => {
-  const id = '__BUILD__|' + ((navigator.userAgent.match(/Chrome\/[\d.]+/) || [''])[0]), KEY = 'drift.ready', CAP = 16; /* seconds: never longer than this */
+  const id = '__BUILD__|' + ((navigator.userAgent.match(/Chrome\/[\d.]+/) || [''])[0]), KEY = 'drift.ready', CAP = 20; /* seconds: never longer than this */
   /* The phone throws its programs away when the app is installed or updated. So the app itself keeps the note, in the same place as the programs (MainActivity: known, learned). */
   const old = () => { try { return window.Native && Native.known ? Native.known(id) : localStorage[KEY] === id; } catch (e) { return true; } }, note = () => { try { if (window.Native && Native.learned) Native.learned(id); else localStorage[KEY] = id; } catch (e) {} };
   let parts = [], list = null, i = 0, t0 = 0, long = false, bar = 0;
@@ -17,7 +17,8 @@ const some = S.runs ? PKEYS : ['dot'], few = S.runs ? KEYS : KEYS.slice(0, 3), l
         for (let n = 0; n < 11; n++) A.push(() => { if (!n) UI.stage(k); else UI.draw(0.05); }); /* it jumps onto the stage and lands */ for (let n = 0; n < 8; n++) A.push(() => { if (!n) UI.go('pal'); UI.draw(0.05); }); for (let n = 0; n < 3; n++) A.push(() => { if (!n) UI.go('pals'); UI.draw(0.05); }); }
       cut(); for (const p of ['orbs', 'finds', 'scores', 'settings', 'home']) for (let n = 0; n < 14; n++) A.push(() => { if (!n) UI.go(p); UI.draw(0.05); });
       for (const [kind, K] of [['pal', some], ['orb', few]]) { cut(); for (const k of K) for (let n = 0; n < 12; n++) A.push(() => { for (let j = 0; j < 7; j++) UI.show(kind, k, 0.05, j === 1 ? 1 : j === 4 && (kind === 'pal' || n % 3 === 0) ? 0.5 : 0); }); }
-      cut(); lands.forEach((place, j) => { let g = null; for (let n = 0; n < 20; n++) A.push(() => { if (!g) { Uni.reset(); g = new Drift(V.W, V.H, { mode: 'medium', pool: KEYS, pal: PKEYS[(j * 2 + 1) % PKEYS.length], up: [5, 5, 5], place }); g.lvl = 5; } if (n === 4) j % 2 ? g.summon() : g.spawn('king'); if (n === 14) { g.pw = 1; g.use(); } for (let q = 0; q < 24; q++) { g.grace = 9; g.step(0.0125); } field(g, 0.05); }); });
+      cut(); lands.forEach((place, j) => { let g = null; for (let n = 0; n < 20; n++) A.push(() => { if (!g) { Uni.reset(); g = new Drift(V.W, V.H, { mode: 'medium', pool: KEYS, pal: PKEYS[(j * 2 + 1) % PKEYS.length], up: [5, 5, 5], place }); g.lvl = 5; } if (n === 4) j % 2 ? g.summon() : g.spawn('king'); if (n === 6) Toy.show(g); if (n === 9) { /* the walls of this place */ g.river = null; FORMS[{ field: 'canyon', sea: 'strait', storm: 'clouds', lava: 'tube', space: 'moons', frost: 'gorge', wild: 'roots', dune: 'ribs' }[place]](g, 1, () => {}); g.river.y = V.H * 0.9 + 200; } if (n === 13) { g.river = null; FORMS.giant(g, 1, () => {}); g.river.y = V.H * 0.8; } if (n === 16) g.river = null; if (n === 14) { g.pw = 1; g.use(); } if (n === 7) Lands.show(g); for (let q = 0; q < 24; q++) { g.grace = 9; g.step(0.0125); } field(g, 0.05); }); });
+      if (S.runs) { let g = null; for (const f of ['duel', 'spits', 'sowers', 'glide', 'doors', 'waltz', 'canyon', 'giant', 'surge', 'bait', 'gun']) for (let n = 0; n < 5; n++) A.push(() => { /* the newer dangers (moves.js), each once */ if (!n) { Uni.reset(); g = new Drift(V.W, V.H, { mode: 'medium', pool: KEYS }); g.lvl = 5; g.wave.breath = false; g.wave.T = 99; g.kinds = []; const later = []; if (f === 'surge') { g.maw = { y: g.H, t: 0, T: 99, h: 'rise', arms: [], next: 99, hurt: 0, flood: 1, surge: null, gather: 0, rise: 0 }; } if (f === 'gun') { g.gunFirst = 0; g.lvl = 4; g.gunNow = () => true; g.now_ = { waves: ['king', 'king', 'king'], plan: [0, 0, 0] }; g.wave.i = 2; g.startWave(); } else { FORMS[f](g, 2, (t, q) => g.cues.push({ t, f: q, o: later.length })); g.plan = [f]; g.formT = 9; } } for (let q = 0; q < 48; q++) { g.grace = 9; g.step(0.0166); } field(g, 0.05); }); }
       A.push(() => { Demo.stop(); Uni.reset(); UI.go('home'); }); cut();
     }
     for (let n = 0; n < PKEYS.length * 5; n++) A.push(() => UI.warm(n)); cut(); return A;
@@ -30,7 +31,7 @@ const some = S.runs ? PKEYS : ['dot'], few = S.runs ? KEYS : KEYS.slice(0, 3), l
   }
   return {
     on: false, marks: [], at: () => i, name: j => ['characters', 'pages', 'powers', 'boosts', 'places', 'small'][long ? parts.findIndex(p => j < p) : 5],
-    begin() { if (!window.Native && !window.__ready) return; long = !old(); this.on = true; i = 0; t0 = performance.now(); this.met = JSON.stringify(S.met); this.pal = S.pal; list = things(); cv.style.pointerEvents = 'none'; },
+    begin() { if (!window.Native && !window.__ready) return; long = !old(); this.on = true; i = 0; t0 = performance.now(); this.met = JSON.stringify(S.met); this.pal = S.pal; list = things(); this.size = list.length; cv.style.pointerEvents = 'none'; },
     /** One frame of it. */
     step() {
       const a = performance.now(); X.setTransform(V.D, 0, 0, V.D, 0, 0);

@@ -4,7 +4,7 @@ A one-finger arcade game for Android. You are a dot made of fire, water, stone o
 
 ![The game from first launch to settings](docs/journey.jpg)
 
-version 5.3.1, package `com.jigar.drift`, Android 8 and up. No libraries, no internet, no ads.
+version 5.5.0, package `com.jigar.drift`, Android 8 and up. No libraries, no internet, no ads.
 
 ## Run it
 - **On a phone:** open this folder in Android Studio and press Run. Android Studio makes `local.properties` for you.

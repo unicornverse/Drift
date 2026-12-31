@@ -22,6 +22,25 @@ The owner asked for enemies that really chase. All are one family of black shado
 - **Order:** see Levels. From level 4 (hard: from the start) a single hunter also comes every 7 to 10 seconds in quiet waves.
 - **Fairness:** everything enters from outside the screen, what would appear right beside you is dropped, everything that will hit shows it first, and a finger is always faster than a hunter.
 
+## They shoot, they close, they rise (31 December 2026, `web/moves.js`)
+He loves three things: shadows that shoot, what comes from below, the bars. So each has new figures. One rule: you see it coming, there is a way, and you can turn it against them. **What a shadow spits breaks other shadows** once it flew past you.
+
+| Figure | What it does | How you turn it |
+|---|---|---|
+| spits, squad, cover | It stops at the top, breathes in (a shade on the ground shows where), spits 2 to 4 drops | Let hunters stand in the line |
+| duel | One on each side, always as high as you, fires across | Slip out of the line: they hit each other |
+| sower, sowers | Crosses the road, drops fall in an even beat, every fourth is a coin | The drops hit who hunts you |
+| glide, doors | The opening wanders. Two halves open and close, open when they reach where you were | Hunters run into the bar |
+| waltz | Two shadows turn round each other | Hunters run into them |
+| canyon | The road is a river between two black banks, coins on the inner bends | Hunters cannot take the bends |
+| surge, locks, ebb | The flood rises (a shade shows how high), waits, falls back, leaves coins | It swallows hunters |
+| grab, bait, grabs | A hand rises, opens, trembles, closes. Way out: up between two fingers | It squeezes who followed you |
+
+- **The gunner** takes turns with the king (every fourth chapter, the king first until you have the crown). A fan, a burst, and a slow heavy ball that follows you: lead it back into him, three times. He does not shoot while his ball flies. After 30 s he leaves.
+- **The giant** (`wonder`): half of the runs, once, somewhere in chapters 1 to 3: as wide as the road, the only way is into its mouth, coins inside, its mouth closes behind you, it burps you out.
+- Four chapters: Shooters, Open and shut, The flood, The hand. A run takes eight of the twelve, one new one among the first three. New players (`novice`, first three chapters) meet only the old figures.
+- While nothing can hurt you the banks give way to you.
+
 ## Gems, and Big as bowling (4.5, right where older lines disagree)
 - **Gems** (`S.gems`, `g.jewels`): rare. The king leaves one. In Sea and Lava (`jewel` in `PLACES`) one lies on the road in every chapter, on the side where you are not. A gift holds one now and then (8 %). Storm and Space have none, they pay more coins. Never sold.
 - They open places: Sea 3, Storm 8, Lava 15, Space 25. A full set of six treasures still opens its place for nothing. Without a heart, two gems let a run go on.
@@ -46,7 +65,6 @@ The owner: "level" is boring, and a run should not always begin slow and easy, b
 - **The start:** the first wave is hotter than the second (a sprint, then air), and `skill` (0 to 1, from the last five runs of the mode, `Game.skill()`) lifts the first five chapters, so a good player does not wait. A second kind of danger joins every middle wave.
 - **Hot streak:** close calls (more the closer), crashes, breaks and brave coins fill `hot`; two seconds of nothing lets it fall. Full: 7 seconds of double points. An average bot gets it about once a minute.
 - **The closest calls** stretch time for a tenth of a second, at most every 2.5 s.
-- **Bubbles** (`freeze` in the code): every shadow is caught in a soap bubble, more float in. A touch bursts it and its neighbours. Every third gives a coin.
 - **Hole:** shadows run a real spiral and fall in. At the end it spits a coin for each.
 - **Research behind it** (Kao and others, CHI 2024, 1699 players; two Candy Crush studies): feedback should answer the player's own success, in grades, and vary; more effects everywhere make it worse; too easy gives the least flow; a near miss is exciting.
 
@@ -106,6 +124,19 @@ A place opens when its set of six treasures is full. The owner after 4.2: "those
 
 Average bot on Medium: Field 195 s, Sea 186, Storm 182, Lava 164, Space 148, each to level 4 or 5. `node bots.js 100 places short` and `node bots.js 12 fairplace` measure it. The number `hot` in `WORLD` makes a place harder or softer.
 
+## Ice, Jungle, Desert (31 December 2026)
+Three more places. Only gems open them (`set: null` and `gems` in `PLACES`; a place without `gems` is open from the start). Order and price: Sea 3, Ice 5, Storm 8, Jungle 11, Lava 15, Desert 20, Space 25. Rules: `LANDS` at the end of `game.js`. Looks: `at_lands.js`. Everywhere: only what is black kills, exactly as large as it is drawn, and everything shows itself before.
+
+| | Ice x 2 | Jungle x 2 | Desert x 2.5 |
+|---|---|---|---|
+| Toy | A black boulder. First its pale lane, 0.8 s later it rolls down it. It rolls up every shadow in its way (their eyes look out), grows, and bursts into coins | A hungry flower. Whatever comes near (you or a shadow) opens its mouth, 0.6 to 0.7 s later it snaps. Closed it is harmless. Fed with three it blooms: eight coins, and it never bites again | A sand whirl that walks from side to side. It catches up to five shadows, swings them round and throws them, golden, at the others |
+| Hunters | slip on the ice and shoot past you | creep up, then dash | wind like snakes |
+| Figures | alley, skate, pins, hail | garden, teeth, timber (logs with one gap, in a beat), feast | funnel, dance, caravan, hops (a small worm jumps from ring to ring) |
+| Great moment | Avalanche from BELOW: light stands over its two openings, 1.75 s later it rises over the whole road | The great snake winds down the road, coins in its bends, you stay beside it | The great worm flies over the road in a bow, a ring fills where it will land. Under the bow you are safe, and there lie the coins |
+| The king | rolls a boulder that bounces off the edges | leaves flowers behind him | throws a whirl that comes back to where he stood |
+
+`node bots.js 12 frost short`, `node bots.js 10 fairplace frost` (also wild, dune).
+
 ## Difficulty
 One number, `heat`, decides how many come, how fast, how sharp hunters turn, how narrow openings are and how short warnings. 0 is gentle, 1 is lively, 3 is fierce. `MODES[mode].heat` is `[start, added by each level (half of it after level 5), added by each wave inside a level]`.
 
@@ -131,10 +162,10 @@ Everything is multiplied by `POINTS` (20), so scores stay about as large as befo
 | Taking a boost | 5 |
 | A level done | 25 for each level so far |
 | A crash | 1.5 for each in a row, up to 8 |
-| Destroying things | a fifth of the numbers in `kill()`, and more in a chain (not in Freeze) |
+| Destroying things | a fifth of the numbers in `kill()`, and more in a chain |
 
 ## Always forward
-The world comes towards you all the time: `road` pixels a second (about 165, rising with the levels to 290, a third faster in the breath, three times as fast in Rush, standing still in Freeze). Coins, helpers, orbs, walls and blasts ride on it. Darts come mostly from ahead, some from the upper sides. The drag stays one to one.
+The world comes towards you all the time: `road` pixels a second (about 165, rising with the levels to 290, a third faster in the breath, three times as fast in Rush). Coins, helpers, orbs, walls and blasts ride on it. Darts come mostly from ahead, some from the upper sides. The drag stays one to one.
 
 ## Coins
 One kind, worth 1. A row of eight comes down every 5 to 7.5 seconds, and more lie in the figures. An average bot brings home about 300 a run on Medium (about 115 a minute, in 4.1 about 95), a beginner about 100. They buy characters and make them stronger.
@@ -181,30 +212,34 @@ All that older versions sold and that is gone (friends, animals, places, magnet 
 
 
 ## Showing instead of telling
-Tapping a boost or a character plays a live demo. The first two times you take a boost, one short line stands under its name, and the very first time you are safe for 1.6 seconds. Freeze always puts one block beside you, the first food line passes close, and Scare starts with two tired ones near you.
+Tapping a boost or a character plays a live demo. The first two times you take a boost, one short line stands under its name, and the very first time you are safe for 1.6 seconds. The first food line passes close, and Scare starts with two tired ones near you.
 
 ## The practice
 New players get it before the first run, and Settings, How to play opens it for anyone. Five steps on the real field: go to 3 rings, dodge 4 darts, take 3 coins, double tap once, take a boost and play it for 4.5 s. Then the real run starts without a stop. A hit only says "Ouch". It takes about 20 to 25 s and can be skipped. Nothing in it counts, except that a new player keeps 9 coins.
 
 ## Boosts (called orbs in the code)
-In 3.1 the nine orbs with their loud worlds went. The owner: "those orbs are not good, clean". Now twelve boosts. Each is one verb everybody knows, with a clean ground colour and one effect. Two different ones come down in each breath. From wave 3, every second wave also gives a single one.
+Fourteen boosts, each one verb everybody knows. Two different ones come down in each breath. Bubbles is gone (31 December 2026, "I don't like that bubble"), the Boomerang has its place among the first three.
 
-| Boost | Unlocks at (boosts ever taken) | Lasts | What happens |
-|---|---|---|---|
-| Rush | start | 4.5 s | You shoot forward, coins pour, all you touch bursts |
-| Bubbles | start | 6 s | All stand still. Break one and it runs on to the others |
-| Big | start | 6.5 s | Each bite makes you bigger. A stomp at the end |
-| Scare | 8 | 6.5 s, up to 3 s more | They flee, tire, and you catch them |
-| Bolt | 20 | 8 s | Every half second lightning strikes the nearest hunter and up to two more. You can still be hit |
-| Decoy | 35 | 8 s | A double runs on its own. The hunters chase it and crash. You can still be hit |
-| Swing | 50 | 8 s | A heavy ball on an elastic. Curves whip it out. What it hits hard flies on and breaks others. The elastic hits too |
-| Bombs | 70 | 8 s | You drop bombs behind you. They go off when a shadow comes near |
-| Hole | 95 | 6 s | A hole in the ground ahead of you pulls them in from 340 away |
-| Wind | 125 | 8 s | Move: a gust blows away what is in front of you, and what is very near |
-| Crowd | 160 | 8 s | Six little yous throw themselves at shadows |
-| Beam | 200 | 6 s | A column of light from you to the top. Move sideways and sweep the road |
+| Boost (key) | Unlocks at (boosts ever taken) | Lasts, 0 to 5 steps | What happens | From step 3 | At step 5 |
+|---|---|---|---|---|---|
+| Rush | start | 4.5 to 7 s | You crouch, are thrown forward, and the whole road races at you: lines of shadows and coins. What you hit flies back past you. It slides out softly | reaches 34 (26) | 42 |
+| **Boomerang** (`boomer`) | start | 8 to 13 s | Flies out in a wide bow through the nearest shadow and comes back to where you are now, cuts both ways. Caught, it flies again at once, 18 further each time. Every fourth it cuts gives a coin | flies 65 further | two at once |
+| Big | start | 6.5 to 9 s | You are the bowling ball | 6 larger | 12 larger |
+| Scare | 6 | 6.5 to 9 s, up to 3 s more | They flee, tire, and you catch them | grabs 7 further | 14 further |
+| **Bounce** (`jump`) | 10 | 7 to 9.5 s | You leap (0.65 to 0.8 s in the air), your shadow and a light disc show where you land. Landing throws all within 108 away, and they knock down others. Each leap a little higher and harder, the last one hardest | 132 | 158 |
+| Bolt | 14 | 8 to 13 s | Every half second lightning strikes the nearest and up to two more | 4 at once | 5 |
+| Decoy | 22 | 8 to 13 s | A double runs on its own, hunters chase it and crash | it bursts at the end (120) | 170 |
+| Swing | 32 | 8 to 13 s | A heavy ball on an elastic | ball 31 (25) | 37 |
+| Bombs | 44 | 8 to 13 s | You drop bombs behind you | blast 106 (88) | 124 |
+| Hole | 57 | 6 to 8.5 s | The ground ahead of you gives way and winds down. It pulls them in from 340 away, long and thin, then spits coins and closes like a mouth | 410 | 480 |
+| Wind | 71 | 8 to 13 s | Move: a gust blows them away, 225 far | 270 | 315 |
+| Crowd | 86 | 8 to 13 s | Six little yous throw themselves at shadows | eight | ten |
+| Beam | 102 | 6 to 8.5 s | Light gathers for 0.4 s, then a column from you to the top. Sweep: it bends a little behind you. The king stops it | 42 (34) half its width | 50 |
+| **Mirror** (`mirror`) | 118 | 8 to 13 s | Curved glass in front of you turns to the nearest danger by itself. What touches it flies straight back (to `d.from`, if the shadow has a sender, or to the next one in that direction) and breaks up to three. You can be hit from behind | wider | almost half round you |
 
-- In Rush, Freeze, Big and Scare nothing can hurt you. In the others you can still be hit. In Rush and Big the wave waits.
+- **Five steps for each** (`S.lv[key]` 0 to 5, `LVCOST` 80, 160, 300, 500, 800, `lastsFor`, `strongAt`): every step lasts longer, the third and the fifth are also stronger. Bought on the boosts page (`steps`, `seconds`, `buyStep` in screens.js). After every second run the end page offers the next step of the boost you took most. In a run: `g.steps`, `g.secs(k)`, `g.power_(k)` (0, 1, 2). `node bots.js 24 steps` measures them: with all at 5 a run gets a little longer and richer at most, and none of the bots lives forever.
+- In Rush, Big, Scare and Bounce nothing can hurt you. In the others you can still be hit. In Rush and Big the wave waits.
+- A boost never changes the ground (he asked for it on 31 December 2026). The road keeps its colour, a soft light runs out once. The road only gets a new colour with a new chapter.
 - Two together: both work, each for at least 4 seconds.
 - A newly unlocked boost is always in the first pair of the next run.
 
@@ -242,3 +277,19 @@ Not built. Decided with the research report of 25 December 2026, so that nothing
 
 ## The test app
 A debug build (the one the owner installs) opens everything once: all characters at Max, boosts, places, treasures, 99 999 coins, 50 gems, 20 hearts, 10 gifts and shields (`testApp`). There a tap on a small figure of a character makes you that form. A Play Store build does not.
+
+## The paths (5.5.0)
+A place is a road you travel. Once in every chapter (not beside the great shadow, the flood, the hand, rings, the king or the Long One) the black walls close in for about five seconds. Whose turn it is goes round, none twice before all others have come: the path of the place, a fork, the giant of the place. A new player gets only the path of the place, from chapter two.
+
+| Place | Path | What it does |
+|---|---|---|
+| Home | the canyon | bends, a hunter behind you |
+| Sea | the strait | both walls sway together |
+| Ice | the gorge | sharp corners, teeth of ice grow out of the walls |
+| Storm | into the cloud | round lumps, lightning in the walls |
+| Jungle | the roots | it winds, trunks stand in the road |
+| Lava | the tube | the walls swell, first they glow |
+| Desert | the bones | narrow at every rib |
+| Space | moons | left, right, middle |
+
+In the first chapters every path is wider (`easy` in journey.js). A boost or a power that makes you safe also makes the walls give way.

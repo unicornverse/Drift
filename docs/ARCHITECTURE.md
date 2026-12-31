@@ -1,5 +1,7 @@
 # How the code is put together
 
+**Ice, Jungle, Desert** (`LANDS`, end of `game.js`): each thing has `make, step, far, ahead` (and `born`, `ride`, `great`). They hang themselves round `peril, far, trouble, kill, think` of `Drift`, so the class does not know them. `at_lands.js` (`Lands`) draws them: `low` under the shadows, `high` above them, `fx` for bits, `one` for the end picture, `show` for `ready.js`. Their little worlds: `WPAINT.A` and `WMOVE` in `screens.js`.
+
 The parts of `web/` talk to each other only as written here. Keep this file true when you change an API.
 
 One-finger Android arcade game, plain JavaScript on one 2D canvas, no libraries, no network. You drag a white dot (moves one to one with the finger) through black darts, walls with a gap and circular blasts on one flat bold colour. Every few seconds two orbs appear; taking one changes the universe and its rule for a few seconds.
@@ -26,6 +28,9 @@ Fields to draw from: `p {x,y}`, `r`, `t`, `score`, `mult` 1..9, `darts [{x,y,a,r
 Since 1.1: options `pal` (friend key or null) and `lesson` (the practice). Fields `coins`, `mate {x,y}` (the friend), `les {n, got, of, t, done, oops, spot}` or null. `stars` are coins: `small` ones come in rows (`row`). Since 1.2: `hole {x,y,t}`, `ray` (angle of the beam), `pulse` (ring of the beat), `powers()` runs the five newer orbs, `enter()` starts one orb and `take()` wraps it. Events `bolt{x0,y0,x,y}` `beat{n}` `guard{x,y}`, and `also` on `orb`. Events `coin{x,y,n,full}` `help{x,y,R}` `good` `learned` `oops` `ready`.
 Methods: `move(dx, dy)`, `step(dt)`, `offer()`, `take({k,x,y})`.
 Events pushed to `ev`: `near{a,x,y}` `star{x,y,n}` `through` `warn{x,y}` `boom{x,y,R}` `fan` `wave{n,kind}` `breath` `offer` `orb{orb,x,y,both}` `orbEnd{orb}` `pop{x,y,n,how}` (n counts pops in a row, resets after 1.2 s; how = 'gold','ice','giant','reverse','ribbon','mirror','blast','shield') `saved{x,y}` `over{x,y}`.
+
+### moves.js (since 31 December 2026): the newer dangers
+Lies on top of game.js: adds figures to `FORMS`, `OF`, `LEVELS`, `TWISTS`, `NEVER` and methods to `Drift.prototype`; `moreStep` runs all of it. State: darts of kind `spit`, `seed` (`from`: who spat it), `sow`, `heavy`, `bar` (`spar`: its pair); `dancers`, `river {L, R, y, giant}` with `banks(y)` = where the road is open, `fist` with `fingers()` (rules and picture use the same curve), `maw.flood` with `maw.surge`, `walls` with `slide` or `door`, the gunner is a `king` with `boss: 'gun'`. Looks: `shooter`, `gaze`, `cone`, `gunDraw`, `dancers`, `belly`, `river`, `hand` in foes.js. Events: `breathe seed shut river giant gulped burp handUp handShut`. One figure alone: `FIGS=duel,grab WHY=1 node bots.js 10 fair`.
 
 ### sound.js -> `Snd` (Web Audio, everything synthesised, no files)
 `Snd.start()` (from a touch; safe to call often), `Snd.suspend()`, `Snd.resume()`, `Snd.tick(state)` every frame with `{ scene: 'menu'|'play'|'pause'|'over', heat: 0..1, mult: 1..9, uni: key|null, breath: bool }`, `Snd.fx(name, arg)`, reads `S.music` and `S.sound` live.
@@ -146,7 +151,7 @@ One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (tota
 - **main.js:** `S.placeBest = { field, sea, ... }`, `Game.result.place` and `.placeBest`.
 
 ## New in 4.4
-- **game.js:** `g.name`, `g.order`, `chapter()`, `warm(n)`, `g.hot`, `g.dbl` / `g.dblT`, `g.bestAt`. `d.bub {r, t, w, to, end}`, `bubble(d)`, `foam(x, y, n)`, `float(dt)`. `g.hole` has `n`, `gulp`; `d.spin`, `d.sink`. Events `dbl`, `dblEnd`, `closing{left}`, `gulp{n}`, `holeOut{n}`; `near` has `d` (0 to 1, closeness); `level` and `levelUp` have `name`, `levelUp` also `fled` (the king ran out of time).
+- **game.js:** `g.name`, `g.order`, `chapter()`, `warm(n)`, `g.hot`, `g.dbl` / `g.dblT`, `g.bestAt`. `g.rangs`, `cast`, `rangsFly` (Boomerang), `g.hopper`, `leaping`, `stomp` (Bounce), `g.glass`, `mirroring` (Mirror), events `cast`, `catch`, `leapUp`, `stomp`, `send`; `begin(k)` puts into your hands what a boost needs, the demos use it too. `g.hole` has `n`, `gulp`; `d.spin`, `d.sink`. Events `dbl`, `dblEnd`, `closing{left}`, `gulp{n}`, `holeOut{n}`; `near` has `d` (0 to 1, closeness); `level` and `levelUp` have `name`, `levelUp` also `fled` (the king ran out of time).
 - **core.js `S.last`:** how far the last five runs of each mode went.
 
 ## New in 4.5
@@ -154,3 +159,15 @@ One localStorage key, `drift.full` (the `S` object in core.js): runs, orbs (tota
 - **main.js:** `S.gems`, `S.open` (places opened with gems), `Game.openPlace(k)`, `Game.result.gems`; `openGift()` can give `{k:'gem', n}`. `S.all` is 2 in the test app and no longer opens places. `buzz('pulse')` while `g.fear` is above 0.7.
 - **screens.js:** `flag(..., turn)` turns the cloth over; `gems()` draws a gem and a number; `pill({ gem })`.
 - **Haptics.kt:** `strong()` lifts every feeling. Too much: lower the numbers there, not in the list.
+
+## Rush, Hole, Beam (31 December 2026, this is right where older lines disagree)
+- **feel.js -> `Feel`:** all you see of these three. `step` (springs: your body, the camera), `cam`, `body`, `wind`, `bow`, `well`, `shut`, `pulled` (a shadow on its way into the hole), `beam`, `spot`, `eatenS`, `sign`.
+- **game.js:** `rushing(dt, base)` is the speed of the road in Rush, `gale` how much faster than usual it is: every shadow, wall and blast has it (not the king). `blownBack(d)`: nobody hunts in it. `beamX(y)`: where the light stands at that height (it bends), `beamTop`: where it ends at the king. `BEAM`, `WIND`: seconds of gathering and of the crouch. Event `go{orb}`.
+- **main.js:** `Game.uni` is the boost that works, it no longer changes the ground. `flood(x, y, d)` only spreads the next colour of the road.
+- **toys.js -> `Toy`:** `draw(g,t,dt)` all perils and what stays on the ground after them, `fx(e,g)`, `held(g,d)` how strongly a whirlpool pulls a shadow (it is drawn longer), `zone` and `blast` for the blasts, `night(p,k,flash)` lights out, `one(kind,...)` for menus and the end picture, `warm(place)`, `show(g)` for ready.js. `soft()` makes a picture point by point, once. Rules stay in `trouble()` in game.js. The edges behind the page Places: `shore()` in screens.js.
+
+## Paths and ground (5.5.0)
+- **moves.js** has the river: `g.river`, two banks known every 20 points, `banks(y)`. **journey.js** lies on top: `lay()` makes one, `B` are bulges and teeth that grow while they come, `wave` sways both walls, `isles` stand in the road. `lane(y, x)` is the free part of the road where x is (bots and the end picture use it).
+- **at_walls.js** draws them: the black shape once with its shadow, then three sheets of the same edge set back, then the small things. No clip and no gradient in a frame.
+- **ground.js**: `under()` is called once a frame by `Uni.back`: light, air, your track (`P`, the way you came; `band()` draws it with one fading fill).
+- The painted pictures of 5.4 (`art/`) are gone, the page is 700 KB smaller.
