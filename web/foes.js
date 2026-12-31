@@ -203,7 +203,7 @@ const Foe = (() => {
   // ---------- all of them ----------
   const desperate = d => d.h === 'hunt' ? Math.pow(clamp((d.hT || 0) / (d.hD || 4), 0, 1), 2.4) : 0, aimed = d => clamp((d.hT || 0) / (d.hD || 0.6), 0, 1), locked = d => (d.hD || 0.6) - (d.hT || 0) < 0.16;
   function draw(g, t, L, dt = 0) {
-    const bad = L.bad, gust_ = clamp((g.gale || 0) / 640, 0, 1); LL = L; sheet(bad); const D = g.long ? g.darts.filter(d => !d.seg) : g.darts, W = V.W, p = g.p, scare = g.on.scare > 0, n = D.length, real = t; if (t === lt) dt = 0; step(g, dt); lt = t; DT_ = dt || 0;
+    const bad = L.bad, gust_ = clamp((g.gale || 0) / 640, 0, 1); LL = L; sheet(bad); const D = g.long ? g.darts.filter(d => !d.seg) : g.darts, W = V.W, p = g.p, scare = g.on.works > 0, n = D.length, real = t; if (t === lt) dt = 0; step(g, dt); lt = t; DT_ = dt || 0;
     const held = d => d.stun > 0, shake = d => d.stun > 0 && d.stun < 0.4 ? sin(real * 62) * 1.3 : 0, // stun: the Ice character has frozen this one
       shy = b => scare ? sin(t * 58 + b.s * 9) * 0.8 : 0;
     if (g.fist) handShade(g.fist, bad); if (g.perils) Toy.draw(g, t, dt); if (P.length) { hold(); for (const q of P) if (q.low) bit(q, g); free(); } const a0 = X.globalAlpha; X.save(); X.lineJoin = X.lineCap = 'round';
@@ -417,5 +417,5 @@ const Foe = (() => {
 
   /** The one in the bubble, for the picture of the boost: curled up, r the size of its head. */
   function imp(r) { X.save(); X.rotate(-0.12); X.fillStyle = INK; X.beginPath(); curl(r, 0); X.fill(); X.fillStyle = WHITE; X.translate(r * 0.2, -r * 0.1); X.beginPath(); pair(r, 0.36, 0.46, 0.44); X.fill(); X.fillStyle = INK; X.beginPath(); for (const q of [-1, 1]) { X.moveTo(q * r * 0.44 + r * 0.27, r * 0.03); X.arc(q * r * 0.44 + r * 0.1, r * 0.03, r * 0.17, 0, TAU); } X.fill(); X.restore(); }
-  return { belly, draw, one, fx, over, reset, imp };
+  return { belly, kingly(...a) { dry = true; kingly(...a); dry = false; }, draw, one, fx, over, reset, imp };
 })();
