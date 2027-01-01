@@ -38,7 +38,7 @@ He loves three things: shadows that shoot, what comes from below, the bars. So e
 
 - **The gunner** takes turns with the king (every fourth chapter, the king first until you have the crown). A fan, a burst, and a slow heavy ball that follows you: lead it back into him, three times. He does not shoot while his ball flies. After 30 s he leaves.
 - **The giant** (`wonder`): half of the runs, once, somewhere in chapters 1 to 3: as wide as the road, the only way is into its mouth, coins inside, its mouth closes behind you, it burps you out.
-- Four chapters: Shooters, Open and shut, The flood, The hand. A run takes eight of the twelve, one new one among the first three. New players (`novice`, first three chapters) meet only the old figures.
+- Four chapters: Shooters, Open and shut, The flood, The snapper. A run takes eight of the twelve, one new one among the first three. New players (`novice`, first three chapters) meet only the old figures.
 - While nothing can hurt you the banks give way to you.
 
 ## Gems, and Big as bowling (4.5, right where older lines disagree)
@@ -279,7 +279,7 @@ Not built. Decided with the research report of 25 December 2026, so that nothing
 A debug build (the one the owner installs) opens everything once: all characters at Max, boosts, places, treasures, 99 999 coins, 50 gems, 20 hearts, 10 gifts and shields (`testApp`). There a tap on a small figure of a character makes you that form. A Play Store build does not.
 
 ## The paths (5.5.0)
-A place is a road you travel. Once in every chapter (not beside the great shadow, the flood, the hand, rings, the king or the Long One) the black walls close in for about five seconds. Whose turn it is goes round, none twice before all others have come: the path of the place, a fork, the giant of the place. A new player gets only the path of the place, from chapter two.
+A place is a road you travel. Once in every chapter (not beside the great shadow, the flood, the snapper, rings, the king or the Long One) the black walls close in for about five seconds. Whose turn it is goes round, none twice before all others have come: the path of the place, a fork, the giant of the place. A new player gets only the path of the place, from chapter two.
 
 | Place | Path | What it does |
 |---|---|---|
@@ -294,7 +294,8 @@ A place is a road you travel. Once in every chapter (not beside the great shadow
 
 In the first chapters every path is wider (`easy` in journey.js). A boost or a power that makes you safe also makes the walls give way.
 
-## The story (5.8.0, new end in 5.9.0)
-**Will be replaced:** he feels like the bad one in it (31 December, 23:01). See "NEXT JOB" in `CLAUDE.md`.
-
-The king of the shadows sleeps with a small light in his arms, all the others round him. A little one takes it out of his arms, swallows it and becomes Dot. They want it back. Two that crash lose small drops of light: the coins. The light brings the colour: where nobody carries it, it is dark. When you are caught only the light leaves you: you are small and black again, and the king takes it back into his arms and falls asleep. "One more go" is taking it back.
+## The story (5.10.0): the light makes you alive
+Every being has a light inside. It is its colour and its life. Without it, it is black with white eyes, but always in its own shape. The king wears the only light in his crown and shows off with it, all the others sit in the dark. Yours is the brave one: it jumps over his shoulder onto his head and takes it. It is alive, he looks up, gets angry, and you run. We take it ourselves, and we are the good one.
+- **When you lose:** your light jumps out of you, you are black in your own shape and look after it, it flies into the play button and waits there. About one second. Play: it jumps back into you, half a second, and it brings the new colour. You can press at any moment, also in the middle.
+- Two that crash lose small drops of light: the coins.
+- Not with a new best (you stay alive and celebrate), not in the deep, not on the shared picture.

@@ -3,7 +3,7 @@
    He said: "i love that when enemy shoot on us it gave best play, also when that bottom part comes, and that bar". So three families, and one surprise:
      they shoot        spit  (stops, breathes in, spits), sow (crosses the road and lets drops fall), the gunner (a boss, he takes turns with the king)
      bars              glide (the gap wanders), doors (they open and close), waltz (two shadows turn round each other), canyon (the road becomes a river between two black banks)
-     from below        flood (the black rises and falls back), hand (it closes its fingers)
+     from below        flood (the black rises and falls back), hand (the snapper: a big shadow with its mouth open, it bites. Its old name in the code is hand, fist)
      the surprise      giant (as wide as the road, and the only way is into its mouth), once a run
    One rule for all: you see it coming, there is always a way, and you can turn it against the others. What a shadow spits breaks other shadows. */
 (D => {
@@ -46,7 +46,7 @@
     grab(g, h, at) { g.reach_(h); if (h > 0.8) at(1.9, () => { for (const q of [-1, 1]) g.fall(g.p.x + q * room(h, 70, 40), g.speed(h)); }); return 3.2; },
     /* Twice, the second time where you fled to. */
     grabs(g, h, at) { g.reach_(h); at(4, () => g.reach_(h)); return 6.7; },
-    /* Coins in its open hand, and a hunter: take them, slip out, and it closes on him. */
+    /* Coins in its open mouth, and a hunter: take them, slip out, and it closes on him. */
     bait(g, h, at) { g.reach_(h, 1); at(room(h, 0.75, 0.1, 1), () => g.hunt('chase', g.p.x < g.W / 2 ? g.W + 12 : -12, clamp(g.p.y - 220, 90, 400))); return 3.4; },
     /* THE SURPRISE. As wide as the road, asleep, its mouth open and full of coins. There is no way round it: in, and out again on the other side. */
     giant(g, h, at) {
@@ -63,7 +63,7 @@
     { name: 'Shooters', say: 'They shoot. Step aside', waves: ['spit', 'spit+chase', 'spit+rain'], plan: [['spits', 'duel', 'squad'], ['cover', 'duel', 'cover'], ['duel', 'vee|cup', 'squad', 'spits']] },
     { name: 'Open and shut', say: 'The gap moves', waves: ['walls', 'walls+chase', 'walls'], plan: [['glide', 'doors'], ['waltz', 'glide|doors'], ['doors|waltz', 'canyon']] },
     { name: 'The flood', say: 'Stay up high', waves: ['flood', 'sow+chase', 'flood'], plan: [['surge', 'locks'], ['sower', 'scissors', 'sowers'], ['locks', 'ebb', 'locks']] },
-    { name: 'The hand', say: 'Slip through its fingers', waves: ['hand', 'spit+rain', 'hand'], plan: [['grab', 'bait', 'grab'], ['duel|spits', 'vee|sower', 'duel|squad'], ['bait', 'grabs', 'grab']] });
+    { name: 'The snapper', say: 'Out before it bites', waves: ['hand', 'spit+rain', 'hand'], plan: [['grab', 'bait', 'grab'], ['duel|spits', 'vee|sower', 'duel|squad'], ['bait', 'grabs', 'grab']] });
   const put = (i, w, plan) => LEVELS[i].plan[w] = plan; put(0, 0, ['snake|cup', 'vee|sower', 'cup|stairs']); put(0, 1, ['slalom|glide', 'pipe|slalom|doors|canyon']); put(1, 1, ['pipe|waltz|canyon', 'slalom|glide']); put(4, 2, ['cup|stairs', 'circle', 'braid|sower', 'jaws']); put(7, 1, ['fans|squad', 'scissors', 'corners', 'fans|duel']);
   TWISTS.push({ name: 'Firing line', say: 'They hit each other', waves: ['spit+rain', 'walls', 'spit+chase'] }, { name: 'High water', say: 'Up, and through', waves: ['flood', 'sow+chase', 'flood'] }, { name: 'Dance floor', say: 'Everything turns', gold: 1, waves: ['walls+chase', 'spit', 'walls'] });
 
@@ -137,19 +137,20 @@
       if (!q.on) { q.on = 1; this.ev.push({ k: 'armUp', x: W / 2, y: m.y, up: 200, wide: 1 }); } const up = 0.5; if (u < up + q.stay) { const y = lerp_(low + 10, q.top, soft(u / up)); m.rise = u < up ? 1 : 0; m.y = Math.min(m.y, y); if (u > up) m.y = q.top + 5 * Math.sin(u * 5);
         for (const d of this.darts) if (!d.gone && d.in && HUNTS[d.kind] && d.kind !== 'king' && d.h !== 'tired' && !d.spin && d.y > m.y + 2 && Math.hypot(d.x - p.x, d.y - p.y) < 300) this.wreck(d.x, m.y, HALF, d); }
       else { if (q.on < 2) { q.on = 2; const x = clamp(p.x, 70, W - 70); for (let i = 0; i < q.gold; i++) this.stars.push({ x: x + (i - (q.gold - 1) / 2) * 34, y: m.y - 14, t: 0, row: -1, hop: 0.3, vx: 0, vy: -90 }); } m.gather = 0; m.y += 330 * d_; if (m.y >= low) { m.y = low; m.surge = null; } } },
-    /* The hand: it comes up under you with its fingers open, trembles, and closes. The way out is up, between two of them. gold: coins lie in it. */
-    reach_(h, gold = 0) { const { p, W, H } = this; if (this.fist) return; const y = clamp(p.y + 118, 420, H - 60); this.fist = { x: clamp(p.x, 96, W - 96), y, t: 0, up: 0, shut: 0, flip: p.x < W / 2 ? 1 : -1, /* the short thumb on the side where there is less room */ warn: 0.6, T: clamp(1.85 - 0.1 * h, 1.55, 1.9), h: 'rise', gold }; this.ev.push({ k: 'arm', x: this.fist.x, y: H }); },
-    /* The fingers: where each begins, bends and ends, at this moment. Rules and picture use the same. */
-    fingers() { const q = this.fist; if (q.at === q.t + q.up) return q.P; q.at = q.t + q.up; const Y = q.y + (1 - q.up) * (this.H - q.y + 250), P = [], k = q.shut, f = q.flip; for (const [i, a, l] of [[0, -1.18, 108], [1, -0.80, 196], [2, -0.29, 220], [3, 0.29, 216], [4, 0.82, 186]]) {
-        const fold = Math.abs(a) > 0.5 ? lerp_(0.34 / Math.abs(a), 1, soft((q.up - 0.6) / 0.4)) : 1, /* the outer fingers open only when it is up: so nobody beside it is caught from below */ b = (a * fold + (q.h === 'hold' ? 0.02 * Math.sin(q.t * 46 + i * 2) : 0.03 * Math.sin(q.t * 3 + i))) * f, e = i - 2, S = Math.sign(a) * f, open = [Math.sin(a * 0.9) * 42 * f, 6, Math.sin(b) * l * 0.55 + S * Math.cos(b) * (i ? 26 : 16) * fold, -Math.cos(b) * l * 0.55 + S * Math.sin(b) * (i ? 26 : 16) * fold, Math.sin(b) * l, -Math.cos(b) * l], shut = i ? [e * 30 * f, -10, (e * 44 - 6) * f, -148 + 15 * Math.abs(e - 0.5), (e * 25 - 4) * f, -34] : [-46 * f, 10, -112 * f, -66, 4 * f, -40]; P.push(open.map((v, j) => lerp_(v, shut[j], k) + (j % 2 ? Y : q.x))); } return q.P = P; },
+    /* The snapper: it comes up under you with its mouth open, opens it a little more, trembles, and bites. The way out is up. gold: coins lie in it. (It was a hand until 5.10, he hated how it looked.) */
+    reach_(h, gold = 0) { const { p, W, H } = this; if (this.fist) return; const y = clamp(p.y + 118, Math.max(420, H * 0.58), H - 60); this.fist = { x: clamp(p.x, 96, W - 96), y, t: 0, up: 0, shut: 0, warn: 0.6, T: clamp(1.85 - 0.1 * h, 1.55, 1.9), h: 'rise', gold }; this.ev.push({ k: 'arm', x: this.fist.x, y: H }); },
+    /* A ball (x, by, R), and its mouth is a round hole (x, my, r) in its top. It bites: the hole gets small and closes. k 0 open, 1 shut, late: just before it bites. Rules, bots and picture use the same. */
+    jaws() { const q = this.fist; if (q.at === q.t + q.up) return q.J; q.at = q.t + q.up; const Y = q.y + (1 - q.up) * (this.H - q.y + 250), k = q.shut, late = q.h === 'hold' ? soft((q.t - q.T + 0.36) / 0.3) * (1 - k) : 0, R = 116, by = Y - 44 + 6 * late, r = (72 + 7 * late + 1.5 * late * Math.sin(q.t * 54)) * (1 - k); return q.J = { x: q.x, Y, R, by, r, my: lerp_(Y - 142, by - R - 4, k), k, late }; },
+    /* How far a place is from its black (minus: inside). */
+    biteAt(x, y) { const { x: X, R, by, r, my } = this.jaws(), a = Math.hypot(x - X, y - by) - R, b = Math.max(0, r - 7) - Math.hypot(x - X, y - my); return Math.max(y > by ? Math.abs(x - X) - R * (1 + 0.5 * Math.pow(clamp((y - by) / (this.H + 90 - by), 0, 1), 1.55)) : a, b); },
     fistStep(dt, d_, hit) {
       const q = this.fist, { p, H, W } = this; if (!q) return; q.t += d_; const calm = this.act > 0 || this.safe; if (this.wave.rest && q.h !== 'sink') q.h = 'sink'; if (q.h === 'sink') { for (const s of this.stars) if (s.palm) { s.palm = 0; s.ride = undefined; if (s.y > H) s.got = 1; } q.up -= d_ * 1.6; if (q.up <= -0.1) this.fist = null; return; }
       const t = q.t - q.warn; if (t < 0) { q.x += clamp(clamp(p.x, 96, W - 96) - q.x, -220 * d_, 220 * d_); return; } if (q.h === 'rise') { if (!q.said) { q.said = 1; this.ev.push({ k: 'handUp', x: q.x, y: H }); if (q.gold) for (let i = 0; i < 6; i++) this.stars.push({ x: q.x + (i % 2 ? 12 : -12), y: H + 40 + i * 16, t: 0, row: -1, palm: 1, u: i }); } q.up = 1 - Math.pow(1 - clamp(t / 1, 0, 1), 1.5); /* slowly: whoever stands at the edge of the road must still get away */ if (t > 1) { q.h = 'hold'; q.up = 1; } }
-      for (const s of this.stars) if (s.palm && !s.fly) { s.x = q.x + (s.u % 2 ? 13 : -13); s.y = q.y + (1 - q.up) * (H - q.y + 250) - 34 - Math.floor(s.u / 2) * 24; s.ride = 0; }
-      if (q.h === 'hold' && t > q.T) { q.h = 'shut'; q.t0 = q.t; for (const s of this.stars) if (s.palm && !s.fly) s.got = 1; this.ev.push({ k: 'handShut', x: q.x, y: q.y - 90 }); }
-      if (q.h === 'shut') { const u = q.t - q.t0; q.shut = clamp(u / 0.2, 0, 1); if (u > 0.12) for (const d of this.darts) if (!d.gone && d.in && !d.spin && d.kind !== 'king' && !d.seg && Math.hypot(d.x - q.x, d.y - q.y + 78) < 62) { if (HUNTS[d.kind]) this.wreck(d.x, d.y, HALF, d); else d.gone = true; } if (u > 0.75) { q.h = 'sink'; return; } }
+      for (const s of this.stars) if (s.palm && !s.fly) { s.x = q.x + (s.u % 2 ? 13 : -13); s.y = q.y + (1 - q.up) * (H - q.y + 250) - 108 - Math.floor(s.u / 2) * 24; s.ride = 0; }
+      if (q.h === 'hold' && t > q.T) { q.h = 'shut'; q.t0 = q.t; }
+      if (q.h === 'shut') { const u = q.t - q.t0; q.shut = Math.pow(clamp(u / 0.13, 0, 1), 1.6); if (q.shut > 0.6) for (const s of this.stars) if (s.palm && !s.fly) s.got = 1; if (q.shut >= 1 && !q.bit) { q.bit = 1; this.ev.push({ k: 'handShut', x: q.x, y: q.y - 160 }); } if (u > 0.09) for (const d of this.darts) if (!d.gone && d.in && !d.spin && d.kind !== 'king' && !d.seg && Math.hypot(d.x - q.x, d.y - q.y + 80) < 96) { if (HUNTS[d.kind]) this.wreck(d.x, d.y, HALF, d); else d.gone = true; } if (u > 0.95) { q.h = 'sink'; return; } }
       /* does it touch you? */
-      const Y = q.y + (1 - q.up) * (H - q.y + 250); let near = Math.hypot((p.x - q.x) / 1.15, p.y - Y - 26) - 56; if (q.shut > 0.6) near = Math.min(near, Math.hypot((p.x - q.x) / 1.3, p.y - Y + 44) - 52); for (const [x0, y0, x1, y1, x2, y2] of this.fingers()) for (let i = 0; i <= 12; i++) { const u = i / 12, v = 1 - u, x = v * v * x0 + 2 * u * v * x1 + u * u * x2, y = v * v * y0 + 2 * u * v * y1 + u * u * y2; near = Math.min(near, Math.hypot(p.x - x, p.y - y) - lerp_(17, 11.5, u)); }
+      const Y = this.jaws().Y, near = this.biteAt(p.x, p.y);
       if (near < this.r - 3) { if (calm) { q.h = 'sink'; for (let i = 0; i < 3; i++) this.pop(q.x + (i - 1) * 40, Y - 60, 8, 'shield'); } else if (this.grace <= 0) hit({ kind: 'hand', x: p.x, y: p.y + 14, a: -HALF, r: 12 }); } },
     /* One moment of all of it. */
     moreStep(dt, d_, go, hit) { if (d_ > 0) this.seeds(); this.gates(d_); if (this.dancers.length) this.dancing(d_, go); this.flowBanks(dt, d_, go, hit); this.fistStep(dt, d_, hit); },

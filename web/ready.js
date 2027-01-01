@@ -13,7 +13,7 @@ const Ready = (() => {
     const A = [], cut = () => parts.push(A.length), R = Math.min(V.W * 0.27, 150) / Pal.BALL, x = V.W / 2, y = V.H * 0.42;
     parts = []; if (long) {
 const some = S.runs ? PKEYS : ['dot'], few = S.runs ? KEYS : KEYS.slice(0, 3), lands = S.runs ? PLKEYS : ['field']; /* somebody who plays for the very first time does not wait for what he cannot see yet */
-      A.push(...Tale.warm(S.runs ? S.pal : 'dot')); cut();
+      A.push(...Tale.warm(S.runs ? S.pal : 'dot', S.runs ? formOf(S.up[S.pal]) : 0)); cut();
       for (const k of some) { for (let f = 0; f < 4; f++) A.push(() => { for (const [r, a, more] of [[R, 1, {}], [R * 0.58, 0.9, {}], [R * 0.8, 1, { mood: 'hit' }], [30, 1, { run: 1 }], [16, 1, {}], [28, 0.7, {}], [48, 1, {}], [R * 0.45, 1, {}]]) { X.save(); X.globalAlpha = a; X.translate(x, y); Pal.draw(k, 0, 0, r, { t: V.t, form: f, ...more }); X.restore(); } });
         for (let n = 0; n < 11; n++) A.push(() => { if (!n) UI.stage(k); else UI.draw(0.05); }); /* it jumps onto the stage and lands */ for (let n = 0; n < 8; n++) A.push(() => { if (!n) UI.go('pal'); UI.draw(0.05); }); for (let n = 0; n < 3; n++) A.push(() => { if (!n) UI.go('pals'); UI.draw(0.05); }); }
       cut(); for (const p of ['orbs', 'orb', 'finds', 'scores', 'settings', 'home']) for (let n = 0; n < 14; n++) A.push(() => { if (!n) UI.go(p); UI.draw(0.05); });
@@ -38,7 +38,7 @@ const some = S.runs ? PKEYS : ['dot'], few = S.runs ? KEYS : KEYS.slice(0, 3), l
       const a = performance.now(); X.setTransform(V.D, 0, 0, V.D, 0, 0);
       do { V.t += 0.02; X.save(); try { list[i](); } catch (e) { if (window.__ready) throw e; } X.restore(); i++; } while (i < list.length && performance.now() - a < (long ? 26 : 12));
       this.marks.push([i, performance.now() - t0 | 0]); cover(); if (i < list.length && a - t0 < CAP * 1000) return;
-      if (long) { S.met = JSON.parse(this.met); S.pal = this.pal; UI.stage(null); Uni.reset(); Demo.stop(); UI.go(S.met.tale > 1 ? 'home' : 'tale'); if (S.runs) note(); } this.took = a - t0; this.long = long; list = null; this.on = false; cv.style.pointerEvents = '';
+      if (long) { S.met = JSON.parse(this.met); S.pal = this.pal; UI.stage(null); Uni.reset(); Demo.stop(); UI.go(S.met.tale > 3 ? 'home' : 'tale'); if (S.runs) note(); } this.took = a - t0; this.long = long; list = null; this.on = false; cv.style.pointerEvents = '';
     },
   };
 })();
