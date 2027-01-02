@@ -86,8 +86,8 @@ const Magic = (() => {
   const GROUND = { ice: lights, iron: pull, diamond: fan, mercury: g => { if (g.half) bridge(g); } };
   return {
     /** What must be painted before a run with this character starts. */
-    warm: (k, form) => (k === 'stone' ? [lavaS] : []),
+    warm: (k, form) => [...(k === 'stone' ? [lavaS] : []), ...(LADDER[k] && PKEYS.indexOf(k) > 4 ? [() => Rungs.skinS(k)] : [])],
     ground(g, t) { for (const c of g.crests) wave(c, g, t); if (g.act > 0 && GROUND[g.pal]) GROUND[g.pal](g, t); },
-    over(g, t) { if (g.over) return; if (g.slash) slash(g.slash); if (g.lava.length) lava(g); if (g.bolts.length) bolts(g, t); if (g.act > 0 && g.pal === 'slime') tongues(g); },
+    over(g, t) { if (g.over) return; if (g.slash) slash(g.slash); if (g.lava.length) lava(g); if (g.bolts.length) bolts(g, t); if (g.act > 0 && g.pal === 'slime') tongues(g); if (g.skin > 0) Rungs.skin(g, t); },
   };
 })();

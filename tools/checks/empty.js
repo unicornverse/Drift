@@ -1,0 +1,11 @@
+/* How often is there NOTHING on the road, and after what? node empty.js [place or all] [runs]. A stretch without a shadow, a danger, a coin, a boost or a surprise that lasts longer than a second is dull (the owner, 2 January 2027: "work on the game play"). The bot cannot die. */
+const fs = require('fs'), path = require('path'), WEB = path.join(__dirname, '../../web'), D = require(path.join(WEB, 'game.js')), { Drift } = D, W = 412, H = 892, RUNS = +process.argv[3] || 8, src = fs.readFileSync(path.join(WEB, 'bots.js'), 'utf8');
+const PLAYERS = new Function('D', 'W', 'H', 'const { Drift, KEYS, ORBS, LANDS = {}, clamp } = D;' + src.slice(src.indexOf('const START'), src.indexOf('function play(')) + 'return PLAYERS;')(D, W, H);
+const ALL = ['field', 'sea', 'frost', 'storm', 'wild', 'lava', 'dune', 'space'], on = y => y > -20 && y < H + 10; let sumE = 0, sumT = 0; const why = {};
+for (const place of !process.argv[2] || process.argv[2] === 'all' ? ALL : [process.argv[2]]) { let E = 0, T = 0, n = 0, worst = 0;
+  for (let r = 0; r < RUNS; r++) { const g = new Drift(W, H, { mode: 'medium', pool: D.KEYS, place }), act = PLAYERS.average(); let e = 0, last = 'start';
+    for (let i = 0; i < 60 * 100; i++) { act(g); g.grace = Math.max(g.grace, 0.5); g.step(1 / 60); for (const q of g.ev) if (!['coin', 'pop', 'near', 'charge', 'goalStep', 'full', 'lock', 'through'].includes(q.k)) last = q.k; g.ev.length = 0; if (g.over) break;
+      const busy = g.darts.some(d => !d.gone) || (g.walls || []).some(w => on(w.y)) || (g.perils || []).some(q => on(q.y)) || g.stars.some(s => on(s.y)) || g.orbs.length || g.tools.length || g.joy || g.river || g.long || g.maw || (g.booms || []).length || (g.blasts || []).length; T += 1 / 60;
+      if (!busy) e += 1 / 60; else { if (e > 1) { E += e; n++; worst = Math.max(worst, e); const q = why[last] = why[last] || [0, 0]; q[0]++; q[1] += e; } e = 0; } } }
+  sumE += E; sumT += T; console.log(place.padEnd(6), 'empty', (100 * E / T).toFixed(1) + '%', 'stretches a minute', (n / T * 60).toFixed(2), 'longest', worst.toFixed(1)); }
+console.log('all', (100 * sumE / sumT).toFixed(1) + '%'); for (const [k, [n, s]] of Object.entries(why).sort((a, b) => b[1][1] - a[1][1]).slice(0, 12)) console.log('  after', k.padEnd(10), n, 'times', (s / n).toFixed(1), 's each');

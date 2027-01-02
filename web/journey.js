@@ -46,7 +46,8 @@
     /* The part of the road that x is on: between the banks, or between a bank and an isle. */
     lane(y, x) { const B = this.banks(y); if (!B) return null; const Q = this.river; for (const o of Q.isles || []) { const w = o.w * shape(o, (Q.y - y) / GAP); if (w > 0) { if (x < o.x) B[1] = Math.min(B[1], o.x - w); else B[0] = Math.max(B[0], o.x + w); } } return B; },
     flowBanks(dt, d_, go, hit) {
-      const Q = this.river, { p } = this; if (Q && !Q.giant) { const calm = this.act > 0 || this.safe || this.grace > 0 || this.wave.rest, I = Q.isles || [], at = y => { for (const o of I) { const w = o.w * shape(o, (Q.y - y) / GAP); if (w > 0) return [o, w]; } return null; };
+      const Q = this.river, { p } = this; if (Q && !Q.giant && !Q.out && Q.y - (Q.n - 6) * GAP > p.y) { Q.out = 1; this.fountain(p.x, p.y - 110, 4); this.ev.push({ k: 'wayOut', x: p.x, y: p.y }); } /* you are through: the road opens, four coins */
+      if (Q && !Q.giant) { const calm = this.act > 0 || this.safe || this.grace > 0 || this.wave.rest, I = Q.isles || [], at = y => { for (const o of I) { const w = o.w * shape(o, (Q.y - y) / GAP); if (w > 0) return [o, w]; } return null; };
         Q.easy = clamp((Q.easy || 0) + (calm ? 5 : -3) * dt, 0, 1);
         for (const o of I) { const m = Q.y - (o.i + o.n / 2) * GAP; if (o.w0 === undefined) o.w0 = o.w; const by = calm && Math.abs(p.x - o.x) < o.w0 + 40 && Math.abs(p.y - m) < o.n * GAP / 2 + 90 ? 0 : 1; o.w += (o.w0 * by - o.w) * Math.min(1, dt * (by ? 4 : 13)); } /* it gives way to you while nothing can hurt you */
         if (I.length && !calm) for (const oy of [-7, 0, 7]) { const q = at(p.y + oy); if (q && Math.abs(p.x - q[0].x) < q[1] + this.r - 4) { const s = p.x < q[0].x ? -1 : 1; hit({ kind: 'bank', x: q[0].x + s * (q[1] - 6), y: p.y, a: s < 0 ? PI : 0, r: 12 }); break; } }

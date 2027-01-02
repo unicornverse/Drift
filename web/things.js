@@ -11,7 +11,7 @@ const Thing = (() => {
   /* A soft shade is painted on a small canvas and shown large: blurred things have no fine detail, and a large picture with several of them stopped a phone for half a second. f draws what throws the shade, far outside, so that only its shade is seen. */
   const FINE = 64, FAR = 4000; let plain = false; // plain: it becomes one flat colour, so nothing is shaded
   function soft(color, blur, ox, oy, f) {
-    const big = X, T0 = X.getTransform(), z = min(1, FINE / hypot(T0.a, T0.b)), m = X.canvas, e = document.createElement('canvas'), w = e.width = Math.ceil(m.width * z), h = e.height = Math.ceil(m.height * z); X = e.getContext('2d');
+    const big = X, T0 = X.getTransform(), z = min(1, FINE / hypot(T0.a, T0.b)), m = X.canvas, e = document.createElement('canvas'), w = e.width = Math.ceil(m.width * z), h = e.height = Math.ceil(m.height * z); X = penLike(e);
     try { X.setTransform(T0.a * z, T0.b * z, T0.c * z, T0.d * z, T0.e * z - FAR, T0.f * z); X.shadowColor = color; X.shadowBlur = blur * z; X.shadowOffsetX = ox * z + FAR; X.shadowOffsetY = oy * z; f(); } finally { X = big; } X.save(); X.setTransform(1, 0, 0, 1, 0, 0); X.drawImage(e, 0, 0, w / z, h / z); X.restore();
   }
   /** One soft piece: f draws ONE outline that does not cross itself. c its colour, d the deep one. o.b: from where to where it darkens [x0, y0, x1, y1]. o.e: how strong its edge turns. o.l: how much light comes through below. */

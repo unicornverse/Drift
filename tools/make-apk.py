@@ -1,12 +1,18 @@
-# python tools/make-apk.py : the app file without Android Studio. Change the version code (43) and name ('5.9.0', at most 6 letters) below first. Needs: pip install cryptography
+# python tools/make-apk.py 47 5.11.0 : the app file without Android Studio, from tools/Drift.apk (or the app file named as third word) and the page in app/src/main/assets. Writes tools/Drift-5.11.0.apk. Needs: pip install cryptography
 # Same app shell, new game page and version, signed (APK signature scheme v2) with the project's debug key.
-import zipfile,struct,os,hashlib,io
+import zipfile,struct,os,hashlib,io,sys
 from cryptography.hazmat.primitives.serialization import pkcs12,Encoding,PublicFormat
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives import hashes
-R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'')+'../'; src=zipfile.ZipFile(R+'tools/Drift.apk')
-m=bytearray(src.read('AndroidManifest.xml')); assert struct.unpack_from('<I',m,1912+16)[0]==30; struct.pack_into('<I',m,1912+16,43)
-so,=struct.unpack_from('<I',m,28); o,=struct.unpack_from('<I',m,36+4*24); p=8+so+o; assert m[p+2:p+14].decode('utf-16le')=='4.11.1'; m[p:p+16]=struct.pack('<H',5)+'5.9.0'.encode('utf-16le')+b'\0'*4
+R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'')+'../'; src=zipfile.ZipFile(R+(sys.argv[3] if len(sys.argv)>3 else 'tools/Drift.apk'))
+CODE,NAME=int(sys.argv[1]),sys.argv[2]; m=bytearray(src.read('AndroidManifest.xml')); n_,=struct.unpack_from('<I',m,16); so,=struct.unpack_from('<I',m,28); assert not struct.unpack_from('<I',m,24)[0]&256 # the texts are two bytes a letter
+T=lambda i:(lambda p:m[p+2:p+2+2*struct.unpack_from('<H',m,p)[0]].decode('utf-16le'))(8+so+struct.unpack_from('<I',m,36+4*i)[0]); q=8+struct.unpack_from('<I',m,12)[0]
+while struct.unpack_from('<H',m,q)[0]!=0x102 or T(struct.unpack_from('<I',m,q+20)[0])!='manifest': q+=struct.unpack_from('<I',m,q+4)[0]
+for k in range(struct.unpack_from('<H',m,q+28)[0]):
+    a=q+36+20*k; name=T(struct.unpack_from('<I',m,a+4)[0])
+    if name=='versionCode': struct.pack_into('<I',m,a+16,CODE)
+    if name=='versionName':
+        i,=struct.unpack_from('<I',m,a+16); p=8+so+struct.unpack_from('<I',m,36+4*i)[0]; old,=struct.unpack_from('<H',m,p); assert len(NAME)<=old,'the name is too long for this app file'; m[p:p+4+2*old]=struct.pack('<H',len(NAME))+NAME.encode('utf-16le')+b'\0'*(2+2*(old-len(NAME)))
 buf=io.BytesIO(); out=zipfile.ZipFile(buf,'w')
 for i in src.infolist():
     if i.filename.startswith('META-INF/') and i.filename.endswith(('.SF','.RSA','.MF')): continue
@@ -31,4 +37,4 @@ signer=lp(sd)+lp(lp(struct.pack('<I',ALG)+lp(sig)))+lp(key.public_key().public_b
 v2=lp(lp(signer)); pair=struct.pack('<QI',len(v2)+4,0x7109871a)+v2
 size=len(pair)+24; blk=struct.pack('<Q',size)+pair+struct.pack('<Q',size)+b'APK Sig Block 42'
 C=bytearray(C); struct.pack_into('<I',C,16,co+len(blk))
-open(R+'tools/Drift-5.0.apk','wb').write(A+blk+B+bytes(C)); print('cert',hashlib.sha256(der).hexdigest())
+open(R+'tools/Drift-'+NAME+'.apk','wb').write(A+blk+B+bytes(C)); print('cert',hashlib.sha256(der).hexdigest())

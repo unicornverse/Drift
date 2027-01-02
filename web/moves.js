@@ -71,7 +71,7 @@
   Object.assign(Drift.prototype, {
     /* The eight chapters of a run, out of twelve. Somebody who is not new meets a new one early, and never two of the same family one after the other. */
     shuffle_() {
-      const mix = a => a.slice().sort(() => Math.random() - 0.5); if (this.novice) { this.order = [1, 0, 2, 8, 3, 9, 4, 10, 6, 11, 5, 7]; return; }
+      const mix = a => a.slice().sort(() => Math.random() - 0.5); if (this.novice) { this.order = this.nth === 2 ? [2, 0, 1, 8, 3, 9, 4, 10, 6, 11, 5, 7] : [1, 0, 2, 8, 3, 9, 4, 10, 6, 11, 5, 7]; return; }
       const easy = mix([0, 1, 2, 3]), wild = mix([4, 5, 6, 7]), fresh = mix([8, 9]), deep = mix([10, 11]), first = Math.random() < 0.4 ? fresh[0] : easy[0], two = first === fresh[0] ? [easy[0], this.one([deep[0], wild[0]])] : mix([this.one([fresh[0], fresh[0], deep[0]]), this.one([easy[1], wild[0]])]), head = [first, ...two];
       const rest = mix([...easy, ...wild, ...fresh, ...deep].filter(k => !head.includes(k))), i = rest.findIndex(k => k > 7); /* the fourth is new as well */ rest.unshift(...rest.splice(i, 1)); this.order = [...head, ...rest].slice(0, 8);
       for (let j = 1; j < 8; j++) if (this.order[j] + this.order[j - 1] === 15 && this.order.includes(10) && j < 7) { const q = this.order[j]; this.order[j] = this.order[j + 1]; this.order[j + 1] = q; } /* the deep and the flood */ },

@@ -1,10 +1,12 @@
 "use strict";
 /* Shared by every file: the screen, small drawing helpers, what is saved. */
-const cv = document.getElementById('c'); let X = cv.getContext('2d', { alpha: false }); // X is let: sprite() lends it to a small canvas for a moment
+const WORK = !!self.__work; /* this copy of the game runs beside the real one and only paints (paint.js) */ const cv = document.getElementById('c'); let X = cv.getContext('2d', { alpha: false }); // X is let: sprite() lends it to a small canvas for a moment
 const INK = '#0c0c10', WHITE = '#ffffff', TAU = 6.283185307, COLS = ['#f4452a', '#4a66ff', '#ee8a00', '#ea4381', '#0c9f78', '#8b55f2', '#0a8fcb'];
 const V = { W: 0, H: 0, D: 1, P: 1, Q: 1, top: 0, bottom: 0, t: 0 }; // size in points, pixels a point on the screen, pixels a point in the kept pictures (it stays when the screen gets fewer), quality, safe edges, seconds since start
 const lerp = (a, b, k) => a + (b - a) * k, ease = k => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
 const spring = k => { k = clamp(k, 0, 1); return 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); }; // 0..1 with a small overshoot
+/* A value on a spring, o { k: where it is, v: how fast }. It starts softly, goes a little too far and settles: nothing that is hit may jump from one frame to the next. K: how stiff, Z: how much it calms down. */
+const springTo = (o, to, K, Z, dt) => { for (let q = Math.min(dt, 0.05); q > 0.0001; q -= 0.008) { const h = Math.min(q, 0.008); o.v += ((to - o.k) * K - o.v * Z) * h; o.k += o.v * h; } return o.k; };
 const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 const rgb = c => c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/[\d.]+/g).slice(0, 3).map(Number);
 const mix = (a, b, k) => { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * k))})`; };
@@ -19,15 +21,24 @@ function star(x, y, r, rot = 0) { X.save(); X.translate(x, y); X.rotate(rot); X.
 
 /* Drawing once and stamping many times is what keeps this smooth on a phone. sprite: a picture w x h points, its middle at 0, 0, made by paint() with the same helpers as everything else (they all draw on X), kept while it is in use (see tidy).
    key must hold everything that changes the picture. q: sharpness, above 1 if it will be shown larger. stamp: puts it on the screen, turned and stretched. */
-const SPR = new Map();
+const SPR = new Map(); let dry = null; /* dry: only the moves are shown to the graphics chip (ready.js), so every picture is one empty point and nothing is painted */
+/* WHO PAINTS (2 January 2027): a picture that is painted once is painted by the processor, not by the graphics chip, and then handed to the chip ready made. Every gradient, blur and cut in it would be a new program for the chip, and learning one stops the game for a moment on a weak phone. The chip only moves pictures.
+   pen: the brush of such a picture (X.cpu says so). Everything that is painted into it must be made with pen too, or the chip has to send a picture back, which takes even longer. give: the ready picture for the chip. */
+const pen = c => { const x = c.getContext('2d', { willReadFrequently: true }); x.cpu = true; return x; };
+const penLike = c => X.cpu ? pen(c) : c.getContext('2d');
+function give(c) { const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); return o; }
+/* s as the brush needs it that is used now. */
+const pic = s => X.cpu && s.again ? s.raw || (s.raw = s.again()) : s.c;
 function sprite(key, w, h, paint, q = 1) {
   const D = V.P * q, id = key + '@' + D.toFixed(2); let s = SPR.get(id); if (s) { s.at = V.t; return s; }
-  const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w * D)); c.height = Math.max(1, Math.ceil(h * D)); const old = X; X = c.getContext('2d'); X.setTransform(D, 0, 0, D, c.width / 2, c.height / 2); X.lineJoin = X.lineCap = 'round';
-  SPR.made = (SPR.made || 0) + 1; try { paint(); } finally { X = old; } s = { c, w: c.width / D, h: c.height / D, at: V.t }; SPR.set(id, s); if (SPR.size > 320) tidy(); return s;
+  const make = () => { const r = document.createElement('canvas'), old = X; r.width = Math.max(1, Math.ceil(w * D)); r.height = Math.max(1, Math.ceil(h * D)); X = pen(r); X.setTransform(D, 0, 0, D, r.width / 2, r.height / 2); X.lineJoin = X.lineCap = 'round'; try { paint(); } finally { X = old; } return r; };
+  if (dry) return { c: dry, w, h };
+  if (WORK && Paint.had(id)) { let c = null; return { get c() { return c || (c = make()); }, w: Math.max(1, Math.ceil(w * D)) / D, h: Math.max(1, Math.ceil(h * D)) / D }; } /* it was sent already: painted again only if another picture needs it */
+  SPR.made = (SPR.made || 0) + 1; const r = make(); s = { c: WORK ? r : give(r), again: WORK ? null : make, w: r.width / D, h: r.height / D, at: V.t }; SPR.set(id, s); if (WORK) Paint.sent(id, s); if (WORK) { if (SPR.size > 60) SPR.delete(SPR.keys().next().value); } else if (SPR.size > 560) tidy(); return s;
 }
 /* Lets go of the pictures that were not seen for the longest time, never of one that is in use. */
-function tidy() { const A = [...SPR].filter(q => V.t - q[1].at > 1).sort((a, b) => a[1].at - b[1].at); for (let i = 0; i < Math.min(60, A.length); i++) SPR.delete(A[i][0]); }
-function stamp(s, x, y, a = 0, sx = 1, sy = sx) { if (!a && sx === 1 && sy === 1) { X.drawImage(s.c, x - s.w / 2, y - s.h / 2, s.w, s.h); return; } X.save(); X.translate(x, y); if (a) X.rotate(a); X.scale(sx, sy); X.drawImage(s.c, -s.w / 2, -s.h / 2, s.w, s.h); X.restore(); }
+function tidy() { const A = [...SPR].filter(q => V.t - q[1].at > 1).sort((a, b) => a[1].at - b[1].at); const L = A.slice(0, 60).map(q => q[0]); for (const k of L) SPR.delete(k); if (!WORK) Paint.lost(L); }
+function stamp(s, x, y, a = 0, sx = 1, sy = sx) { if (WORK && !X.cpu) return; if (!a && sx === 1 && sy === 1) { X.drawImage(pic(s), x - s.w / 2, y - s.h / 2, s.w, s.h); return; } X.save(); X.translate(x, y); if (a) X.rotate(a); X.scale(sx, sy); X.drawImage(pic(s), -s.w / 2, -s.h / 2, s.w, s.h); X.restore(); }
 
 /* The test app on the owner's phone (a debug build). The Play Store build has no Native.all. */
 const testApp = (() => { try { return !!(window.Native && Native.all && Native.all()) || !!window.__test; } catch (e) { return false; } })();

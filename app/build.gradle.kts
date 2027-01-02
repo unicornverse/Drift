@@ -1,3 +1,5 @@
+import java.util.concurrent.TimeUnit
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -15,8 +17,8 @@ android {
         applicationId = "com.jigar.drift"
         minSdk = 26
         targetSdk = 35
-        versionCode = 46
-        versionName = "5.10.2"
+        versionCode = 52
+        versionName = "5.15.0"
         manifestPlaceholders["appName"] = "Drift"
     }
 
@@ -54,10 +56,12 @@ fun adbExe(): String {
 val adbLog = rootProject.file("tools/adb-out.txt")
 fun adbRun(args: List<String>, log: java.io.File) {
     runCatching {
-        val p = ProcessBuilder(listOf(adbExe()) + args).redirectErrorStream(true).start()
-        val out = p.inputStream.bufferedReader().readText()
-        p.waitFor()
-        log.appendText("$ adb ${args.joinToString(" ")}\n$out\n")
+        // Into a file, never a pipe: the first adb starts a server that keeps the pipe open, and the build would wait for ever.
+        val tmp = File.createTempFile("adb", ".txt")
+        val p = ProcessBuilder(listOf(adbExe()) + args).redirectErrorStream(true).redirectOutput(tmp).start()
+        val done = p.waitFor(150, TimeUnit.SECONDS)
+        if (!done) p.destroyForcibly()
+        log.appendText("$ adb ${args.joinToString(" ")}\n${tmp.readText()}${if (done) "" else "\nSTOPPED after 150 s"}\n")
     }.onFailure { log.appendText("$ adb ${args.joinToString(" ")}\nFAILED: ${it.message}\n") }
 }
 

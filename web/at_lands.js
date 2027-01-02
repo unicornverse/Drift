@@ -80,7 +80,7 @@ const Lands = (() => {
   const caughtS = () => sprite('l_caught', 60, 40, () => { X.translate(8, 0); Foe.one('dart', 0, 0, 8, 0, { t: 0.2, mood: 'fear', look: [1, 0] }); });
   const CREAM = '#fff0cc';
   function twister(q, t) {
-    const { x, y, r } = q, z = q.R / 78 * spring(min(1, q.t * 1.6)) * (q.to ? min(1, (3.3 - q.t) * 3) : 1), w = q.id, R = 78 * z; alpha(0.30, () => stamp(shadeS(), x, y, 0, R * 1.05 / 62)); for (const [k, v, a, o] of [[1, 3.2, 0.42, 0], [0.72, 4.7, 0.55, 1.1], [0.46, 7, 0.7, 2.3]]) alpha(a, () => stamp(gyreS(CREAM), x, y, t * v + w + o, R * k / 62)); X.fillStyle = INK; disc(x, y, r * 1.06); for (let i = 0; i < 9; i++) { const e = t * 7 + i * TAU / 9, m = r * (1.12 + 0.14 * sin(i * 2.4 + t * 5)); X.beginPath(); X.moveTo(x + cos(e) * r, y + sin(e) * r); X.lineTo(x + cos(e - 0.5) * m * 1.22, y + sin(e - 0.5) * m * 1.22); X.lineTo(x + cos(e - 0.62) * r, y + sin(e - 0.62) * r); X.fill(); }
+    const { x, y, r } = q, z = q.R / 78 * spring(min(1, q.t * 1.6)) * (q.to ? min(1, (3.3 - q.t) * 3) : 1), w = q.id, R = 78 * z; alpha(0.30, () => stamp(shadeS(), x, y, 0, R * 1.05 / 62)); if (!Well.sand(x, y, R, t + w)) for (const [k, v, a, o] of [[1, 3.2, 0.42, 0], [0.72, 4.7, 0.55, 1.1], [0.46, 7, 0.7, 2.3]]) alpha(a, () => stamp(gyreS(CREAM), x, y, t * v + w + o, R * k / 62)); X.fillStyle = INK; disc(x, y, r * 1.06); for (let i = 0; i < 9; i++) { const e = t * 7 + i * TAU / 9, m = r * (1.12 + 0.14 * sin(i * 2.4 + t * 5)); X.beginPath(); X.moveTo(x + cos(e) * r, y + sin(e) * r); X.lineTo(x + cos(e - 0.5) * m * 1.22, y + sin(e - 0.5) * m * 1.22); X.lineTo(x + cos(e - 0.62) * r, y + sin(e - 0.62) * r); X.fill(); }
     for (const o of q.held) if (o.x && sin(o.a) < 0) stamp(caughtS(), o.x, o.y, o.a + PI / 2, 1);
     if (!q.bare) stamp(pairS(), x, y, 0, r / 15);
     for (const o of q.held) if (o.x && sin(o.a) >= 0) stamp(caughtS(), o.x, o.y, o.a + PI / 2, 1); }
@@ -126,7 +126,7 @@ const Lands = (() => {
     else { X.translate(x, y); const z = r / 26; X.scale(z, z); for (const q of [-1, 1, 0]) ball(q * 36, q ? 5 : 0, 25, a, t * 60 + q * 40, null); }
     X.restore(); return true; }
   /** What a place needs, one small picture each: Uni.warm paints them one by one before they are seen. */
-  const warm = k => ({ frost: [shadeS, laneS, powderS, riseS, pairS, ...Array.from({ length: 24 }, (_, i) => () => ballS(i))], wild: [shadeS, scaleS, () => petalS(1), () => petalS(2), () => petalS(0), pairS], dune: [bandS, segS, shadeS, caughtS, pairS, () => gyreS(CREAM)] }[k] || []);
+  const warm = k => ({ frost: [shadeS, laneS, powderS, riseS, pairS, ...Array.from({ length: 24 }, (_, i) => () => ballS(i))], wild: [shadeS, scaleS, () => petalS(1), () => petalS(2), () => petalS(0), pairS], dune: [bandS, segS, shadeS, caughtS, pairS, () => gyreS(CREAM), ...Well.warmDune()] }[k] || []);
   /** For ready.js: everything that can come in this place, at once, where it can be seen. */
   function show(g) { const { W, H, place } = g, y = H * 0.4; if (place === 'frost') { g.peril({ y: 80, T: 0 }); g.peril({ kind: 'slide', T: 0.5, gaps: [W * 0.3, W * 0.7] }); } if (place === 'wild') { for (const h of ['open', 'snap', 'bloom']) g.peril({ x: W * 0.5, y, h }); g.peril({ kind: 'log', x: 60, y: 120, L: 90 }); g.peril({ kind: 'python', head: H * 0.5 }); } if (place === 'dune') { g.peril({ y: 160, t: 1 }); g.peril({ kind: 'worm', ax: 50, ay: y + 150, bx: W - 60, by: y + 150, T: 0.1 }); } }
   return { low, high, one, fx, warm, show, reset() { P = []; } };

@@ -1,6 +1,6 @@
 # Drift: everything the next agent needs
 
-Drift is a finished, playable one-finger Android game (version 5.10.2, 1 January 2027: a new story, the light makes you alive, the snapper, Fly, Shots and Fireworks, a new water wave, the boosts have pages like the characters, play and pause in the previews). Your job is to make it better without turning it into another game.
+Drift is a finished, playable one-finger Android game (version 5.15.0, 2 January 2027: clear playful places, no stops on the phone, the golden runaway, a joy in each place, a real black hole, no lag, Stomp, Train and Rewind, the characters in order of power, shells, all places new, a fast first minute, a new story, the light makes you alive, the snapper, a new water wave, the boosts have pages like the characters, play and pause in the previews). Your job is to make it better without turning it into another game.
 
 Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/GAME_DESIGN.md` before you change a rule and `docs/ARCHITECTURE.md` before you change code.
 
@@ -8,7 +8,7 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 1. You are a dot made of something. You always race forward. Drag anywhere: the dot moves one to one with your finger. Black kills you in one hit.
 2. A run is a row of chapters with names (never called levels on the screen), in a new order each time: three waves of black shadows that hunt you, then a real rest with coins. Each chapter has one danger of its own and one small goal; every fourth ends with the king or the gunner. The score stands at the top, one line. Trick two into each other and they crash: coins, points, and your ring fills.
 3. A ring round you fills by itself. Full: double tap and your power breaks loose. Ten characters (only elements), each with its own.
-4. In the breath two boosts appear. Take one of fourteen: Rush, Boomerang, Big, Fly, Shots, Bolt, Decoy, Swing, Bombs, Hole, Wind, Crowd, Beam, Fireworks. Each has five steps to buy: longer, and at the third and the fifth also stronger. (The code still calls them orbs. Shots is `gun`, Fireworks is `works`, Big and Swing are `big` and `swing`.)
+4. In the breath two boosts appear. Take one of fifteen: Rush, Boomerang, Big, Stomp, Shots, Bolt, Rewind, Decoy, Swing, Bombs, Hole, Wind, Crowd, Beam, Train. Each has five steps to buy: longer, and at the third and the fifth also stronger. (The code still calls them orbs. Shots is `gun`, Fireworks is `works`, Big and Swing are `big` and `swing`.)
 5. Coins buy characters (one form each, three looks to buy and wear) and upgrade the tools: Power, Lasts, Ready count for every character, and every boost has five steps that make it last longer. Now and then a magnet or a shield. Gifts and hidden treasures are found on the way; six treasures or some gems open a place (Sea, Storm, Lava, Space; Ice, Jungle and Desert only with gems), each with one danger of its own and more coins. Then "one more go".
 
 ## Working with the owner
@@ -69,13 +69,19 @@ Read this file, then `docs/HISTORY.md` before you suggest any idea. Read `docs/G
 | `web/at_lands.js` | How the things of Ice, Jungle and Desert look (their rules: `LANDS` at the end of `web/game.js`) |
 | `web/ground.js` | The ground of a place: its light, its air, the track you leave |
 | `web/journey.js`, `web/at_walls.js` | The paths of the places: rules, and how their walls look |
-| `web/at_boosts.js` | How Fly, Shots, Fireworks and the water wave look. `Pics` unpacks the painted pictures |
+| `web/at_boosts.js`, `web/boosts.js`, `web/at_tricks.js` | How Shots and the water wave look (`Pics` unpacks the painted pictures); rules and looks of Stomp, Train, Rewind |
+| `web/ladder.js`, `web/at_ladder.js` | The characters in order of power, shells, what a place asks for: rules, looks |
+| `web/first.js` | The practice and the first three runs of somebody new |
+| `web/at_beds.js` | The painted ground and the air of the places (`art/beds.py` paints them) |
+| `docs/notes/5.13-*.md` | Everything about these four, with numbers |
 | `art/` | Python that paints pictures (`surge.py` the wave, `gust.py` the wind) into `art/out/*.webp`; `build.py` puts them into the page. Needs numpy and pillow, only to paint them again |
 | `web/feel.js` | Speed, wind and how the boosts feel in the body |
 | `web/magic.js` | How the ten powers look |
 | `web/story.js` | The story: the film at the first start, the first second of a run, the losing moment. Only looks |
 | `web/demo.js` | The live demos on the boost and character pages. They run the real rules with a scripted finger |
-| `web/ready.js` | Prepares the graphics chip before the start screen, so nothing freezes later |
+| `web/paint.js` | The second painter: a worker that paints all pictures beside the game |
+| `web/gold.js`, `web/at_gold.js` | The golden runaway: rules and look |
+| `web/ready.js` | Prepares the graphics chip: a little before the start screen, the rest while it is quiet. The loading picture itself: `web/page.html` |
 | `web/screens.js` | Every menu, pause, game over, scores, orbs, characters, settings, the words of the practice |
 | `web/main.js` | Joins them: game loop, finger, scores, events |
 | `web/build.py` | Joins all into `app/src/main/assets/index.html` |
@@ -94,30 +100,68 @@ All `web/*.js` files are joined into ONE scope, so top-level names must not clas
 3. Raise `versionCode` in `app/build.gradle.kts`, build, install, and check it on the phone.
 4. Update these documents if they are no longer true. Add what the owner said to `docs/HISTORY.md`.
 
-## START HERE (1 January 2027, 03:00): 5.10.2, the new story, is built
+## START HERE (2 January 2027): 5.15.0 is built (playful places, no lag, the golden runaway)
 **You may be on another PC with another Claude account and know nothing of the old chats. All of it is in this repo.**
-1. `git pull` (or clone `https://github.com/unicornverse/Drift.git`). If the PC has changes of its own, do not throw them away: ask him. `app/build.gradle.kts` says versionCode 46, 5.10.2.
+1. `git pull` (or clone `https://github.com/unicornverse/Drift.git`). If the PC has changes of its own, do not throw them away: ask him. `app/build.gradle.kts` says versionCode 52, 5.15.0.
 2. Read this file, then `docs/HISTORY.md` (what he said, word for word), then `docs/FEEDBACK.md`.
-3. Look at `docs/story-5.10.png`, `docs/new-5.7.png`, `docs/places-5.5.png`, `docs/dangers-5.4.png`, `docs/all-characters.png`. Open `app/src/main/assets/index.html` in a browser to play.
+3. Look at `docs/story-5.11.png` (the start), `docs/story-5.10.png` (losing; its first two rows are the old start), `docs/new-5.7.png`, `docs/places-5.5.png`, `docs/dangers-5.4.png`, `docs/all-characters.png`. Open `app/src/main/assets/index.html` in a browser to play.
+
+**WHERE WE ARE (2 January, 18:05).** 5.15.0 is on his phone, in the original Drift (update, scores kept), and sent to GitHub from the work PC. He goes on at home on the PC "msi" (`C:\Users\jigar\AndroidStudioProjects\Drift`). There: `git pull` first. If git refuses because of changes in that folder, show him which, do not throw them away. Phone: Wireless debugging on, then `tools/build-watch-all.bat`; the phone must be paired with that PC.
+**Ask him first:** are the places right now; is it smooth; does he like the golden runaway.
+**Open after 5.15:** the black hole (boost Hole and the joy of Space) and the wave in the joy of Sea still look more real than the rest: offer a flat picture, do not build it unasked. After an update the start screen still has single stops for about 20 seconds (see docs/notes/5.15-speed.md). `tools/checks/phone/session.js` is the play that measures on the phone.
+
+**5.15.0** (2 January, 15:16, on the test app of 5.14.0): "Places seem too real, make it a proper playable look, good. Also it's too laggy now, please fix it, and work on animation and game play." Then it goes into the original Drift and to GitHub.
+- **PLACES ARE PLAYFUL, NOT REAL.** Flat shapes, few tones, bright colours, like a picture book (`art/beds.py`, `PAL` in at_beds.js). Whirlpool, sand whirl and planets are flat too. Never photo-like again: no grain, no fog over it, no real water.
+- **THE SECOND PAINTER** (`web/paint.js`). Measured on his phone: a run was smooth, but everything seen for the first time was painted in that moment, 0.1 to 0.4 seconds each. Now the whole game runs a second time in a worker without a screen, paints everything ahead and sends it over. It works hard only behind the first picture, gently on the pages and hardly in a run (`pace`), else it takes the pictures away from the run. If it is missing or late, the game paints as before; only the ground waits and fades in. In the worker `WORK` is true: no window, no sound, no saving. A new picture needs nothing: `sprite()` sends it by itself.
+- **A learning step paints nothing** (`dry` in core.js, ready.js): it only shows the chip the moves.
+- **The golden runaway** (`web/gold.js`, `at_gold.js`): in chapter 1, 3, 5 ... in the second wave a golden one runs from you. It jumps away three times, then it is tired and you catch it: coins and a third of the ring. `node tools/checks/gold.js`. He has not seen it yet: it was our idea.
+- Crowd: each little one is painted a fifth of the time (ten live characters made 48 pictures a second). Numbers that come close together are one number that counts up.
+- **His phone can be measured from the work PC too:** `adb` in `app/build.gradle.kts` hung for ever before (a pipe), now it writes to a file and gives up after 150 seconds. Connect with `connect 192.168.1.x:port` in `tools/adb.flag`; the port is in `mdns services`.
+
+**5.14.0, REAL PLACES** (2 January, 01:36 and 01:38, on 5.13.1, "it's good"): "Fix that Fire last form, the first three are good, the last is entirely different. Make each place good, like a real game play thing, so engaging and fun that he comes back. Those black holes are so bad, also when the enemies go into it: I want real physics. Animation is our key point, without any lag. A place should be according to the place: the universe is dark, ours is not. As detailed as possible."
+- **This is newer than the older rule "the ground is flat and calm".** Grounds are painted and real now (`art/beds.py`, `PAL` in at_beds.js: four tones a place). Still true: nothing on the ground looks touchable, danger is read at once.
+- **Dark places** (`DARK` in at_beds.js: space, storm, lava): every black thing has a thin rim of light, warnings are lighter than the ground. New black things need it too.
+- **Joy** (`web/joy.js`, `joy_a/b/c.js`, looks `at_joy*.js`): once in every chapter, in the middle of wave 1, the place becomes a thing to do for 7 to 9 seconds. Field: seeds on a rope. Sea: surf. Storm: carry the lightning. Lava: jump from vent to vent. Ice: circle them and cut the ice. Jungle: weave vines between buds. Desert: surf the dunes. Space: circle a small black hole until it bursts. Not in the first three runs. `node tools/checks/joy.js sea` plays it with bots.
+- **Gravity** (`web/well.js`): Hole, whirlpool, planets, sand whirl. Shadows keep their speed, orbit, stretch, fall in within 2 seconds. You are never pulled.
+- **Fire Max**: the same living flame, burning blue, its gold in the heart.
+- No lag: the pictures of a place are painted while its page stands still (`UI.still_`) and in the touch on Play (130 ms at most), never in the run. Notes of the makers: `docs/notes/5.14-*.md`.
+
+**5.13.1, no lag** (2 January, 00:04, on 5.13.0: "it's good but man, feels laggy, can you check those also, make sure it's perfect"). His phone could not be measured. Found here with a real graphics path: in a first session after an update the chip had 75 programs to learn WHILE he played, 37 of them in the first run, each one a small stop, and the start screen worked through 586 useless steps. Now:
+- **What is painted once is painted by the processor** (`pen`, `give`, `pic` in core.js) and handed over ready. Everything that is painted inside such a picture needs `pen` or `penLike`, never a plain `getContext('2d')`, or the chip sends pictures back (slow). Programs in all: 156 before, 65 now.
+- Gradients of living characters have at least six steps (`six` in spirits.js): one program for all.
+- `GOOD` in ready.js: only steps that teach something. 4 seconds at most, once after an update, later starts under 1. What is done is remembered by name (`drift.later`).
+- The small pictures of a run are made behind the first picture, not in the run. The painted ground fills the screen once, not twice. Fewer pixels (1.9 million at most), and the sharpness the phone can do is remembered (`drift.q`).
+- After new drawing: `tools/checks/cover.py page.html 1` names the steps that teach, `learn.py page.html 1 1` counts what is left while playing (needs Linux with Xvfb, a headed Chrome).
+- **Only in the test app, a small line in the settings**: pictures a second / longest stop in ms for story, start, run, pages, then the sharpness. Ask him for a screenshot of it. Not measured on his phone yet.
+
+**5.13.0** (1 January, 18:08): "I don't like that Firework, Fly (can be something else but better), add something more that will help. Arrange the characters power-wise: if something is not happening with Dot it will happen with the next character, hard levels require the best characters. Improve all the places. If the first time feels so slow the user will leave, make it engaging from the start. Animation exceptionally good." Agents built it, notes in `docs/notes/5.13-*.md`: **read the one you need before you change a part.**
+- **Boosts:** Fly and Fireworks are refused for good. **Stomp** (you jump from head to head and flatten them), **Train** (what you touch joins you in a row, at the end they race up the road), **Rewind** (a hit: time runs back and you go on).
+- **The ladder** (`LADDER`): characters 1 to 10, each does all the ones before do and one thing more. **Shells** from chapter 5: only the power of Stone and better cracks them, everybody can dodge or trick them. Places ask for a number (`WISH`): advice, never a lock.
+- **Places:** a painted calm ground, air in three depths, an arrival. He wants it minimal: `SOFT` in at_beds.js says how clearly the lines are seen, rather less than more.
+- **Somebody new:** practice about 11 s, something good every 1 to 2 s in the first run. `node bots.js 60 first` measures it.
+- Waiting for his answer on all of it. Nothing of it was tried on a phone yet.
 
 **5.10.0, THE LIGHT MAKES YOU ALIVE** (his idea and his yes, 31 December, 23:28 and 23:38; the picture is `docs/light-makes-alive.png`). Every being has a light inside, that is its colour and its life. Without it: black, white eyes, its own shape.
-- *Start* (`Tale.film`, about 5 seconds, once for everybody, `S.met.tale` = 4): **we take the light ourselves** (his wish, 1 January, 02:24: it must never look as if the king gives it, or as if it only gets away). The king shows off with the jewel in his crown, all the others sit in the dark. Yours makes two hops to his side, ducks, jumps over his shoulder onto his head and has it. The world gets its colour. He looks up, gets angry, ducks to throw it off, you run, he comes after you. We are brave, not mean: he is awake, vain and keeps it from everybody.
+- *Start* (`Tale.film`, about 6 seconds, once for everybody, `S.met.tale` = 6): **they guard the light, we take it** (his picture, 1 January, 11:13). The king sleeps over it in his cloak, five small guards sleep round it. Yours opens one eye, two hops on its toes, the king opens an eye, yours pretends to sleep, he sleeps on, yours jumps: alive, day, all awake, angry, run.
+- **Nobody waits** (5.12, he asked for it): the first picture is plain page (`#ld` in `web/page.html`, only transform and opacity), its bar is the name that fills with light. `web/ready.js`: NOW at most 3 seconds, LATER in the background of the quiet start screen. Never put more into NOW.
+- **The bottom of the king and his guards is like Dot's** (he asked for it): `folds`, a few soft folds of different length.
+- **Real light** (story.js): `fall_` how it gets weaker, `floor_` the lit ground (painted once), `cast` the shadows on the ground (drawn in a small picture, so they are soft), `lit` a black body with the lamp on it: the same body pushed away from the lamp is cut out, the bright edge stays. Who stands before the lamp is dark in front. **Whoever sleeps is painted once (`bake`) and then only moved; the folds of the king are that picture in strips (`drape`).** 5.11 painted the light in every picture, and it lagged on his phone. Never let steps or lines show in the light: they look like fur.
 - *Losing* (`Tale.lose`, `wait`): it jumps out, you are black, it flies into the play button and glows there. *Play* (`Tale.back`): it jumps back into you. He can press at any moment.
 - **Rules of this story:** we are the good one. Losing is never a punishment. Nobody leaves a body, nobody turns into another being. Flat shapes, one light, nothing else. No figure may change its pose or size in one frame: `python tools/checks/story.py` shows each frame.
 - **Refused, never again: HANDS, arms, fingers, or anything that looks like them** (1 January). So the king has none, and "The hand" in a run is now "The snapper" (`jaws`, `biteAt` in moves.js, `hand` in foes.js; `python tools/checks/danger.py grab out.png 60,90,120,134,140` shows it).
 - **Refused before:** we steal from a sleeping king who hugs his light (5.9), your light goes to the one that caught you (5.8), a king with fur, a belly full of colours, ten pairs of eyes. The old story is kept in `next/story-5.9.js`, its king in `art/king.py`.
 - **Ask him:** is the losing moment clear and quick enough; should a character he has not bought yet stand on its page in black, in its own shape, until he gives it its light; with a new best the light stays in you, is that right.
 - Never leave a test (bench) build on his phone.
-- `tools/install-phone.bat` (double click) builds and installs over the app on his phone, scores stay. **5.10.2 was installed on his phone on 1 January, 02:35. Check first whether it is pushed.**
+- `tools/install-phone.bat` (double click) builds and installs over the app on his phone, scores stay. **5.10.2 is on his phone and on GitHub. 5.11 to 5.13 were made in the cloud, 5.12 lies on his work PC (`C:\Drift`): check first whether it is pushed and on his phone.**
 
-**Building:** the home PC has the right key, so `tools/build-phone.bat` fits his phone. Raise versionCode (next: 47) and versionName each time. `tools/make-apk.py` makes the app without Android Studio, but needs `tools/Drift.apk` and `tools/debug.keystore`, which are not in git.
+**Building:** the home PC has the right key, so `tools/build-phone.bat` fits his phone. Raise versionCode (next: 53) and versionName each time. `tools/make-apk.py` makes the app without Android Studio, but needs `tools/Drift.apk` and `tools/debug.keystore`, which are not in git.
 **Checks before each build:** `node names.js`, `node practice.js`, `node bots.js` in `web/`; `python soak.py`, `python shots.py menu,pow1,over`, `node crash_distance.js` in `tools/checks/` (the first line of each file says what it does; Python needs `playwright` and `pillow`). `python story.py` photographs the story, also all ten at one moment. `python look_run.py game.html out.png "sea:12|b-rush:2:storm|page:orbs:rush"` makes one sheet of real pictures. Always look at the pictures yourself.
 **Measure on his phone, always:** his computer cannot show a freeze. `tools/checks/phone_bench.py` puts a test into the page, `tools/checks/bench.js` is the test. When `tools/watcher.alive` is fresh and the phone is connected, `tools/install.flag` installs and `tools/adb.flag` (one adb line each) answers in `tools/adb-out.txt`. Put the real game back afterwards.
 **Saving:** he wants each finished version pushed. Commit and push, or he double-clicks `tools/push.bat` (change its message first). Then read `tools/push-log.txt`: it must end with EXIT=0. On 31 December he thought it was pushed, and GitHub had refused it, because his work PC had pushed 5.7 before. Two PCs: always `git pull` before you work on the other one.
 **How he works:** short simple words, never long technical talk. He sends short messages while you work: read them at once. He judges pictures hard; show one good picture, not many. When he sends a link, look at it. He is logged in to Pinterest: look only, never save, follow or post, and never copy a picture.
-**Open:** his answer on the new story (above); his answer on Fly, Shots and Fireworks (5.7) and on the water wave of 5.6; the long one, the sounds and the crashes of 5.2; better forms for Ice, Iron and Fire (offered, no answer); a store page and then a link in the share text; earning money (end of `docs/GAME_DESIGN.md`); his music and sounds nobody listened to on a phone.
+**Open:** his answer on the new story (above); his answer on Shots (5.7) and on the water wave of 5.6; the long one, the sounds and the crashes of 5.2; better forms for Ice, Iron and Fire (offered, no answer); a store page and then a link in the share text; earning money (end of `docs/GAME_DESIGN.md`); his music and sounds nobody listened to on a phone.
 
-**5.7.0** (31 December, 15:20): "that scare, ball, loop are not good, search something good, use Pinterest or game research, then make it perfect with proper animation". Refused for good: Scare, Ball, Bounce, Loop, Mirror. In their place (rules `flying`, `shooting`, `rockets` in game.js, looks in `web/at_boosts.js`):
+**5.7.0** (its Fly and Fireworks are gone since 5.13; 31 December, 15:20): "that scare, ball, loop are not good, search something good, use Pinterest or game research, then make it perfect with proper animation". Refused for good: Scare, Ball, Bounce, Loop, Mirror. In their place (rules `flying`, `shooting`, `rockets` in game.js, looks in `web/at_boosts.js`):
 - **Fly** (`fly`): small wings, you are above it all, the world below is paler and a little smaller, your shadow stays on the ground, clouds rush past, coins lie in one long swing. You land with a thump that clears the ground.
 - **Shots** (`gun`): he loves it when enemies shoot, so now you shoot back. Two small guns at your sides, the shots bend a little to what is near. The king needs four hits for one heart, a wall six.
 - **Fireworks** (`works`): what you touch shoots up and bursts, and each burst lights the next. The shadows are afraid meanwhile (the old look of Scare). Now and then you send one up yourself.

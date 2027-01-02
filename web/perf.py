@@ -5,7 +5,7 @@ import asyncio,sys,json,os,statistics as st
 from playwright.async_api import async_playwright
 V='-v' in sys.argv; A=[a for a in sys.argv[1:] if a!='-v']
 B=[b.split('=') for b in A[0].split(',')]; ROUNDS=int(A[2]) if len(A)>2 else 1
-BOOSTS='rush boomer big scare bolt decoy swing bombs hole wind crowd beam jump mirror'.split()
+BOOSTS='rush boomer big stomp gun bolt rewind decoy swing bombs hole wind crowd beam train'.split()
 RUN="""busy=(g,n)=>{while(g.darts.length<n)g.fall(20+Math.random()*(g.W-40),160+Math.random()*80)};
 hand=(g,i)=>{g.grace=9;g.move(Math.sin(i/15)*7,Math.cos(i/22)*4)};"""
 SC={

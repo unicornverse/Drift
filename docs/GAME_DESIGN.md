@@ -225,7 +225,8 @@ Fourteen boosts, each one verb everybody knows. Two different ones come down in 
 | Rush | start | 4.5 to 7 s | You crouch, are thrown forward, and the whole road races at you: lines of shadows and coins. What you hit flies back past you. It slides out softly | reaches 34 (26) | 42 |
 | **Boomerang** (`boomer`) | start | 8 to 13 s | Flies out in a wide bow through the nearest shadow and comes back to where you are now, cuts both ways. Caught, it flies again at once, 18 further each time. Every fourth it cuts gives a coin | flies 65 further | two at once |
 | Big | start | 6.5 to 9 s | You are the bowling ball | 6 larger | 12 larger |
-| **Fly** (`fly`) | 6 | 6 to 8.5 s | You rise on small wings, nothing can reach you. The road runs 1.4 times as fast, coins lie in one long swing from side to side. You land with a blow of 140 | two coin roads that cross | coins within 120 fly to you |
+| **Stomp** (`stomp`) | 6 | 7 to 9.5 s | You jump by yourself, the finger steers where you land. Who is under you is flat, and it throws you higher. One heavy landing at the end. Safe. |
+| **Rewind** (`rewind`) | 18 | 12 to 17 s | A hit: time runs back for 0.8 s, a ring clears the place, you go on. Once, twice from step 3, three times at step 5. |
 | **Shots** (`gun`) | 10 | 8 to 13 s | Two small guns at your sides fire up the road, one shot every 0.11 s, left and right in turns. A shot bends to what is near its way. King: 4 hits for one heart, wall 6, bomb 2, danger of a place 5. Every fifth gives a coin | both fire at once | two more to the sides |
 | Bolt | 14 | 8 to 13 s | Every half second lightning strikes the nearest and up to two more | 4 at once | 5 |
 | Decoy | 22 | 8 to 13 s | A double runs on its own, hunters chase it and crash | it bursts at the end (120) | 170 |
@@ -235,10 +236,10 @@ Fourteen boosts, each one verb everybody knows. Two different ones come down in 
 | Wind | 71 | 8 to 13 s | Move: a gust blows them away, 225 far | 270 | 315 |
 | Crowd | 86 | 8 to 13 s | Six little yous throw themselves at shadows | eight | ten |
 | Beam | 102 | 6 to 8.5 s | Light gathers for 0.4 s, then a column from you to the top. Sweep: it bends a little behind you. The king stops it | 42 (34) half its width | 50 |
-| **Fireworks** (`works`) | 118 | 6.5 to 9 s | What you touch shoots up and bursts (94 far), and what the burst reaches shoots up too, never more than 18 at once. You send one up every 0.62 s. At the end five at once | 109 | 124 |
+| **Train** (`train`) | 118 | 8 to 10.5 s | What you touch joins you in a row, 10 / 13 / 16 cars. The row breaks what it touches. At the end the cars race up the road. Safe. |
 
 - **Five steps for each** (`S.lv[key]` 0 to 5, `LVCOST` 80, 160, 300, 500, 800, `lastsFor`, `strongAt`): every step lasts longer, the third and the fifth are also stronger. Bought on the boosts page (`steps`, `seconds`, `buyStep` in screens.js). After every second run the end page offers the next step of the boost you took most. In a run: `g.steps`, `g.secs(k)`, `g.power_(k)` (0, 1, 2). `node bots.js 24 steps` measures them: with all at 5 a run gets a little longer and richer at most, and none of the bots lives forever.
-- In Rush, Big, Fly and Fireworks nothing can hurt you. In the others you can still be hit. In Rush and Big the wave waits.
+- In Rush, Big, Stomp and Train nothing can hurt you. In the others you can still be hit. In Rush and Big the wave waits.
 - A boost never changes the ground (he asked for it on 31 December 2026). The road keeps its colour, a soft light runs out once. The road only gets a new colour with a new chapter.
 - Two together: both work, each for at least 4 seconds.
 - A newly unlocked boost is always in the first pair of the next run.
@@ -295,7 +296,13 @@ A place is a road you travel. Once in every chapter (not beside the great shadow
 In the first chapters every path is wider (`easy` in journey.js). A boost or a power that makes you safe also makes the walls give way.
 
 ## The story (5.10.0): the light makes you alive
-Every being has a light inside. It is its colour and its life. Without it, it is black with white eyes, but always in its own shape. The king wears the only light in his crown and shows off with it, all the others sit in the dark. Yours is the brave one: it jumps over his shoulder onto his head and takes it. It is alive, he looks up, gets angry, and you run. We take it ourselves, and we are the good one.
+Every being has a light inside. It is its colour and its life. Without it, it is black with white eyes, but always in its own shape. The king and five small guards sleep round the only light and keep it for themselves. Yours opens one eye and sneaks up. The king opens an eye, yours quickly pretends to sleep. Then it jumps and has the light: it is alive. All wake up, get angry, and you run. We take it ourselves, and we are the brave one.
 - **When you lose:** your light jumps out of you, you are black in your own shape and look after it, it flies into the play button and waits there. About one second. Play: it jumps back into you, half a second, and it brings the new colour. You can press at any moment, also in the middle.
 - Two that crash lose small drops of light: the coins.
 - Not with a new best (you stay alive and celebrate), not in the deep, not on the shared picture.
+
+## New in 5.13
+The characters in order of power, shells, what the places ask for, the first three runs: `docs/notes/5.13-*.md` has every rule and number.
+
+## The golden runaway (5.15)
+Once in chapter 1, 3, 5 ..., in the second wave, a little golden one comes in from above and runs away from you. For a few seconds you are the hunter. Near it, it ducks and jumps to a free spot, also over you when it is in a corner, and loses three coins. After three jumps it is tired, a ring closes round it: touch it and it bursts into eleven coins, a third of your ring is full, and shadows close to it break. Meanwhile only single shadows fall. It never hurts, and it leaves by itself after ten seconds. Not in the practice, not in the gentle first runs, not together with a joy, a king, a path or a large boost.
